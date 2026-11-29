@@ -705,11 +705,13 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   // 從線上客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）。
   // 客戶在客服按了「幫我排版並加入購物車」時（design-auto），再自動加上文字、存檔、加入購物車並前往結帳
   const artPlaced = useRef(false);
+  /** 在線上客服的隱藏排版框裡執行時，把結果傳回聊天視窗（同網域） */
+  const chatPost = (msg: Record<string, unknown>) => { try { if (window.parent !== window) window.parent.postMessage(msg, window.location.origin); } catch { /* 不在框裡 */ } };
   const [autoMsg, setAutoMsg] = useState<string | null>(null);
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
-    let art: string | null = null, auto: { text?: string } | null = null;
+    let art: string | null = null, auto: { text?: string; chat?: boolean } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
       auto = JSON.parse(sessionStorage.getItem(`design-auto:${product.slug}`) ?? "null"); sessionStorage.removeItem(`design-auto:${product.slug}`);
@@ -726,10 +728,12 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         canvasRef.current?.requestRenderAll();
         await new Promise((r) => setTimeout(r, 600));
         setAutoMsg(t.chat.autoDone);
-        // 成功會直接跳到結帳頁；失敗就收起提示，讓客戶看到錯誤訊息並可手動調整
-        if (!(await save("/checkout"))) setAutoMsg(null);
+        // 線上客服在背景排版（chat）：存好後把設計交回聊天視窗給客戶確認；
+        // 一般自動流程：成功會直接跳到結帳頁；失敗就收起提示，讓客戶看到錯誤訊息並可手動調整
+        if (!(await save(auto.chat ? "chat" : "/checkout"))) { setAutoMsg(null); if (auto.chat) chatPost({ type: "kindmark-layout", ok: false }); }
       } catch {
         setAutoMsg(null);
+        if (auto.chat) chatPost({ type: "kindmark-layout", ok: false });
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -929,7 +933,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     return c.toDataURL("image/jpeg", 0.88);
   }
 
-  async function save(next: "/cart" | "/checkout" = "/cart") {
+  async function save(next: "/cart" | "/checkout" | "chat" = "/cart") {
     if (!draft || !canvasRef.current) return;
     setError(null);
     capture(active);
@@ -953,6 +957,11 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const res = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id, positions, preview: previewImg }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
+      if (next === "chat") {
+        // 線上客服的排版預覽：不加入購物車，把設計編號和示意圖交回聊天視窗
+        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, slug: product.slug, sku: product.sku });
+        return true;
+      }
       if (shopify.current) {
         // 帶著設計編號回到 Shopify 購物車；店家在訂單上會看到設計編號與檔案連結
         const { shop, variant, qty } = shopify.current;

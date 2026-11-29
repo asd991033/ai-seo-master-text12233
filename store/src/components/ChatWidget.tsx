@@ -7,10 +7,18 @@ import { imgUrl } from "@/lib/img";
 import { prefillKey } from "@/lib/checkout-prefill";
 
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
-type Msg = { role: "user" | "assistant"; text: string; photo?: string; products?: Card[]; images?: string[]; actions?: { label: string; url: string }[]; error?: boolean };
+type Action = { label: string; url: string; kind?: "pay" | "order" | "design" };
+/** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
+type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string };
+type Msg = { role: "user" | "assistant"; text: string; photo?: string; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 type Saved = { sessionId: string; messages: Msg[] };
 
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
+const DESIGN_TAG = /\n?\[design: ([\w-]{6,40})\]/;
+/** 背景排版最多等多久 */
+const LAYOUT_TIMEOUT = 90_000;
+/** 自己調整：同一個商品頁，帶著設計圖但不自動執行 */
+const manualUrl = (u: string) => { const [p, q = ""] = u.split("?"); const sp = new URLSearchParams(q); sp.delete("auto"); sp.delete("chat"); const r = sp.toString(); return r ? `${p}?${r}` : p; };
 const newId = () => { try { return crypto.randomUUID(); } catch { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; } };
 
 /** 很小的 Markdown：粗體、站內／https 連結、項目符號與換行。只產生 React 元素，不插入 HTML */
@@ -47,15 +55,21 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [inFrame, setInFrame] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const key = `kindmark-chat-${m.code}`;
 
+  // 在背景排版框裡（iframe）不顯示客服
+  useEffect(() => { try { setInFrame(window.self !== window.top); } catch { setInFrame(true); } }, []);
   useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => setEnabled(!!j.enabled)).catch(() => {}); }, []);
   useEffect(() => {
     let saved: Saved | null = null;
     try { saved = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* 讀不到就重新開始 */ }
+    // 重新整理時還在進行的排版已經中斷，改成失敗讓客戶重試或自己調整
+    if (saved?.messages) saved.messages = saved.messages.map((x) => (x.layout?.state === "running" ? { ...x, layout: { ...x.layout, state: "failed" } } : x));
     setState(saved?.sessionId ? saved : { sessionId: newId(), messages: [] });
   }, [key]);
   useEffect(() => { if (state.sessionId) try { localStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-40) })); } catch { /* 存不了不影響對話 */ } }, [state, key]);
@@ -93,7 +107,39 @@ export function ChatWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (!enabled || /^\/(?:[a-z]{2}\/)?admin(\/|$)/.test(path ?? "")) return null;
+  if (!enabled || inFrame || /^\/(?:[a-z]{2}\/)?admin(\/|$)/.test(path ?? "")) return null;
+
+  const setLayout = (url: string, patch: Partial<Layout>) =>
+    setState((s) => ({ ...s, messages: s.messages.map((x) => (x.layout?.url === url ? { ...x, layout: { ...x.layout, ...patch } } : x)) }));
+
+  /** 在隱藏的排版器裡跑一次自動排版，完成後把示意圖放回對話 */
+  function runLayout(job: Layout) {
+    frameRef.current?.remove();
+    const f = document.createElement("iframe");
+    f.src = job.url;
+    f.setAttribute("aria-hidden", "true");
+    f.tabIndex = -1;
+    Object.assign(f.style, { position: "fixed", left: "-12000px", top: "0", width: "1200px", height: "900px", opacity: "0", pointerEvents: "none", border: "0" });
+    frameRef.current = f;
+    let done = false;
+    const finish = (patch: Partial<Layout>) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("message", onMsg);
+      clearTimeout(timer);
+      setTimeout(() => { f.remove(); if (frameRef.current === f) frameRef.current = null; }, 500);
+      setLayout(job.url, patch);
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== f.contentWindow) return;
+      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string };
+      if (d?.type !== "kindmark-layout") return;
+      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl } : { state: "failed" });
+    };
+    const timer = setTimeout(() => finish({ state: "failed" }), LAYOUT_TIMEOUT);
+    window.addEventListener("message", onMsg);
+    document.body.appendChild(f);
+  }
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -134,13 +180,15 @@ export function ChatWidget() {
           messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text })),
         }),
       });
-      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role"> & { error?: string; prefill?: Record<string, string> | null }) | null;
+      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role" | "layout"> & { error?: string; prefill?: Record<string, string> | null; layout?: { url: string; sku: string; name: string } | null }) | null;
       if (!res.ok || !json?.text) throw new Error(json?.error || c.failed);
       if (json.prefill) {
         // 客服整理好的收件資料：結帳頁會自動帶入
         try { const k = prefillKey(m.code); sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k) ?? "{}"), ...json.prefill })); } catch { /* 存不了就讓客戶自己填 */ }
       }
-      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, products: json.products, images: json.images, actions: json.actions }] }));
+      const layout: Layout | undefined = json.layout ? { ...json.layout, state: "running" } : undefined;
+      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, products: json.products, images: json.images, actions: json.actions, layout }] }));
+      if (layout) runLayout(layout);
     } catch (e) {
       setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message || c.failed, error: true }] }));
     } finally {
@@ -180,12 +228,13 @@ export function ChatWidget() {
             )}
             {state.messages.map((msg, i) => {
               const ph = PHOTO_TAG.exec(msg.text)?.[1];
-              const shown = msg.text.replace(PHOTO_TAG, "").trim();
+              const confirmed = DESIGN_TAG.test(msg.text);
+              const shown = msg.text.replace(PHOTO_TAG, "").replace(DESIGN_TAG, "").trim();
               return msg.role === "user" ? (
                 <div key={i} className="ml-auto max-w-[85%] space-y-1.5 text-right">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {ph && <img src={ph} alt={c.photo} className="ml-auto max-h-40 rounded-xl border border-line" />}
-                  {shown && shown !== c.photo && <div className="inline-block rounded-2xl rounded-tr-sm bg-ink px-3.5 py-2.5 text-left whitespace-pre-wrap text-white">{shown}</div>}
+                  {shown && shown !== c.photo && <div className="inline-block rounded-2xl rounded-tr-sm bg-ink px-3.5 py-2.5 text-left whitespace-pre-wrap text-white">{confirmed ? "✓ " : ""}{shown}</div>}
                 </div>
               ) : (
                 <div key={i} className="max-w-[92%] space-y-2">
@@ -210,10 +259,53 @@ export function ChatWidget() {
                       ))}
                     </div>
                   )}
-                  {!!msg.actions?.length && msg.actions.map((a) => (
-                    // 用整頁載入：同一個商品頁也會重新讀取 ?art= 把設計帶進去
-                    <a key={a.url} href={a.url} className="btn-primary inline-flex py-2 text-sm" data-testid="chat-action">✦ {a.label}</a>
-                  ))}
+                  {msg.layout && (
+                    <div className="overflow-hidden rounded-xl border border-line bg-white" data-testid="chat-layout">
+                      {msg.layout.state === "running" && (
+                        <div className="flex items-center gap-3 p-4 text-sm text-mute" role="status">
+                          <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink" />{c.layoutRunning}
+                        </div>
+                      )}
+                      {msg.layout.state === "done" && (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {msg.layout.previewUrl && <a href={msg.layout.previewUrl} target="_blank" rel="noopener noreferrer"><img src={msg.layout.previewUrl} alt={msg.layout.name} className="w-full bg-sand object-contain" data-testid="chat-layout-img" /></a>}
+                          <div className="space-y-2 p-3">
+                            <div className="text-xs text-mute">{c.layoutReady}：{msg.layout.name}</div>
+                            <button type="button" disabled={!!busy} onClick={() => send(`${c.confirmText}\n[design: ${msg.layout!.designId}]`)} className="btn-primary w-full py-3 text-[15px] font-bold" data-testid="chat-layout-ok">✓ {c.confirmLayout}</button>
+                            <a href={manualUrl(msg.layout.url)} className="btn-outline w-full py-2.5 text-sm">✎ {c.adjust}</a>
+                          </div>
+                        </>
+                      )}
+                      {msg.layout.state === "failed" && (
+                        <div className="space-y-2 p-3 text-sm">
+                          <p className="text-danger">{c.layoutFailed}</p>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => { setLayout(msg.layout!.url, { state: "running" }); runLayout({ ...msg.layout!, state: "running" }); }} className="btn-outline flex-1 py-2 text-sm">↻ {c.retry}</button>
+                            <a href={manualUrl(msg.layout.url)} className="btn-outline flex-1 py-2 text-sm">✎ {c.adjust}</a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {!!msg.actions?.length && (
+                    <div className="space-y-2">
+                      {msg.actions.map((a) =>
+                        a.kind === "pay" ? (
+                          // 付款按鈕：整列、醒目
+                          <a key={a.url} href={a.url} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0a7d3b] px-4 py-4 text-base font-bold text-white shadow-md transition hover:bg-[#086a32]" data-testid="chat-pay">
+                            <span aria-hidden>🔒</span>{a.label}<span aria-hidden>→</span>
+                          </a>
+                        ) : a.kind === "order" ? (
+                          <a key={a.url} href={a.url} className="btn-outline flex w-full py-2.5 text-sm" data-testid="chat-order">{a.label}</a>
+                        ) : (
+                          // 用整頁載入：同一個商品頁也會重新讀取 ?art= 把設計帶進去
+                          <a key={a.url} href={a.url} className="btn-primary inline-flex py-2 text-sm" data-testid="chat-action">✦ {a.label}</a>
+                        ),
+                      )}
+                      {msg.actions.some((a) => a.kind === "pay") && <p className="text-xs text-mute">{c.payNote}</p>}
+                    </div>
+                  )}
                 </div>
               );
             })}

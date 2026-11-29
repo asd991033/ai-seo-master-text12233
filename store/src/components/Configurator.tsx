@@ -61,7 +61,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setAiArt(true);
     }
     if (sp.get("auto") === "1" && (okArt || sp.get("text"))) {
-      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40) })); } catch { /* 無法暫存就不自動 */ }
+      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1" })); } catch { /* 無法暫存就不自動 */ }
       setAutoGo(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
