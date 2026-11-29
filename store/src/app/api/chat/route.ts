@@ -8,6 +8,7 @@ import { withMarket } from "@/market/server";
 import { categoryCounts } from "@/lib/catalog";
 import { systemPrompt } from "@/lib/assistant/knowledge";
 import { chat, type ChatTurn } from "@/lib/assistant/gemini";
+import { ensureSession, escalate, touchUser } from "@/lib/chat-session";
 
 export const maxDuration = 120;
 
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
   const history: ChatTurn[] = raw.slice(-16).flatMap((x) => {
     const r = x as { role?: unknown; text?: unknown };
     const text = typeof r.text === "string" ? r.text.trim().slice(0, 1500) : "";
+    // 真人客服的訊息也給 AI 看（標上客服人員），交還 AI 時才接得上
+    if (text && r.role === "staff") return [{ role: "assistant" as const, text: `（客服人員）${text}` }];
     return text && (r.role === "user" || r.role === "assistant") ? [{ role: r.role, text }] : [];
   });
   while (history.length && history[0].role !== "user") history.shift();
@@ -52,6 +55,13 @@ export async function POST(req: Request) {
 
   return withMarket(typeof body?.market === "string" ? body.market : null, async (m) => {
     const en = m.locale === "en";
+    // 已轉真人客服：AI 暫停，只記錄客戶訊息，等後台回覆
+    const sess = sessionId !== "anon" ? await ensureSession(sessionId, m.code) : null;
+    if (sess) await touchUser(sessionId);
+    if (sess?.mode === "human") {
+      await db.insert(schema.chatLogs).values({ sessionId, market: m.code, role: "user", text: last.text, page: page.path }).catch((e) => console.error("[chat] log failed", e));
+      return NextResponse.json({ human: true, text: null });
+    }
     const user = await getUser();
     const who = whoOf(user?.id ?? null, ipOf(req));
     const L = limits();
@@ -67,6 +77,7 @@ export async function POST(req: Request) {
         { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
         { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },
       ]).catch((e) => console.error("[chat] log failed", e));
+      if (out.ui.handoff && sess) await escalate(sessionId, m.code, out.ui.handoff, last.text);
       return NextResponse.json({ text: out.text, ...out.ui });
     } catch (e) {
       console.error("[chat] failed", (e as Error).message);

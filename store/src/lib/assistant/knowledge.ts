@@ -49,7 +49,7 @@ STORE FACTS
 - Payment: ${pay}
 - Print methods: ${methods}
 - Artwork guidelines: ${files}
-- Human contact: ${contact}. Use it for custom quotes, bulk/corporate orders over what the site supports, complaints, order changes, cancellations and refunds.
+- Human staff: call request_human to hand the chat to a real person (they reply in this same chat). Do it when the customer asks for a person, complains, needs order changes / cancellations / refunds, custom quotes or bulk deals, or when you cannot solve the problem. Messages marked （客服人員） in the history were written by staff — follow what they said. Other contact: ${contact}.
 
 RETURNS POLICY (summary)
 ${returns}

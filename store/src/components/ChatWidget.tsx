@@ -12,8 +12,9 @@ type Action = { label: string; url: string; kind?: "pay" | "order" | "design" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
 type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; draft?: Draft | null };
 type Choice = { label: string; text: string };
-type Msg = { role: "user" | "assistant"; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
-type Saved = { sessionId: string; messages: Msg[] };
+type Msg = { role: "user" | "assistant" | "staff"; sid?: number; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
+/** mode：ai 由 AI 回覆；human 已轉真人客服（AI 暫停）。lastStaff：已收到的真人客服訊息編號 */
+type Saved = { sessionId: string; messages: Msg[]; mode?: "ai" | "human"; lastStaff?: number; unread?: number };
 
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
 const DESIGN_TAG = /\n?\[design: ([\w-]{6,40})\]/;
@@ -110,6 +111,33 @@ export function ChatWidget() {
     setState(saved?.sessionId ? saved : { sessionId: newId(), messages: [] });
   }, [key]);
   useEffect(() => { if (state.sessionId) try { localStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-40) })); } catch { /* 存不了不影響對話 */ } }, [state, key]);
+  // 同步真人客服：視窗開著每 4 秒，關著且已轉真人時每 15 秒（有新回覆時按鈕顯示紅點）
+  useEffect(() => {
+    if (!enabled || inFrame || !state.sessionId) return;
+    if (!open && state.mode !== "human") return;
+    let off = false;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/chat/sync?sessionId=${encodeURIComponent(state.sessionId)}&after=${state.lastStaff ?? 0}`, { cache: "no-store" });
+        const j = (await r.json()) as { mode?: "ai" | "human"; messages?: { id: number; text: string }[] };
+        if (off) return;
+        const fresh = (j.messages ?? []).filter((x) => x.id > (state.lastStaff ?? 0));
+        if (fresh.length || (j.mode && j.mode !== state.mode)) {
+          setState((s) => ({
+            ...s,
+            mode: j.mode ?? s.mode,
+            lastStaff: fresh.length ? fresh[fresh.length - 1].id : s.lastStaff,
+            unread: open ? 0 : (s.unread ?? 0) + fresh.length,
+            messages: [...s.messages, ...fresh.filter((x) => !s.messages.some((y) => y.sid === x.id)).map((x) => ({ role: "staff" as const, sid: x.id, text: x.text }))],
+          }));
+        }
+      } catch { /* 下次再試 */ }
+    };
+    tick();
+    const t = setInterval(tick, open ? 4000 : 15000);
+    return () => { off = true; clearInterval(t); };
+  }, [enabled, inFrame, open, state.sessionId, state.mode, state.lastStaff]);
+  useEffect(() => { if (open && state.unread) setState((s) => ({ ...s, unread: 0 })); }, [open, state.unread]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [state.messages, busy, open]);
   // 手機版視窗是全螢幕：換頁（例如點了商品卡）就收起來，才看得到新頁面
   useEffect(() => { if (window.matchMedia("(max-width: 639px)").matches) setOpen(false); }, [path]);
@@ -229,7 +257,13 @@ export function ChatWidget() {
         }),
       });
       const json = (await res.json().catch(() => null)) as (Omit<Msg, "role" | "layout"> & { error?: string; prefill?: Record<string, string> | null; layout?: { url: string; sku: string; name: string } | null }) | null;
+      if (res.ok && (json as { human?: boolean } | null)?.human) {
+        // 真人客服處理中：訊息已送到後台，回覆會由同步帶進來
+        setState((s) => ({ ...s, mode: "human" }));
+        return;
+      }
       if (!res.ok || !json?.text) throw new Error(json?.error || c.failed);
+      if ((json as { handoff?: string | null }).handoff) setState((s) => ({ ...s, mode: "human" }));
       if (json.prefill) {
         // 客服整理好的收件資料：結帳頁會自動帶入
         try { const k = prefillKey(m.code); sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k) ?? "{}"), ...json.prefill })); } catch { /* 存不了就讓客戶自己填 */ }
@@ -244,7 +278,13 @@ export function ChatWidget() {
     }
   }
 
-  const reset = () => setState({ sessionId: newId(), messages: [] });
+  const reset = () => setState({ sessionId: newId(), messages: [], mode: "ai", lastStaff: 0, unread: 0 });
+
+  /** 客戶自己切換：找真人客服／改回 AI 客服 */
+  async function switchMode(mode: "ai" | "human") {
+    setState((s) => ({ ...s, mode, messages: mode === "human" ? [...s.messages, { role: "assistant", text: c.humanNotice }] : s.messages }));
+    try { await fetch("/api/chat/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: state.sessionId, mode, market: m.code }) }); } catch { /* 下次同步會更正 */ }
+  }
 
   return (
     <>
@@ -252,6 +292,7 @@ export function ChatWidget() {
         <button type="button" onClick={() => setOpen(true)} data-testid="chat-open" aria-label={c.open}
           className={`fixed left-4 bottom-[88px] z-40 lg:left-auto lg:right-6 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} lg:flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-black lg:bottom-6`}>
           <span aria-hidden className="text-base">✦</span>{c.open}
+          {!!state.unread && <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white" data-testid="chat-unread">{state.unread}</span>}
         </button>
       )}
       {open && (
@@ -283,6 +324,11 @@ export function ChatWidget() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {ph && <img src={ph} alt={c.photo} className="ml-auto max-h-40 rounded-xl border border-line" />}
                   {shown && shown !== c.photo && <div className="inline-block rounded-2xl rounded-tr-sm bg-ink px-3.5 py-2.5 text-left whitespace-pre-wrap text-white">{confirmed ? "✓ " : ""}{shown}</div>}
+                </div>
+              ) : msg.role === "staff" ? (
+                <div key={i} className="max-w-[92%]" data-testid="chat-staff">
+                  <div className="mb-1 text-[11px] font-bold text-forest">👤 {c.staff}</div>
+                  <div className="rounded-2xl rounded-tl-sm border-2 border-forest/40 bg-white px-3.5 py-2.5 shadow-sm"><Rich text={msg.text} /></div>
                 </div>
               ) : (
                 <div key={i} className="max-w-[92%] space-y-2">
@@ -383,10 +429,17 @@ export function ChatWidget() {
           </div>
 
           <div className="shrink-0 border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {state.mode === "human" && (
+              <div className="mb-2 flex items-center gap-2 rounded-lg bg-forest/10 px-3 py-2 text-xs" data-testid="chat-human">
+                <span className="flex-1">👤 {c.humanBanner}</span>
+                <button type="button" onClick={() => switchMode("ai")} className="shrink-0 underline">{c.backToAi}</button>
+              </div>
+            )}
             {state.messages.length > 0 && (
               // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
               <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-quick">
                 {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
+                {state.mode !== "human" && <button type="button" disabled={!!busy} onClick={() => switchMode("human")} className="shrink-0 rounded-full border border-forest bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-forest disabled:opacity-40" data-testid="chat-ask-human">👤 {c.askHuman}</button>}
               </div>
             )}
             {photo && (

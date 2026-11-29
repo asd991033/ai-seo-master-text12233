@@ -1,5 +1,7 @@
 import Link from "@/components/Link";
 import { requireAdmin } from "@/lib/auth";
+import { eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "管理後台" };
@@ -10,10 +12,18 @@ const NAV = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
+  // 等待真人客服處理的對話數，顯示在選單上
+  const [w] = await db.select({ n: sql<number>`count(*)` }).from(schema.chatSessions).where(eq(schema.chatSessions.needsHuman, true)).catch(() => [{ n: 0 }]);
+  const waiting = Number(w?.n ?? 0);
   return (
     <div className="container-x py-8">
       <nav className="mb-8 flex flex-wrap gap-2 border-b border-line pb-4">
-        {NAV.map(([href, label]) => <Link key={href} href={href} className="chip">{label}</Link>)}
+        {NAV.map(([href, label]) => (
+          <Link key={href} href={href} className="chip">
+            {label}
+            {href === "/admin/chats" && waiting > 0 && <span className="ml-1.5 rounded-full bg-danger px-1.5 text-[11px] font-bold text-white">{waiting}</span>}
+          </Link>
+        ))}
       </nav>
       {children}
     </div>

@@ -340,13 +340,32 @@ export const posts = sqliteTable("posts", {
  * source：customer＝買家在訂單頁自己寫的；import＝後台 Excel 批量匯入（每列都要有訂單編號）；admin＝後台單筆代登。
  */
 /** 線上客服的對話紀錄（後台查看客戶問了什麼、AI 怎麼回答） */
+/** 線上客服的對話狀態：AI 回覆中，或已轉真人客服（AI 暫停） */
+export const chatSessions = sqliteTable(
+  "chat_sessions",
+  {
+    id: text("id").primaryKey(),
+    market: text("market").notNull().default("tw"),
+    mode: text("mode", { enum: ["ai", "human"] }).notNull().default("ai"),
+    /** 等待真人處理（AI 轉接或客戶要求），後台處理後清除 */
+    needsHuman: integer("needs_human", { mode: "boolean" }).notNull().default(false),
+    reason: text("reason"),
+    lastUserAt: integer("last_user_at"),
+    lastStaffAt: integer("last_staff_at"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => [index("chat_sessions_updated").on(t.updatedAt)],
+);
+
 export const chatLogs = sqliteTable(
   "chat_logs",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     sessionId: text("session_id").notNull(),
     market: text("market").notNull().default("tw"),
-    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    /** user 客戶、assistant AI、staff 真人客服（後台回覆） */
+    role: text("role", { enum: ["user", "assistant", "staff"] }).notNull(),
     text: text("text").notNull(),
     /** 這次回覆用到的工具（JSON 陣列）與顯示的商品、圖片 */
     meta: text("meta"),
