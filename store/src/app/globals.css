@@ -11,8 +11,8 @@
   --color-forest-dark: #000000;
   --color-gold: #8a8a8a;
   --color-danger: #b3261e;
-  --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --font-serif: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Heiti TC", system-ui, sans-serif;
+  --font-serif: var(--font-sans);
 }
 
 html { background: var(--color-paper); color: var(--color-ink); }

@@ -16,7 +16,10 @@ export default async function DesignPage({ params }: { params: Promise<{ slug: s
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
   return (
-    <DesignerLoader
+    <>
+      {/* 排版器的文字可選思源黑體／宋體，只在這一頁載入（React 會把它移到 <head>） */}
+      <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700&display=swap" />
+      <DesignerLoader
       product={{
         id: p.id, slug: p.slug, sku: p.sku, name: p.name, image: p.colors[0]?.image ?? p.images[0] ?? null, colors: p.colors,
         // 從 Shopify 進來時沒有經過本站商品頁：每個印刷面預設帶入第一個面積與印刷方式
@@ -34,5 +37,6 @@ export default async function DesignPage({ params }: { params: Promise<{ slug: s
         })),
       }}
     />
+    </>
   );
 }

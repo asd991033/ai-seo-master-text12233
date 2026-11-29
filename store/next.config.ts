@@ -3,6 +3,18 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   serverExternalPackages: ["@libsql/client", "exceljs", "sharp"],
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // 商品圖縮圖（src/lib/img.ts）：只允許站內與供應商 HiCustom 的圖片，縮好的圖快取一天
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "**.hicustom.com" }],
+    imageSizes: [128, 256, 384],
+    deviceSizes: [640, 828, 1080],
+    minimumCacheTTL: 86400,
+  },
+  // 公開資料夾的圖片（情境圖、首頁圖）讓瀏覽器快取一天，之後在背景更新，不必每次重新確認
+  async headers() {
+    const cache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return ["/lifestyle/:path*", "/eg/:path*", "/brand/:path*", "/showcase/:path*", "/samples/:path*", "/draco/:path*"].map((source) => ({ source, headers: cache }));
+  },
 };
 
 export default config;

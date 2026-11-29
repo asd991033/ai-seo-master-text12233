@@ -2,6 +2,7 @@ import Link from "@/components/Link";
 import { t } from "@/i18n";
 import { fmtMoney } from "@/lib/format";
 import { priceRange } from "@/lib/pricing";
+import { responsive } from "@/lib/img";
 import type { ProductCard as Card } from "@/lib/catalog";
 
 /** 白底圓角卡片：圖片、品名、起始價、「開始設計」按鈕（對應 B2B 站的 Add to Quote） */
@@ -15,11 +16,15 @@ export function ProductCard({ p }: { p: Card }) {
       <div className="relative aspect-square overflow-hidden rounded-[10px] bg-sand">
         {main && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={main} alt={p.sampleImage ? t.meta.sampleAlt(p.name) : p.name} loading="lazy" className={`h-full w-full object-cover transition duration-500 ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`} />
+          <img {...responsive(main, [256, 384, 640], 384)} sizes="(min-width: 1024px) 300px, 50vw" alt={p.sampleImage ? t.meta.sampleAlt(p.name) : p.name} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`} />
         )}
         {hover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={hover} alt={`${p.name}｜${p.sampleImage ? t.meta.printable : t.meta.otherAngle}`} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />
+          // 滑過才看得到的第二張圖：手機沒有滑鼠，用 <picture> 換成 1 像素空圖，不下載
+          <picture>
+            <source media="(hover: none)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...responsive(hover, [256, 384, 640], 384)} sizes="(min-width: 1024px) 300px, 50vw" alt={`${p.name}｜${p.sampleImage ? t.meta.printable : t.meta.otherAngle}`} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />
+          </picture>
         )}
       </div>
       <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">

@@ -4,12 +4,22 @@ import { alts, baseUrl, organizationLd, websiteLd } from "@/lib/seo";
 import { currentPath, initMarket } from "@/market/server";
 import { MarketProvider } from "@/market/client";
 import "./globals.css";
+import localFont from "next/font/local";
 import { site } from "@/config/site";
 import { t } from "@/i18n";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Analytics } from "@/components/Analytics";
 import { MetaPixel } from "@/components/MetaPixel";
+
+/**
+ * 英文字型 Inter 放在站內（不再向 Google Fonts 下載），中文用各裝置內建的黑體
+ * （iPhone／Mac 蘋方、Windows 微軟正黑、Android 思源黑體），第一次進站少下載約 1 MB 的字型。
+ */
+const inter = localFont({
+  src: [{ path: "./fonts/inter-latin.woff2", weight: "100 900", style: "normal" }, { path: "./fonts/inter-latin-ext.woff2", weight: "100 900", style: "normal" }],
+  variable: "--font-inter", display: "swap", fallback: [],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const m = await initMarket();
@@ -29,15 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const m = await initMarket();
   return (
-    <html lang={m.lang}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700&display=swap"
-        />
-      </head>
+    <html lang={m.lang} className={inter.variable}>
       <body className="flex min-h-screen flex-col">
         <MarketProvider code={m.code}>
           <Header />
