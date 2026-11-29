@@ -700,7 +700,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     refreshSel();
   }
 
-  // 從 AI 客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）
+  // 從線上客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）
   const artPlaced = useRef(false);
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;

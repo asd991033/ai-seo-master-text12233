@@ -43,7 +43,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [aiArt, setAiArt] = useState(false);
 
-  // AI 客服做好的設計：網址帶 ?art=/files/uploads/…，先記起來，進設計器後自動放上去
+  // 線上客服做好的設計：網址帶 ?art=/files/uploads/…，先記起來，進設計器後自動放上去
   useEffect(() => {
     const art = new URLSearchParams(window.location.search).get("art");
     if (!art || !/^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art)) return;

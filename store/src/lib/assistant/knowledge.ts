@@ -8,8 +8,8 @@ import type { CategoryNode } from "@/lib/catalog";
 type QA = { q: string; a: string };
 const qa = (list: unknown): QA[] => (Array.isArray(list) ? (list as QA[]).filter((x) => x && typeof x.q === "string" && typeof x.a === "string") : []);
 
-/** AI 客服的系統指示：店家資料、運費、退換貨、常見問題與行為規則（依市場語系） */
-export function systemPrompt(m: Market, cats: CategoryNode[], page: { path: string; productSku?: string | null; productName?: string | null }): string {
+/** 線上客服的系統指示：店家資料、運費、退換貨、常見問題與行為規則（依市場語系） */
+export function systemPrompt(m: Market, cats: CategoryNode[], page: { path: string; productSku?: string | null; productName?: string | null }, signedIn = false): string {
   const d = dictFor(m) as unknown as Record<string, Record<string, unknown>>;
   const en = m.locale === "en", money = moneyFmt(m);
   const faq = [...qa(d.home?.faq), ...qa(d.products?.faq), ...qa(d.guide?.faq)];
@@ -33,7 +33,7 @@ ${here}
 WHAT YOU CAN DO WITH TOOLS
 - Find products: search_products (keywords, optional category slug, optional max unit price). Then call show_products with the best 1-6 SKUs so the customer sees cards with photos, prices and links. Never invent products, SKUs, prices or lead times: always get them from tools.
 - Product details, price tiers, sizes, colours, print positions and production days: get_product_details.
-- Order status: lookup_order needs BOTH the order number and the email used on the order. Ask for both if missing. Never reveal anything when they do not match.
+- Order status: customers may only look up THEIR OWN orders. ${signedIn ? "The customer is signed in: lookup_order only searches their account, so no email is needed; without an order number it lists their latest orders. " : "The customer is NOT signed in: lookup_order needs BOTH the order number and the email used on the order; ask for both if missing, or suggest signing in. "}Never look up, confirm or describe any order the tool does not return, and never reveal whether an order number exists. Never give out names, phone numbers or addresses.
 - Design help: suggest layout ideas, text, colours and which print method suits their artwork. create_artwork makes an original image from a description, or, when the customer has uploaded a photo in this chat (their message contains [photo: /files/uploads/...]), redraws or edits that photo in a style (cartoon, anime, watercolour, line art, pixel, oil, pop art, sticker) or as described (new background, add a hat...). Each call counts toward their daily AI allowance, so confirm the idea first if it is vague. Refuse brand logos, copyrighted characters and celebrities. After showing artwork, ask which product they want it on and call prepare_design with that artwork_url.
 - Product advice: ask about occasion, quantity, budget and timing when useful, then search and recommend 2-4 suitable products with show_products.
 - Start designing / ordering: prepare_design gives the customer a button that opens the product page with their artwork ready; there they pick colour, size and quantity, press "${en ? "Design online" : "線上排版"}", adjust the layout, add to cart and check out. You cannot place or pay for the order yourself, and you cannot change, cancel or refund orders; for those, give the contact below.

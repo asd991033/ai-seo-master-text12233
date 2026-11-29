@@ -339,7 +339,7 @@ export const posts = sqliteTable("posts", {
  * verified：對得到本站一張已付款、已出貨的訂單，而且訂單裡有這件商品，前台才會標示「已驗證購買」。
  * source：customer＝買家在訂單頁自己寫的；import＝後台 Excel 批量匯入（每列都要有訂單編號）；admin＝後台單筆代登。
  */
-/** AI 客服的對話紀錄（後台查看客戶問了什麼、AI 怎麼回答） */
+/** 線上客服的對話紀錄（後台查看客戶問了什麼、AI 怎麼回答） */
 export const chatLogs = sqliteTable(
   "chat_logs",
   {

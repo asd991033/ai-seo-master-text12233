@@ -11,7 +11,7 @@ import { chat, type ChatTurn } from "@/lib/assistant/gemini";
 export const maxDuration = 120;
 
 /**
- * AI 客服。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 30／60），
+ * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 30／60），
  * CHAT_DAILY_CAP 全站每天幾則（預設 3000）。沒有 AI_IMAGE_API_KEY 時整個功能關閉。
  */
 const num = (v: string | undefined, d: number) => (v?.trim() && Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : d);
@@ -34,7 +34,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const cfg = aiConfig();
-  if (!cfg) return NextResponse.json({ error: "AI 客服尚未開放" }, { status: 404 });
+  if (!cfg) return NextResponse.json({ error: "線上客服尚未開放" }, { status: 404 });
   const body = (await req.json().catch(() => null)) as { messages?: unknown; market?: unknown; sessionId?: unknown; page?: { path?: unknown; sku?: unknown; name?: unknown } } | null;
   const raw = Array.isArray(body?.messages) ? body!.messages : [];
   // 只取最近 16 則，每則最多 1500 字；最後一則必須是客戶的訊息
@@ -55,13 +55,13 @@ export async function POST(req: Request) {
     const who = whoOf(user?.id ?? null, ipOf(req));
     const L = limits();
     const [mine, all] = await Promise.all([used(`chat:${who}`), used("chat:all")]);
-    if (all >= L.cap) return NextResponse.json({ error: en ? "Our assistant is very busy today. Please email us and we will help." : "今天的 AI 客服使用量已滿，請來信，我們會盡快協助。" }, { status: 429 });
+    if (all >= L.cap) return NextResponse.json({ error: en ? "Our assistant is very busy today. Please email us and we will help." : "今天的線上客服使用量已滿，請來信，我們會盡快協助。" }, { status: 429 });
     if (mine >= (user ? L.member : L.guest)) return NextResponse.json({ error: en ? "You have reached today's message limit. Please email us for more help." : "今天的對話次數已用完，有問題請來信，我們會盡快回覆。" }, { status: 429 });
     await Promise.all([bump(`chat:${who}`), bump("chat:all")]);
 
     try {
       const cats = await categoryCounts(m);
-      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page), history, m, who, isMember: !!user });
+      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user), history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null });
       await db.insert(schema.chatLogs).values([
         { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
         { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },

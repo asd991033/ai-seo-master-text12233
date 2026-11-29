@@ -37,7 +37,7 @@ function Rich({ text }: { text: string }) {
   return <div className="space-y-1">{out}</div>;
 }
 
-/** 右下角的 AI 客服：問答、找商品、AI 設計、查訂單，並把客戶帶進排版下單 */
+/** 右下角的線上客服：問答、找商品、AI 設計、查訂單，並把客戶帶進排版下單 */
 export function ChatWidget() {
   const t = useT(), c = t.chat, m = useMarket(), path = usePathname();
   const [enabled, setEnabled] = useState(false);

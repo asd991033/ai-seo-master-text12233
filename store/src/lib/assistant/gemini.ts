@@ -1,9 +1,9 @@
 import "server-only";
-import { TOOL_DECLARATIONS, runTool, type ChatUi } from "./tools";
+import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
 /**
- * AI 客服的模型呼叫（Google Gemini，與 AI 設計共用 AI_IMAGE_API_KEY）。環境變數：
+ * 線上客服的模型呼叫（Google Gemini，與 AI 設計共用 AI_IMAGE_API_KEY）。環境變數：
  *   AI_CHAT_MODEL：文字模型代號，預設 gemini-3-flash-preview；找不到時依序改用後備模型
  */
 type Part = { text?: string; thought?: boolean; functionCall?: { name: string; args?: Record<string, unknown>; id?: string }; [k: string]: unknown };
@@ -33,7 +33,7 @@ async function generate(base: string, key: string, body: Record<string, unknown>
 }
 
 /** 跑一輪對話：模型可以連續呼叫工具，最後回傳文字回覆、畫面要顯示的東西與用到的工具 */
-export async function chat(opts: { key: string; base: string; system: string; history: ChatTurn[]; m: Market; who: string; isMember: boolean }): Promise<{ text: string; ui: ChatUi; tools: string[]; model: string }> {
+export async function chat(opts: { key: string; base: string; system: string; history: ChatTurn[]; m: Market; who: string; isMember: boolean; user: ChatUser }): Promise<{ text: string; ui: ChatUi; tools: string[]; model: string }> {
   const ui: ChatUi = { products: [], images: [], actions: [] };
   const used: string[] = [];
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
@@ -55,7 +55,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       const fc = p.functionCall!;
       used.push(fc.name);
       let result: unknown;
-      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, ui }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
       results.push({ functionResponse: { name: fc.name, ...(fc.id ? { id: fc.id } : {}), response: { result } } });
     }
     contents.push({ role: "user", parts: results });

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { localize, moneyFmt, type Market } from "@/config/markets";
 import { dictFor } from "@/i18n";
@@ -14,7 +14,20 @@ import { readStored, saveRandom } from "@/lib/storage";
 export type ChatCard = { sku: string; name: string; price: string | null; url: string; image: string | null };
 export type ChatUi = { products: ChatCard[]; images: string[]; actions: { label: string; url: string }[] };
 
-type Ctx = { m: Market; who: string; isMember: boolean; ui: ChatUi };
+/** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
+export type ChatUser = { id: number; email: string } | null;
+type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi };
+
+/** 未登入查訂單每天最多試幾次（防止亂猜訂單編號） */
+const GUEST_LOOKUPS = 5;
+const today = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+async function lookupAttempt(who: string) {
+  const key = `order:${who}`;
+  const [r] = await db.select({ n: schema.aiUsage.count }).from(schema.aiUsage).where(and(eq(schema.aiUsage.who, key), eq(schema.aiUsage.day, today())));
+  if ((r?.n ?? 0) >= GUEST_LOOKUPS) return false;
+  await db.insert(schema.aiUsage).values({ who: key, day: today(), count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
+  return true;
+}
 type Args = Record<string, unknown>;
 const S = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const N = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -32,9 +45,9 @@ export const TOOL_DECLARATIONS = [
   { name: "get_product_details", description: "Full details of one product: description, material, sizes, colours, price tiers by quantity, print positions and methods, production days.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" },
   }, required: ["sku"] } },
-  { name: "lookup_order", description: "Look up an order's status, payment, items and tracking. Requires the order number and the email on the order.", parameters: { type: "OBJECT", properties: {
-    order_no: { type: "STRING" }, email: { type: "STRING" },
-  }, required: ["order_no", "email"] } },
+  { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
+    order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
+  } } },
   { name: "create_artwork", description: "Create artwork for printing and show it to the customer. Without photo_url it draws an original image from the description. With photo_url (a photo the customer uploaded in this chat) it redraws or edits that photo: change its style and/or apply the described changes. Returns the new image URL.", parameters: { type: "OBJECT", properties: {
     description: { type: "STRING", description: "What to draw, or how to change the uploaded photo, in detail (subject, mood, colours, background). No brands, logos of others, copyrighted characters or celebrities." },
     photo_url: { type: "STRING", description: "Optional URL of a photo the customer uploaded in this chat (starts with /files/uploads/)." },
@@ -84,16 +97,34 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "lookup_order": {
       const no = S(args.order_no, 40).toUpperCase(), email = S(args.email, 120).toLowerCase();
-      const [o] = no && email ? await db.select().from(schema.orders).where(eq(schema.orders.orderNo, no)) : [];
-      // 訂單編號或 Email 對不上一律回同樣的訊息，不透露訂單是否存在
-      if (!o || o.contactEmail.trim().toLowerCase() !== email) return { found: false, message: "No order matches this order number and email." };
-      const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
       const d = dictFor(m);
+      const summary = (o: typeof schema.orders.$inferSelect) => ({
+        order_no: o.orderNo, status: d.order.statuses[o.status] ?? o.status, paid: o.paid,
+        total: moneyFmt({ symbol: m.currency === o.currency ? m.symbol : `${o.currency} `, currency: o.currency })(o.total),
+        placed: new Date(o.createdAt * 1000).toISOString().slice(0, 10),
+      });
+      let o: typeof schema.orders.$inferSelect | undefined;
+      if (c.user) {
+        // 會員：只查自己帳號底下的訂單，別人的訂單編號一律當成找不到
+        if (!no) {
+          const mine = await db.select().from(schema.orders).where(eq(schema.orders.userId, c.user.id)).orderBy(desc(schema.orders.createdAt)).limit(5);
+          return mine.length ? { found: true, orders: mine.map(summary), note: "These are the signed-in customer's latest orders." } : { found: false, message: "This account has no orders yet." };
+        }
+        [o] = await db.select().from(schema.orders).where(and(eq(schema.orders.orderNo, no), eq(schema.orders.userId, c.user.id)));
+        if (!o) return { found: false, message: "No order with this number on the signed-in customer's account. Only their own orders can be looked up." };
+      } else {
+        if (!no || !email) return { found: false, message: "Ask for the order number and the email used on the order, or ask the customer to sign in." };
+        if (!(await lookupAttempt(c.who))) return { found: false, message: "Too many lookups today. Ask the customer to sign in to see their orders, or contact us." };
+        [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, no));
+        // 訂單編號或 Email 對不上一律回同樣的訊息，不透露訂單是否存在
+        if (!o || o.contactEmail.trim().toLowerCase() !== email) return { found: false, message: "No order matches this order number and email." };
+      }
+      const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+      // 只回狀態與物流，不回收件人姓名、電話、地址
       return {
-        found: true, order_no: o.orderNo, status: d.order.statuses[o.status] ?? o.status, paid: o.paid, total: moneyFmt({ symbol: m.currency === o.currency ? m.symbol : `${o.currency} `, currency: o.currency })(o.total),
-        placed: new Date(o.createdAt * 1000).toISOString().slice(0, 10), items: items.map((i) => ({ name: i.name, qty: i.qty })),
+        found: true, ...summary(o), items: items.map((i) => ({ name: i.name, qty: i.qty })),
         tracking_no: o.trackingNo, carrier: o.trackingCarrier, tracking_url: o.trackingNo ? trackingUrl(o.trackingNo, m.locale) : null,
-        note: "The customer can open the full order from the link in their order email.",
+        note: c.user ? `The customer can open the full order under ${localize("/account", m)}.` : "The customer can open the full order from the link in their order email.",
       };
     }
     case "create_artwork": {

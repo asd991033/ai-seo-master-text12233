@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const fmt = (sec: number) => new Date(sec * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false });
 
-/** AI 客服對話紀錄：看客戶最近問了什麼、AI 怎麼回答 */
+/** 線上客服對話紀錄：看客戶最近問了什麼、AI 怎麼回答 */
 export default async function AdminChats({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   await requireAdmin();
   const { s } = await searchParams;
@@ -44,8 +44,8 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
   const list = [...sessions.entries()].slice(0, 200);
   return (
     <>
-      <h1 className="mb-2 text-2xl font-bold">AI 客服對話</h1>
-      <p className="mb-6 text-sm text-mute">最近 30 天客戶和 AI 客服的對話（共 {sessions.size} 段）。點進去可看完整內容。</p>
+      <h1 className="mb-2 text-2xl font-bold">線上客服對話</h1>
+      <p className="mb-6 text-sm text-mute">最近 30 天客戶和線上客服的對話（共 {sessions.size} 段）。點進去可看完整內容。</p>
       {list.length === 0 ? <p className="text-sm text-mute">目前還沒有對話。</p> : (
         <div className="card divide-y divide-line">
           {list.map(([id, x]) => (
