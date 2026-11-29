@@ -12,11 +12,11 @@ import { chat, type ChatTurn } from "@/lib/assistant/gemini";
 export const maxDuration = 120;
 
 /**
- * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 30／60），
- * CHAT_DAILY_CAP 全站每天幾則（預設 3000）。沒有 AI_IMAGE_API_KEY 時整個功能關閉。
+ * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 150／300，一般下單對話約 15–30 則），
+ * CHAT_DAILY_CAP 全站每天幾則（預設 8000）；管理員不受個人上限限制。沒有 AI_IMAGE_API_KEY 時整個功能關閉。
  */
 const num = (v: string | undefined, d: number) => (v?.trim() && Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : d);
-const limits = () => ({ guest: num(process.env.CHAT_LIMIT_GUEST, 30), member: num(process.env.CHAT_LIMIT_MEMBER, 60), cap: num(process.env.CHAT_DAILY_CAP, 3000) });
+const limits = () => ({ guest: num(process.env.CHAT_LIMIT_GUEST, 150), member: num(process.env.CHAT_LIMIT_MEMBER, 300), cap: num(process.env.CHAT_DAILY_CAP, 8000) });
 const today = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     const L = limits();
     const [mine, all] = await Promise.all([used(`chat:${who}`), used("chat:all")]);
     if (all >= L.cap) return NextResponse.json({ error: en ? "Our assistant is very busy today. Please email us and we will help." : "今天的線上客服使用量已滿，請來信，我們會盡快協助。" }, { status: 429 });
-    if (mine >= (user ? L.member : L.guest)) return NextResponse.json({ error: en ? "You have reached today's message limit. Please email us for more help." : "今天的對話次數已用完，有問題請來信，我們會盡快回覆。" }, { status: 429 });
+    if (user?.role !== "admin" && mine >= (user ? L.member : L.guest)) return NextResponse.json({ error: en ? "You have reached today's message limit. Please email us for more help." : "今天的對話次數已用完，有問題請來信，我們會盡快回覆。" }, { status: 429 });
     await Promise.all([bump(`chat:${who}`), bump("chat:all")]);
 
     try {
