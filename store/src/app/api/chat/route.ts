@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getUser } from "@/lib/auth";
 import { aiConfig, whoOf } from "@/lib/ai-image";
+import { AI_STYLES } from "@/lib/ai-styles";
 import { withMarket } from "@/market/server";
 import { categoryCounts } from "@/lib/catalog";
 import { systemPrompt } from "@/lib/assistant/knowledge";
@@ -29,7 +30,7 @@ async function bump(who: string) {
 
 /** 前端開啟時查詢：功能有沒有開 */
 export async function GET() {
-  return NextResponse.json({ enabled: !!aiConfig() });
+  return NextResponse.json({ enabled: !!aiConfig(), styles: AI_STYLES.map(({ id, zh, en }) => ({ id, zh, en })) });
 }
 
 export async function POST(req: Request) {

@@ -19,7 +19,9 @@ export type ChatCard = { sku: string; name: string; price: string | null; url: s
 /** 背景排版工作：聊天視窗在隱藏的排版器裡把設計排到商品上，存成設計後把示意圖顯示給客戶確認 */
 export type LayoutJob = { url: string; sku: string; name: string };
 export type ChatAction = { label: string; url: string; kind?: "pay" | "order" | "design" };
-export type ChatUi = { products: ChatCard[]; images: string[]; actions: ChatAction[]; prefill?: Record<string, string> | null; layout?: LayoutJob | null };
+/** 讓客戶直接點選的選項（點了就送出 text） */
+export type ChatChoice = { label: string; text: string };
+export type ChatUi = { choices?: ChatChoice[]; products: ChatCard[]; images: string[]; actions: ChatAction[]; prefill?: Record<string, string> | null; layout?: LayoutJob | null };
 
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
@@ -55,10 +57,11 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
   } } },
+  { name: "show_style_options", description: "Show the customer clickable buttons with all available art styles for restyling their photo (or for new artwork). Use when they uploaded a photo but did not pick a style, or ask which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "create_artwork", description: "Create artwork for printing and show it to the customer. Without photo_url it draws an original image from the description. With photo_url (a photo the customer uploaded in this chat) it redraws or edits that photo: change its style and/or apply the described changes. Returns the new image URL.", parameters: { type: "OBJECT", properties: {
     description: { type: "STRING", description: "What to draw, or how to change the uploaded photo, in detail (subject, mood, colours, background). No brands, logos of others, copyrighted characters or celebrities." },
     photo_url: { type: "STRING", description: "Optional URL of a photo the customer uploaded in this chat (starts with /files/uploads/)." },
-    style: { type: "STRING", description: `Optional style id: ${AI_STYLES.map((s) => s.id).join(", ")}` },
+    style: { type: "STRING", description: `Optional style id: ${AI_STYLES.map((s) => `${s.id} (${s.zh})`).join(", ")}` },
   }, required: ["description"] } },
   { name: "prepare_design", description: "Give the customer a button for a product. With auto=true the button does everything for them: opens the product with the chosen colour, size and quantity, places the artwork (and optional text) on the print area in the online designer, saves the print files, adds it to the cart and opens checkout. With auto=false it only opens the product page with the artwork ready so they can lay it out themselves.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" },
@@ -284,6 +287,11 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (r.body.payUrl) c.ui.actions.push({ label: `${en ? "Pay now" : "前往付款"} ${payTotal}`, url: r.body.payUrl, kind: "pay" });
       c.ui.actions.push({ label: `${en ? "View order" : "查看訂單"} ${r.body.orderNo}`, url: r.body.orderUrl, kind: "order" });
       return { ok: true, order_no: r.body.orderNo, total: payTotal, payment_button_shown: !!r.body.payUrl, note: "Order created and waiting for payment. Tell the customer to press the payment button (the order page link also lets them pay later). Production starts after payment and our artwork check." };
+    }
+    case "show_style_options": {
+      const en = m.locale === "en";
+      c.ui.choices = AI_STYLES.map((s) => ({ label: en ? s.en : s.zh, text: en ? `Use the ${s.en} style` : `用「${s.zh}」風格` }));
+      return { shown: AI_STYLES.map((s) => `${s.id} (${s.zh})`), note: "Buttons are shown; ask them to pick one. They can also describe their own changes. Each creation uses 1 of 5 daily AI designs." };
     }
     case "fill_checkout": {
       const map: Record<string, [string, number]> = { name: ["name", 60], phone: ["phone", 30], email: ["email", 120], company: ["company", 100], tax_id: ["taxId", 8], postcode: ["postcode", 12], city: ["city", 60], region: ["region", 60], address: ["address", 200], note: ["note", 500] };

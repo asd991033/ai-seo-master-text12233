@@ -10,7 +10,7 @@ import { AI_STYLES } from "./ai-styles";
  *   AI_IMAGE_API_KEY：Gemini API 金鑰（沒設定時整個功能不顯示）
  *   AI_IMAGE_MODEL：模型代號，預設 gemini-3.1-flash-image
  *   AI_IMAGE_API_BASE：API 位址，預設 https://generativelanguage.googleapis.com/v1beta
- *   AI_LIMIT_GUEST / AI_LIMIT_MEMBER：未登入／會員每天可生成幾張（預設 3／10）
+ *   AI_LIMIT_GUEST / AI_LIMIT_MEMBER：未登入／會員每天可生成幾張（預設都是 5）
  *   AI_DAILY_CAP：全站每天最多生成幾張，超過就暫停到隔天（預設 200）
  */
 export const aiConfig = () => {
@@ -21,7 +21,7 @@ export const aiConfig = () => {
     key,
     model: process.env.AI_IMAGE_MODEL?.trim() || "gemini-3.1-flash-image",
     base: (process.env.AI_IMAGE_API_BASE?.trim() || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, ""),
-    guest: num(process.env.AI_LIMIT_GUEST, 3), member: num(process.env.AI_LIMIT_MEMBER, 10), cap: num(process.env.AI_DAILY_CAP, 200),
+    guest: num(process.env.AI_LIMIT_GUEST, 5), member: num(process.env.AI_LIMIT_MEMBER, 5), cap: num(process.env.AI_DAILY_CAP, 200),
   };
 };
 

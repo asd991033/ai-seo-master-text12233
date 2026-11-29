@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 const MESSAGES: Record<AiError["code"], [string, number]> = {
   blocked: ["描述裡有品牌或角色名稱，這類圖案無法生成。請換一個描述。", 400],
   refused: ["這個內容無法生成，請換一張圖片或換個描述再試。", 422],
-  limit: ["今天的 AI 生成次數已用完，明天再來。登入會員可以用更多次。", 429],
+  limit: ["今天的 5 次 AI 設計已用完，明天會重新計算。", 429],
   cap: ["AI 設計今天的使用量已滿，請明天再試。", 429],
   provider: ["AI 服務暫時無法使用，請稍後再試。", 502],
   input: ["請提供照片，並選一個風格或寫下想怎麼改。", 400],

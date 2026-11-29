@@ -10,7 +10,8 @@ type Card = { sku: string; name: string; price: string | null; url: string; imag
 type Action = { label: string; url: string; kind?: "pay" | "order" | "design" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
 type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string };
-type Msg = { role: "user" | "assistant"; text: string; photo?: string; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
+type Choice = { label: string; text: string };
+type Msg = { role: "user" | "assistant"; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 type Saved = { sessionId: string; messages: Msg[] };
 
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
@@ -56,6 +57,7 @@ export function ChatWidget() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [inFrame, setInFrame] = useState(false);
+  const [styles, setStyles] = useState<{ id: string; zh: string; en: string }[]>([]);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -64,7 +66,7 @@ export function ChatWidget() {
 
   // 在背景排版框裡（iframe）不顯示客服
   useEffect(() => { try { setInFrame(window.self !== window.top); } catch { setInFrame(true); } }, []);
-  useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => setEnabled(!!j.enabled)).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => { setEnabled(!!j.enabled); setStyles(Array.isArray(j.styles) ? j.styles : []); }).catch(() => {}); }, []);
   useEffect(() => {
     let saved: Saved | null = null;
     try { saved = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* 讀不到就重新開始 */ }
@@ -187,7 +189,7 @@ export function ChatWidget() {
         try { const k = prefillKey(m.code); sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k) ?? "{}"), ...json.prefill })); } catch { /* 存不了就讓客戶自己填 */ }
       }
       const layout: Layout | undefined = json.layout ? { ...json.layout, state: "running" } : undefined;
-      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, products: json.products, images: json.images, actions: json.actions, layout }] }));
+      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, choices: json.choices, products: json.products, images: json.images, actions: json.actions, layout }] }));
       if (layout) runLayout(layout);
     } catch (e) {
       setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message || c.failed, error: true }] }));
@@ -245,6 +247,11 @@ export function ChatWidget() {
                       <img src={u} alt="" className="max-h-72 w-full object-contain" data-testid="chat-image" />
                     </a>
                   ))}
+                  {!!msg.choices?.length && i === state.messages.length - 1 && (
+                    <div className="flex flex-wrap gap-2" data-testid="chat-choices">
+                      {msg.choices.map((x) => <button key={x.text} type="button" disabled={!!busy} onClick={() => send(x.text)} className="rounded-full border border-ink/25 bg-white px-3.5 py-2 text-[13px] font-medium hover:border-ink disabled:opacity-40">{x.label}</button>)}
+                    </div>
+                  )}
                   {!!msg.products?.length && (
                     <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-testid="chat-products">
                       {msg.products.map((p) => (
@@ -320,10 +327,19 @@ export function ChatWidget() {
               </div>
             )}
             {photo && (
-              <div className="mb-2 flex items-center gap-2 text-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo} alt={c.photo} className="h-12 w-12 rounded-lg border border-line object-cover" />
-                <button type="button" onClick={() => setPhoto(null)} className="text-mute underline">{c.remove}</button>
+              <div className="mb-2 space-y-2 text-xs">
+                <div className="flex items-center gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo} alt={c.photo} className="h-12 w-12 rounded-lg border border-line object-cover" />
+                  <span className="flex-1 text-mute">{c.pickStyle}</span>
+                  <button type="button" onClick={() => setPhoto(null)} className="text-mute underline">{c.remove}</button>
+                </div>
+                {styles.length > 0 && (
+                  // 照片換風格：一鍵選風格（也可以直接打字描述想怎麼改）
+                  <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" data-testid="chat-styles">
+                    {styles.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => send(c.styleMsg(m.locale === "en" ? s.en : s.zh))} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white disabled:opacity-40">{m.locale === "en" ? s.en : s.zh}</button>)}
+                  </div>
+                )}
               </div>
             )}
             <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2">
