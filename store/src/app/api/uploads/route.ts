@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import { saveRandom } from "@/lib/storage";
+import { removeWhiteBackground } from "@/lib/white-bg";
 
 const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
 const ARTWORK_EXT = [...IMAGE_EXT, ".pdf", ".ai", ".eps", ".psd", ".zip"];
@@ -33,6 +34,11 @@ export async function POST(req: Request) {
   if (!looksLike(ext, data)) return NextResponse.json({ error: "檔案內容與副檔名不符" }, { status: 400 });
   try {
     const url = await saveRandom(kind === "artwork" ? "artwork" : "uploads", ext, data);
+    // 排版用的白底圖（Logo、插圖）自動去背；回傳去背後的圖，原圖留著讓客戶一鍵復原
+    if (kind === "image" && ext !== ".svg" && fd?.get("autoCutout") !== "0") {
+      const cut = await removeWhiteBackground(data).catch(() => null);
+      if (cut) return NextResponse.json({ url: await saveRandom("uploads", ".png", cut), original: url, whiteBg: true });
+    }
     return NextResponse.json({ url });
   } catch (e) {
     // 存檔失敗（例如磁碟空間不足）也要回 JSON，前端才顯示得出看得懂的訊息

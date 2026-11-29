@@ -224,7 +224,7 @@ export default function en(m: Market): Dict {
       okDpi: (dpi: number) => `Image resolution is about ${dpi} dpi`,
       colorLimit: (n: number, method: string) => `This position uses “${method}” with ${n} colour(s). Please make sure the design has no more than ${n} colours.`,
       save: "Finish & add to cart", saving: "Saving…", empty: "Please add an image or text to at least one print position.", saveFailed: "Could not save. Please try again.",
-      cutout: "AI remove background", cutoutBusy: "Removing background, 10–20 s…", cutoutFailed: "Background removal failed. Please try again.", tips: "Tip: on a phone, pinch to scale and rotate the selected object; on a computer, drag image files straight onto the canvas. 300 dpi transparent PNGs or vector files give the best result.", layers: "Objects",
+      whiteBgRemoved: "White background removed automatically.", whiteBgRestore: "Restore white background", cutout: "AI remove background", cutoutBusy: "Removing background, 10–20 s…", cutoutFailed: "Background removal failed. Please try again.", tips: "Tip: on a phone, pinch to scale and rotate the selected object; on a computer, drag image files straight onto the canvas. 300 dpi transparent PNGs or vector files give the best result.", layers: "Objects",
       selectHint: "Select an object on the canvas to edit it.",
     },
     cart: {
@@ -318,6 +318,8 @@ export default function en(m: Market): Dict {
       humanBanner: "A team member has been notified and will reply here (you can close this window and come back).",
       backToAi: "Back to AI assistant",
       humanNotice: "Sure — I've notified our team 👤 They will reply right here, usually quickly during business hours. Feel free to leave your question, phone or email.",
+      whiteBg: "White background removed.",
+      useOriginal: "Use original",
       note: "Replies are AI-assisted; prices and lead times on the product page and order apply.",
     },
     footer: { shop: "Catalogue", learn: "Learn more", help: "Help", account: "Account", email: "Email", phone: "Phone", address: "Address", contactCta: "Email us", about: "Custom gifts and branded merchandise, printed with the method that best suits each item. Design online and order directly.", service: "Customer service", links: "Quick links", rights: "All rights reserved." },

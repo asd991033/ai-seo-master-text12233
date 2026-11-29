@@ -223,7 +223,7 @@ const dict = {
     okDpi: (dpi: number) => `圖片解析度約 ${dpi} dpi`,
     colorLimit: (n: number, method: string) => `此位置選擇「${method}」${n} 色，請確認設計不超過 ${n} 個顏色。`,
     save: "完成排版，加入購物車", saving: "儲存中…", empty: "請至少在一個印刷位置加入圖片或文字。", saveFailed: "儲存失敗，請稍後再試。",
-    cutout: "AI 去背（保留主體）", cutoutBusy: "去背中，約 10–20 秒…", cutoutFailed: "去背失敗，請稍後再試。", tips: "提示：手機可用雙指縮放、旋轉選取的物件；電腦可把圖片檔直接拖進排版區。圖片建議 300 dpi、去背 PNG 或向量檔效果最好。", layers: "物件",
+    whiteBgRemoved: "已自動去除白底。", whiteBgRestore: "復原白底（用原圖）", cutout: "AI 去背（保留主體）", cutoutBusy: "去背中，約 10–20 秒…", cutoutFailed: "去背失敗，請稍後再試。", tips: "提示：手機可用雙指縮放、旋轉選取的物件；電腦可把圖片檔直接拖進排版區。圖片建議 300 dpi、去背 PNG 或向量檔效果最好。", layers: "物件",
     selectHint: "點選畫布上的物件即可編輯。",
   },
   cart: {
@@ -317,6 +317,8 @@ const dict = {
     humanBanner: "已轉接真人客服，回覆會出現在這裡（可以先關掉視窗，回來再看）。",
     backToAi: "改回 AI 客服",
     humanNotice: "好的，已幫你通知真人客服 👤 營業時間通常很快就會在這裡回覆你；也可以先留下問題、電話或 Email。",
+    whiteBg: "已自動去除白底。",
+    useOriginal: "改用原圖",
     note: "客服回覆由 AI 協助，價格與交期以商品頁和訂單為準。",
   },
   footer: { shop: "商品目錄", learn: "了解更多", help: "幫助", account: "帳戶", email: "信箱", phone: "電話", address: "地址", contactCta: "寫信給我們", about: "客製禮品與品牌周邊，依品項挑選最合適的印刷方式，線上設計、直接下單。", service: "客服信箱", links: "快速連結", rights: "版權所有" },

@@ -779,8 +779,35 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   const selectedUploadUrl = (() => {
     const o = canvasRef.current?.getActiveObject() as { type?: string; getSrc?: () => string } | undefined;
     const src = o && typeof o.getSrc === "function" ? o.getSrc() : "";
-    return /\/files\/uploads\//.test(src) ? src : null;
+    // 一律用站內路徑（畫布上的網址可能是完整網址）
+    try { const u = new URL(src, window.location.href); return /^\/files\/uploads\//.test(u.pathname) ? u.pathname : null; } catch { return null; }
   })();
+
+  /** 自動去掉白底的圖：去背後網址 → 原圖網址（給「復原白底」用） */
+  const originals = useRef(new Map<string, string>());
+  const [bgNotice, setBgNotice] = useState(false);
+  /** 把選取的圖片換成另一張（位置、大小、角度保留） */
+  async function replaceSelected(url: string) {
+    const fabric = fabricRef.current, canvas = canvasRef.current;
+    const o = canvas?.getActiveObject() as FabricImage | undefined;
+    if (!fabric || !canvas || !o) return;
+    const img = await fabric.FabricImage.fromURL(url);
+    const w = o.getScaledWidth(), h = o.getScaledHeight(), c = o.getCenterPoint();
+    const k = Math.min(w / (img.width || 1), h / (img.height || 1));
+    img.set({ originX: "center", originY: "center", left: c.x, top: c.y, scaleX: k, scaleY: k, angle: o.angle ?? 0, flipX: o.flipX, flipY: o.flipY });
+    const at = canvas.getObjects().indexOf(o);
+    canvas.remove(o);
+    canvas.insertAt(Math.max(0, at), img);
+    canvas.setActiveObject(img);
+    canvas.requestRenderAll();
+    canvas.fire("object:modified", { target: img } as never);
+  }
+  async function restoreWhite() {
+    const src = selectedUploadUrl && originals.current.get(selectedUploadUrl);
+    if (!src) return;
+    await replaceSelected(src);
+    setBgNotice(false);
+  }
 
   /** 去背：把選取的圖片送去 AI 去背，換成透明背景的 PNG（位置、大小、角度保留） */
   const [cutBusy, setCutBusy] = useState(false);
@@ -797,16 +824,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const res = await fetch("/api/ai-image", { method: "POST", body: fd });
       const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
       if (!res.ok || !json?.url) throw new Error(json?.error || t.designer.cutoutFailed);
-      const img = await fabric.FabricImage.fromURL(json.url);
-      const w = o.getScaledWidth(), h = o.getScaledHeight(), c = o.getCenterPoint();
-      const k = Math.min(w / (img.width || 1), h / (img.height || 1));
-      img.set({ originX: "center", originY: "center", left: c.x, top: c.y, scaleX: k, scaleY: k, angle: o.angle ?? 0, flipX: o.flipX, flipY: o.flipY });
-      const at = canvas.getObjects().indexOf(o);
-      canvas.remove(o);
-      canvas.insertAt(Math.max(0, at), img);
-      canvas.setActiveObject(img);
-      canvas.requestRenderAll();
-      canvas.fire("object:modified", { target: img } as never);
+      await replaceSelected(json.url);
       metaTrack("AIDesignGenerate", { style: "去背", mode: "cutout" }, undefined, true);
     } catch (e) {
       setError((e as Error).message || t.designer.cutoutFailed);
@@ -826,9 +844,11 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       fd.set("file", file);
       const res = await fetch("/api/uploads", { method: "POST", body: fd });
       // 伺服器出錯時回應可能不是 JSON（Safari 會丟出看不懂的英文錯誤），統一換成看得懂的訊息
-      const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      const json = (await res.json().catch(() => null)) as { url?: string; error?: string; original?: string } | null;
       if (!res.ok || !json?.url) throw new Error(json?.error || t.designer.uploadFailed);
+      if (json.original) originals.current.set(json.url, json.original);
       await placeImage(json.url);
+      setBgNotice(!!json.original);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1173,6 +1193,12 @@ export default function Designer({ product }: { product: DesignerProduct }) {
             )}
             {sel?.kind === "image" && sel.dpi < 999 && (
               <p className={`text-xs ${sel.dpi < 150 ? "text-danger" : "text-mute"}`}>{sel.dpi < 150 ? t.designer.lowDpi(sel.dpi) : t.designer.okDpi(sel.dpi)}</p>
+            )}
+            {sel && selectedUploadUrl && originals.current.has(selectedUploadUrl) && (
+              <div className={`mt-3 rounded-lg p-2.5 text-xs ${bgNotice ? "bg-forest/10" : "bg-sand"}`} data-testid="white-bg">
+                <span>{t.designer.whiteBgRemoved}</span>
+                <button type="button" onClick={restoreWhite} className="ml-2 font-bold underline">{t.designer.whiteBgRestore}</button>
+              </div>
             )}
             {sel && aiOn && selectedUploadUrl && (
                 <button type="button" onClick={cutoutSelected} disabled={cutBusy} data-testid="cutout"

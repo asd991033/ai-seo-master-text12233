@@ -88,6 +88,8 @@ export function ChatWidget() {
   const [state, setState] = useState<Saved>({ sessionId: "", messages: [] });
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  /** 上傳的白底圖自動去背時，原圖網址（可一鍵改用原圖） */
+  const [photoOrig, setPhotoOrig] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [inFrame, setInFrame] = useState(false);
   const [styles, setStyles] = useState<{ id: string; zh: string; en: string }[]>([]);
@@ -225,9 +227,10 @@ export function ChatWidget() {
       fd.set("kind", "image");
       fd.set("file", file);
       const res = await fetch("/api/uploads", { method: "POST", body: fd });
-      const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      const json = (await res.json().catch(() => null)) as { url?: string; error?: string; original?: string } | null;
       if (!res.ok || !json?.url) throw new Error(json?.error || c.failed);
       setPhoto(json.url);
+      setPhotoOrig(json.original ?? null);
     } catch (e) {
       setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message, error: true }] }));
     } finally {
@@ -245,6 +248,7 @@ export function ChatWidget() {
     setState((s) => ({ ...s, messages }));
     setInput("");
     setPhoto(null);
+    setPhotoOrig(null);
     setBusy(c.thinking);
     const el = document.querySelector<HTMLElement>("[data-chat-product]");
     try {
@@ -446,9 +450,12 @@ export function ChatWidget() {
               <div className="mb-2 space-y-2 text-xs">
                 <div className="flex items-center gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo} alt={c.photo} className="h-12 w-12 rounded-lg border border-line object-cover" />
-                  <span className="flex-1 text-mute">{c.pickStyle}</span>
-                  <button type="button" onClick={() => setPhoto(null)} className="text-mute underline">{c.remove}</button>
+                  <img src={photo} alt={c.photo} className="h-12 w-12 rounded-lg border border-line bg-[repeating-conic-gradient(#eee_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain" />
+                  <span className="flex-1 text-mute">
+                    {photoOrig && <span className="mb-0.5 block text-forest" data-testid="chat-whitebg">{c.whiteBg} <button type="button" onClick={() => { setPhoto(photoOrig); setPhotoOrig(null); }} className="font-bold underline">{c.useOriginal}</button></span>}
+                    {c.pickStyle}
+                  </span>
+                  <button type="button" onClick={() => { setPhoto(null); setPhotoOrig(null); }} className="text-mute underline">{c.remove}</button>
                 </div>
                 {styles.length > 0 && (
                   // 照片換風格：一鍵選風格（也可以直接打字描述想怎麼改）
