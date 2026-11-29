@@ -48,6 +48,7 @@ export function ChatWidget() {
   const [busy, setBusy] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const key = `kindmark-chat-${m.code}`;
 
   useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => setEnabled(!!j.enabled)).catch(() => {}); }, []);
@@ -58,6 +59,32 @@ export function ChatWidget() {
   }, [key]);
   useEffect(() => { if (state.sessionId) try { localStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-40) })); } catch { /* 存不了不影響對話 */ } }, [state, key]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [state.messages, busy, open]);
+  // 手機版視窗是全螢幕：換頁（例如點了商品卡）就收起來，才看得到新頁面
+  useEffect(() => { if (window.matchMedia("(max-width: 639px)").matches) setOpen(false); }, [path]);
+  // 手機：開啟時鎖住後面的頁面不捲動，視窗大小跟著可視區域（鍵盤彈出時自動縮小，輸入框留在鍵盤上方）
+  useEffect(() => {
+    if (!open || !window.matchMedia("(max-width: 639px)").matches) return;
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow, body.style.overscrollBehavior];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden"; body.style.overscrollBehavior = "none";
+    const vv = window.visualViewport;
+    const fit = () => {
+      const el = panelRef.current;
+      if (!el || !vv) return;
+      el.style.height = `${vv.height}px`;
+      el.style.top = `${vv.offsetTop}px`;
+      el.style.bottom = "auto";
+      listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    return () => {
+      [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = prev;
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -127,9 +154,9 @@ export function ChatWidget() {
         </button>
       )}
       {open && (
-        <div role="dialog" aria-label={c.title} data-testid="chat-panel"
-          className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(640px,calc(100vh-2rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <div ref={panelRef} role="dialog" aria-label={c.title} data-testid="chat-panel"
+          className="fixed inset-x-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden overscroll-contain bg-white sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(640px,calc(100vh-2rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl">
+          <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
             <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">✦</span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold">{c.title}</div>
@@ -139,7 +166,7 @@ export function ChatWidget() {
             <button type="button" onClick={() => setOpen(false)} aria-label={c.close} className="rounded-lg px-2 py-1 text-xl leading-none text-mute hover:text-ink">×</button>
           </div>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-sand/40 px-4 py-4 text-[14px] leading-relaxed" data-testid="chat-list">
+          <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-sand/40 px-4 py-4 text-[14px] leading-relaxed" data-testid="chat-list">
             <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm"><Rich text={c.hello} /></div>
             {state.messages.length === 0 && (
               <div className="flex flex-wrap gap-2">
@@ -167,7 +194,7 @@ export function ChatWidget() {
                   {!!msg.products?.length && (
                     <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-testid="chat-products">
                       {msg.products.map((p) => (
-                        <Link key={p.sku} href={p.url} className="w-36 shrink-0 overflow-hidden rounded-xl border border-line bg-white hover:border-ink">
+                        <Link key={p.sku} href={p.url} onClick={() => { if (window.matchMedia("(max-width: 639px)").matches) setOpen(false); }} data-testid="chat-product" className="w-36 shrink-0 overflow-hidden rounded-xl border border-line bg-white hover:border-ink">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {p.image && <img src={imgUrl(p.image, 256)} alt={p.name} loading="lazy" className="aspect-square w-full object-cover" />}
                           <div className="p-2">
@@ -188,7 +215,7 @@ export function ChatWidget() {
             {busy && <div className="inline-flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 text-mute shadow-sm" role="status"><span className="animate-pulse">●●●</span>{busy}</div>}
           </div>
 
-          <div className="border-t border-line bg-white p-3">
+          <div className="shrink-0 border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {photo && (
               <div className="mb-2 flex items-center gap-2 text-xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -201,8 +228,8 @@ export function ChatWidget() {
               <input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} data-testid="chat-file" />
               <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} maxLength={1000} placeholder={c.placeholder} data-testid="chat-input"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-                className="input max-h-32 min-h-10 flex-1 resize-none py-2" />
-              <button type="submit" disabled={!!busy || (!input.trim() && !photo)} className="btn-primary h-10 px-4 py-0 text-sm" data-testid="chat-send">{c.send}</button>
+                className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 text-base sm:text-sm" />
+              <button type="submit" disabled={!!busy || (!input.trim() && !photo)} className="btn-primary h-10 shrink-0 px-4 py-0 text-sm" data-testid="chat-send">{c.send}</button>
             </form>
             <p className="mt-2 text-[10.5px] text-mute">{c.note}</p>
           </div>
