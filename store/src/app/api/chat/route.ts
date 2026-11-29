@@ -1,0 +1,75 @@
+import { NextResponse } from "next/server";
+import { and, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { getUser } from "@/lib/auth";
+import { aiConfig, whoOf } from "@/lib/ai-image";
+import { withMarket } from "@/market/server";
+import { categoryCounts } from "@/lib/catalog";
+import { systemPrompt } from "@/lib/assistant/knowledge";
+import { chat, type ChatTurn } from "@/lib/assistant/gemini";
+
+export const maxDuration = 120;
+
+/**
+ * AI 客服。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 30／60），
+ * CHAT_DAILY_CAP 全站每天幾則（預設 3000）。沒有 AI_IMAGE_API_KEY 時整個功能關閉。
+ */
+const num = (v: string | undefined, d: number) => (v?.trim() && Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : d);
+const limits = () => ({ guest: num(process.env.CHAT_LIMIT_GUEST, 30), member: num(process.env.CHAT_LIMIT_MEMBER, 60), cap: num(process.env.CHAT_DAILY_CAP, 3000) });
+const today = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+
+async function used(who: string) {
+  const [r] = await db.select({ n: schema.aiUsage.count }).from(schema.aiUsage).where(and(eq(schema.aiUsage.who, who), eq(schema.aiUsage.day, today())));
+  return r?.n ?? 0;
+}
+async function bump(who: string) {
+  await db.insert(schema.aiUsage).values({ who, day: today(), count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
+}
+
+/** 前端開啟時查詢：功能有沒有開 */
+export async function GET() {
+  return NextResponse.json({ enabled: !!aiConfig() });
+}
+
+export async function POST(req: Request) {
+  const cfg = aiConfig();
+  if (!cfg) return NextResponse.json({ error: "AI 客服尚未開放" }, { status: 404 });
+  const body = (await req.json().catch(() => null)) as { messages?: unknown; market?: unknown; sessionId?: unknown; page?: { path?: unknown; sku?: unknown; name?: unknown } } | null;
+  const raw = Array.isArray(body?.messages) ? body!.messages : [];
+  // 只取最近 16 則，每則最多 1500 字；最後一則必須是客戶的訊息
+  const history: ChatTurn[] = raw.slice(-16).flatMap((x) => {
+    const r = x as { role?: unknown; text?: unknown };
+    const text = typeof r.text === "string" ? r.text.trim().slice(0, 1500) : "";
+    return text && (r.role === "user" || r.role === "assistant") ? [{ role: r.role, text }] : [];
+  });
+  while (history.length && history[0].role !== "user") history.shift();
+  const last = history[history.length - 1];
+  if (!last || last.role !== "user") return NextResponse.json({ error: "請輸入訊息" }, { status: 400 });
+  const sessionId = typeof body?.sessionId === "string" && /^[\w-]{8,64}$/.test(body.sessionId) ? body.sessionId : "anon";
+  const page = { path: typeof body?.page?.path === "string" ? body.page.path.slice(0, 200) : "/", productSku: typeof body?.page?.sku === "string" ? body.page.sku.slice(0, 30) : null, productName: typeof body?.page?.name === "string" ? body.page.name.slice(0, 120) : null };
+
+  return withMarket(typeof body?.market === "string" ? body.market : null, async (m) => {
+    const en = m.locale === "en";
+    const user = await getUser();
+    const who = whoOf(user?.id ?? null, ipOf(req));
+    const L = limits();
+    const [mine, all] = await Promise.all([used(`chat:${who}`), used("chat:all")]);
+    if (all >= L.cap) return NextResponse.json({ error: en ? "Our assistant is very busy today. Please email us and we will help." : "今天的 AI 客服使用量已滿，請來信，我們會盡快協助。" }, { status: 429 });
+    if (mine >= (user ? L.member : L.guest)) return NextResponse.json({ error: en ? "You have reached today's message limit. Please email us for more help." : "今天的對話次數已用完，有問題請來信，我們會盡快回覆。" }, { status: 429 });
+    await Promise.all([bump(`chat:${who}`), bump("chat:all")]);
+
+    try {
+      const cats = await categoryCounts(m);
+      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page), history, m, who, isMember: !!user });
+      await db.insert(schema.chatLogs).values([
+        { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
+        { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },
+      ]).catch((e) => console.error("[chat] log failed", e));
+      return NextResponse.json({ text: out.text, ...out.ui });
+    } catch (e) {
+      console.error("[chat] failed", (e as Error).message);
+      return NextResponse.json({ error: en ? "Sorry, I could not answer just now. Please try again, or email us." : "抱歉，剛剛沒辦法回覆，請再試一次，或來信讓我們協助。" }, { status: 502 });
+    }
+  });
+}

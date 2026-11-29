@@ -11,6 +11,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Analytics } from "@/components/Analytics";
 import { MetaPixel } from "@/components/MetaPixel";
+import { ChatWidget } from "@/components/ChatWidget";
 
 /**
  * 英文字型 Inter 放在站內（不再向 Google Fonts 下載），中文用各裝置內建的黑體
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
+          <ChatWidget />
         </MarketProvider>
         <Analytics />
         <MetaPixel />

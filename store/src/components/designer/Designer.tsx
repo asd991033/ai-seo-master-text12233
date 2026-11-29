@@ -700,6 +700,17 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     refreshSel();
   }
 
+  // 從 AI 客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）
+  const artPlaced = useRef(false);
+  useEffect(() => {
+    if (!ready || !g || artPlaced.current) return;
+    let art: string | null = null;
+    try { art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
+    artPlaced.current = true;
+    if (art && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art)) placeImage(art).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, !!g, product.slug]);
+
   /** 把一張圖（上傳的或 AI 生成的）放到目前印刷面的正中間 */
   async function placeImage(url: string) {
     const fabric = fabricRef.current, canvas = canvasRef.current;

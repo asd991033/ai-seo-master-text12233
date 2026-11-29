@@ -1,6 +1,6 @@
 "use client";
 import { metaTrack, track } from "@/lib/track";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMarket, useMoney, useNav, useT } from "@/market/client";
 import { fmtNum } from "@/config/markets";
 import { pickTier, quoteLine, QuoteError, tiersFor, variantKey, type LineQuote, type PrintSelection, type ProductPricing } from "@/lib/pricing";
@@ -41,6 +41,16 @@ export function Configurator({ p }: { p: ConfigProduct }) {
   const [artwork, setArtwork] = useState<{ url: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [aiArt, setAiArt] = useState(false);
+
+  // AI 客服做好的設計：網址帶 ?art=/files/uploads/…，先記起來，進設計器後自動放上去
+  useEffect(() => {
+    const art = new URLSearchParams(window.location.search).get("art");
+    if (!art || !/^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art)) return;
+    try { sessionStorage.setItem(`design-art:${p.slug}`, art); } catch { /* 無法暫存就只當成上傳的設計檔 */ }
+    setArtwork({ url: art, name: "AI design" });
+    setAiArt(true);
+  }, [p.slug]);
 
   /** 選項全都不是顏色名稱時（例如「無帽繩」），當成款式顯示 */
   const styleOnly = p.colors.length > 0 && p.colors.every((c) => !isColorName(c.name));
@@ -360,6 +370,13 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       </div>
 
       <div className="space-y-3">
+        {aiArt && (
+          <div className="flex items-center gap-3 rounded-xl border border-forest/30 bg-forest/5 p-3 text-sm" data-testid="ai-art-ready">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {artwork && <img src={artwork.url} alt="" className="h-14 w-14 shrink-0 rounded-lg border border-line bg-white object-contain" />}
+            <span>{t.chat.artReady}</span>
+          </div>
+        )}
         {p.positions.length > 0 && (
           <button type="button" onClick={goDesign} disabled={!quote} className="btn-primary w-full py-3.5 text-base">
             {t.product.design}

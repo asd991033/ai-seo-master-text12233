@@ -339,6 +339,23 @@ export const posts = sqliteTable("posts", {
  * verified：對得到本站一張已付款、已出貨的訂單，而且訂單裡有這件商品，前台才會標示「已驗證購買」。
  * source：customer＝買家在訂單頁自己寫的；import＝後台 Excel 批量匯入（每列都要有訂單編號）；admin＝後台單筆代登。
  */
+/** AI 客服的對話紀錄（後台查看客戶問了什麼、AI 怎麼回答） */
+export const chatLogs = sqliteTable(
+  "chat_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sessionId: text("session_id").notNull(),
+    market: text("market").notNull().default("tw"),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    text: text("text").notNull(),
+    /** 這次回覆用到的工具（JSON 陣列）與顯示的商品、圖片 */
+    meta: text("meta"),
+    page: text("page"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("chat_logs_session").on(t.sessionId, t.id), index("chat_logs_created").on(t.createdAt)],
+);
+
 /** AI 設計的每日用量：who 是「user:會員編號」「ip:雜湊」或全站合計的「all」 */
 export const aiUsage = sqliteTable(
   "ai_usage",

@@ -1,0 +1,213 @@
+"use client";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Link from "@/components/Link";
+import { useMarket, useT } from "@/market/client";
+import { imgUrl } from "@/lib/img";
+
+type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
+type Msg = { role: "user" | "assistant"; text: string; photo?: string; products?: Card[]; images?: string[]; actions?: { label: string; url: string }[]; error?: boolean };
+type Saved = { sessionId: string; messages: Msg[] };
+
+const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
+const newId = () => { try { return crypto.randomUUID(); } catch { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; } };
+
+/** 很小的 Markdown：粗體、站內／https 連結、項目符號與換行。只產生 React 元素，不插入 HTML */
+function Rich({ text }: { text: string }) {
+  const inline = (s: string, key: string): ReactNode[] =>
+    s.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:\/[^\s)]*|https:\/\/[^\s)]+)\))/g).map((part, i) => {
+      const b = /^\*\*([^*]+)\*\*$/.exec(part);
+      if (b) return <strong key={`${key}-${i}`}>{b[1]}</strong>;
+      const l = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+      if (l) return l[2].startsWith("/") ? <Link key={`${key}-${i}`} href={l[2]} className="underline underline-offset-2">{l[1]}</Link> : <a key={`${key}-${i}`} href={l[2]} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{l[1]}</a>;
+      return <Fragment key={`${key}-${i}`}>{part}</Fragment>;
+    });
+  const lines = text.split("\n");
+  const out: ReactNode[] = [];
+  let list: ReactNode[] = [];
+  const flush = (k: number) => { if (list.length) { out.push(<ul key={`ul-${k}`} className="my-1 list-disc space-y-0.5 pl-5">{list}</ul>); list = []; } };
+  lines.forEach((line, k) => {
+    const li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    if (li) { list.push(<li key={k}>{inline(li[1], `l${k}`)}</li>); return; }
+    flush(k);
+    const h = /^#{1,4}\s+(.*)$/.exec(line);
+    out.push(line.trim() ? <p key={k} className={h ? "font-bold" : undefined}>{inline(h ? h[1] : line, `p${k}`)}</p> : <div key={k} className="h-1.5" />);
+  });
+  flush(lines.length);
+  return <div className="space-y-1">{out}</div>;
+}
+
+/** 右下角的 AI 客服：問答、找商品、AI 設計、查訂單，並把客戶帶進排版下單 */
+export function ChatWidget() {
+  const t = useT(), c = t.chat, m = useMarket(), path = usePathname();
+  const [enabled, setEnabled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<Saved>({ sessionId: "", messages: [] });
+  const [input, setInput] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const key = `kindmark-chat-${m.code}`;
+
+  useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => setEnabled(!!j.enabled)).catch(() => {}); }, []);
+  useEffect(() => {
+    let saved: Saved | null = null;
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* 讀不到就重新開始 */ }
+    setState(saved?.sessionId ? saved : { sessionId: newId(), messages: [] });
+  }, [key]);
+  useEffect(() => { if (state.sessionId) try { localStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-40) })); } catch { /* 存不了不影響對話 */ } }, [state, key]);
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [state.messages, busy, open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  if (!enabled || /^\/(?:[a-z]{2}\/)?admin(\/|$)/.test(path ?? "")) return null;
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(c.uploading);
+    try {
+      const fd = new FormData();
+      fd.set("kind", "image");
+      fd.set("file", file);
+      const res = await fetch("/api/uploads", { method: "POST", body: fd });
+      const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      if (!res.ok || !json?.url) throw new Error(json?.error || c.failed);
+      setPhoto(json.url);
+    } catch (e) {
+      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message, error: true }] }));
+    } finally {
+      setBusy(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function send(textIn?: string) {
+    const text = (textIn ?? input).trim();
+    if ((!text && !photo) || busy) return;
+    const body = (text || c.photo) + (photo ? `\n[photo: ${photo}]` : "");
+    const userMsg: Msg = { role: "user", text: body };
+    const messages = [...state.messages, userMsg];
+    setState((s) => ({ ...s, messages }));
+    setInput("");
+    setPhoto(null);
+    setBusy(c.thinking);
+    const el = document.querySelector<HTMLElement>("[data-chat-product]");
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          market: m.code, sessionId: state.sessionId,
+          page: { path: window.location.pathname, sku: el?.dataset.sku ?? null, name: el?.dataset.name ?? null },
+          messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text })),
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role"> & { error?: string }) | null;
+      if (!res.ok || !json?.text) throw new Error(json?.error || c.failed);
+      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, products: json.products, images: json.images, actions: json.actions }] }));
+    } catch (e) {
+      setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message || c.failed, error: true }] }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const reset = () => setState({ sessionId: newId(), messages: [] });
+
+  return (
+    <>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} data-testid="chat-open" aria-label={c.open}
+          className={`fixed right-4 bottom-[88px] z-40 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} lg:flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-black lg:bottom-6`}>
+          <span aria-hidden className="text-base">✦</span>{c.open}
+        </button>
+      )}
+      {open && (
+        <div role="dialog" aria-label={c.title} data-testid="chat-panel"
+          className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(640px,calc(100vh-2rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">✦</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold">{c.title}</div>
+              <div className="truncate text-xs text-mute">{c.subtitle}</div>
+            </div>
+            {state.messages.length > 0 && <button type="button" onClick={reset} className="rounded-lg px-2 py-1 text-xs text-mute hover:text-ink">{c.clear}</button>}
+            <button type="button" onClick={() => setOpen(false)} aria-label={c.close} className="rounded-lg px-2 py-1 text-xl leading-none text-mute hover:text-ink">×</button>
+          </div>
+
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-sand/40 px-4 py-4 text-[14px] leading-relaxed" data-testid="chat-list">
+            <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm"><Rich text={c.hello} /></div>
+            {state.messages.length === 0 && (
+              <div className="flex flex-wrap gap-2">
+                {c.chips.map((x) => <button key={x} type="button" onClick={() => send(x)} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs hover:border-ink">{x}</button>)}
+              </div>
+            )}
+            {state.messages.map((msg, i) => {
+              const ph = PHOTO_TAG.exec(msg.text)?.[1];
+              const shown = msg.text.replace(PHOTO_TAG, "").trim();
+              return msg.role === "user" ? (
+                <div key={i} className="ml-auto max-w-[85%] space-y-1.5 text-right">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {ph && <img src={ph} alt={c.photo} className="ml-auto max-h-40 rounded-xl border border-line" />}
+                  {shown && shown !== c.photo && <div className="inline-block rounded-2xl rounded-tr-sm bg-ink px-3.5 py-2.5 text-left whitespace-pre-wrap text-white">{shown}</div>}
+                </div>
+              ) : (
+                <div key={i} className="max-w-[92%] space-y-2">
+                  <div className={`rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm ${msg.error ? "bg-danger/10 text-danger" : "bg-white"}`}><Rich text={msg.text} /></div>
+                  {!!msg.images?.length && msg.images.map((u) => (
+                    <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-line bg-white" title={c.openImage}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" className="max-h-72 w-full object-contain" data-testid="chat-image" />
+                    </a>
+                  ))}
+                  {!!msg.products?.length && (
+                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-testid="chat-products">
+                      {msg.products.map((p) => (
+                        <Link key={p.sku} href={p.url} className="w-36 shrink-0 overflow-hidden rounded-xl border border-line bg-white hover:border-ink">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {p.image && <img src={imgUrl(p.image, 256)} alt={p.name} loading="lazy" className="aspect-square w-full object-cover" />}
+                          <div className="p-2">
+                            <div className="line-clamp-2 text-xs leading-snug font-medium">{p.name}</div>
+                            {p.price && <div className="mt-1 text-xs text-mute">{p.price} {c.from}</div>}
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {!!msg.actions?.length && msg.actions.map((a) => (
+                    // 用整頁載入：同一個商品頁也會重新讀取 ?art= 把設計帶進去
+                    <a key={a.url} href={a.url} className="btn-primary inline-flex py-2 text-sm" data-testid="chat-action">✦ {a.label}</a>
+                  ))}
+                </div>
+              );
+            })}
+            {busy && <div className="inline-flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 text-mute shadow-sm" role="status"><span className="animate-pulse">●●●</span>{busy}</div>}
+          </div>
+
+          <div className="border-t border-line bg-white p-3">
+            {photo && (
+              <div className="mb-2 flex items-center gap-2 text-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt={c.photo} className="h-12 w-12 rounded-lg border border-line object-cover" />
+                <button type="button" onClick={() => setPhoto(null)} className="text-mute underline">{c.remove}</button>
+              </div>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy} aria-label={c.upload} title={c.upload} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg hover:border-ink disabled:opacity-40">＋</button>
+              <input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} data-testid="chat-file" />
+              <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} maxLength={1000} placeholder={c.placeholder} data-testid="chat-input"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
+                className="input max-h-32 min-h-10 flex-1 resize-none py-2" />
+              <button type="submit" disabled={!!busy || (!input.trim() && !photo)} className="btn-primary h-10 px-4 py-0 text-sm" data-testid="chat-send">{c.send}</button>
+            </form>
+            <p className="mt-2 text-[10.5px] text-mute">{c.note}</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
