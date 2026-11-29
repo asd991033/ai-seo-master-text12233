@@ -58,7 +58,7 @@ async function bump(who: string) {
   }
 }
 
-export type AiRequest = { mode: "style" | "text"; styleId: string; prompt: string; image: Buffer | null };
+export type AiRequest = { mode: "style" | "text" | "cutout"; styleId: string; prompt: string; image: Buffer | null };
 
 /** 生成一張圖並計入用量；失敗（被擋、被模型拒絕、服務出錯）不扣次數 */
 export async function generateAiImage(req: AiRequest, who: string, isMember: boolean): Promise<Buffer> {
@@ -68,6 +68,7 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
   const userText = req.prompt.trim();
   // 照片模式：要有照片，而且至少選了風格或寫了想怎麼改
   if (req.mode === "style" && (!req.image || (!style && !userText))) throw new AiError("input", "missing image, style or instruction");
+  if (req.mode === "cutout" && !req.image) throw new AiError("input", "missing image");
   if (req.mode === "text" && !userText) throw new AiError("input", "missing prompt");
   if (userText && promptBlocked(userText)) throw new AiError("blocked", "blocked term");
   const quota = await aiQuota(who, isMember);
@@ -76,7 +77,12 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
 
   const tail = "The result will be printed on merchandise: keep the subject large, centred and fully inside the frame. Do not add any text, letters, signatures, watermarks, logos or brand names. Do not depict copyrighted characters or real brand marks.";
   const parts: Record<string, unknown>[] = [];
-  if (req.mode === "style") {
+  if (req.mode === "cutout") {
+    // 去背：請模型把主體放到純綠底，伺服器再把綠色換成透明（模型本身無法輸出透明背景）
+    const jpeg = await sharp(req.image!, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 92 }).toBuffer().catch(() => { throw new AiError("input", "unreadable image"); });
+    parts.push({ text: `Remove the background of this image. Keep the main subject${userText ? ` (${userText})` : ""} exactly as it is: same shapes, colours, details and any text or logo that is part of it; do not redraw, restyle or crop it. Replace everything else with a perfectly flat, uniform pure green background (#00FF00) with no shadows, gradients or reflections. Keep the subject fully inside the frame.` });
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: jpeg.toString("base64") } });
+  } else if (req.mode === "style") {
     // 手機照片很大，縮到 1536px 再送（省費用，也比較快）
     const jpeg = await sharp(req.image!, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer().catch(() => { throw new AiError("input", "unreadable image"); });
     const text = style
@@ -107,7 +113,24 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
   } catch { /* 下面當成沒有圖處理 */ }
   // 模型沒有回傳圖片，多半是內容被安全機制擋下
   if (!data) throw new AiError("refused", `no image in response: ${text.slice(0, 200)}`);
-  const png = await sharp(Buffer.from(data, "base64")).png().toBuffer().catch(() => { throw new AiError("provider", "invalid image data"); });
+  let png: Buffer = await sharp(Buffer.from(data, "base64")).png().toBuffer().catch(() => { throw new AiError("provider", "invalid image data"); });
+  if (req.mode === "cutout") png = await greenToAlpha(png);
   await bump(who);
   return png;
+}
+
+/** 綠幕去背：綠色像素變透明，邊緣半透明，並去掉邊緣殘留的綠色，最後裁掉四周的透明空白 */
+export async function greenToAlpha(input: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const spill = g - Math.max(r, b); // 綠色比紅、藍多多少
+    if (spill > 90) data[i + 3] = 0;
+    else if (spill > 30) {
+      data[i + 3] = Math.round(255 * (1 - (spill - 30) / 60));
+      data[i + 1] = Math.max(r, b); // 去掉邊緣的綠色反光
+    } else if (spill > 0 && g > 120) data[i + 1] = Math.max(r, b, g - spill);
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 1 }).png().toBuffer().catch(() =>
+    sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer());
 }

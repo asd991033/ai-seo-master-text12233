@@ -60,8 +60,8 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setArtwork({ url: art, name: "AI design" });
       setAiArt(true);
     }
-    if (sp.get("auto") === "1" && (okArt || sp.get("text"))) {
-      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1" })); } catch { /* 無法暫存就不自動 */ }
+    if (sp.get("auto") === "1" && (okArt || sp.get("text") || sp.get("bg"))) {
+      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1", bg: /^#[0-9a-f]{6}$/i.test(sp.get("bg") ?? "") ? sp.get("bg") : null, fit: sp.get("fit") === "cover" ? "cover" : null })); } catch { /* 無法暫存就不自動 */ }
       setAutoGo(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -57,7 +57,10 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
   } } },
-  { name: "show_style_options", description: "Show the customer clickable buttons with all available art styles for restyling their photo (or for new artwork). Use when they uploaded a photo but did not pick a style, or ask which styles exist.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
+    photo_url: { type: "STRING", description: "The uploaded image (/files/uploads/...)." }, subject: { type: "STRING", description: "Optional: what to keep, e.g. 'the dog', 'the logo'." },
+  }, required: ["photo_url"] } },
   { name: "create_artwork", description: "Create artwork for printing and show it to the customer. Without photo_url it draws an original image from the description. With photo_url (a photo the customer uploaded in this chat) it redraws or edits that photo: change its style and/or apply the described changes. Returns the new image URL.", parameters: { type: "OBJECT", properties: {
     description: { type: "STRING", description: "What to draw, or how to change the uploaded photo, in detail (subject, mood, colours, background). No brands, logos of others, copyrighted characters or celebrities." },
     photo_url: { type: "STRING", description: "Optional URL of a photo the customer uploaded in this chat (starts with /files/uploads/)." },
@@ -73,8 +76,11 @@ export const TOOL_DECLARATIONS = [
     auto: { type: "BOOLEAN", description: "true = do the layout and add to cart automatically (needs artwork_url or text)." },
   }, required: ["sku"] } },
   { name: "preview_layout", description: "Lay the artwork and/or text out on the product with the real online designer and show the customer a preview image of the result (on their screen, takes a few seconds). Use this BEFORE place_order for products that can be designed online. The customer then presses a confirm button; their next message will contain [design: ID] — pass that ID as design_id to place_order.", parameters: { type: "OBJECT", properties: {
-    sku: { type: "STRING" }, artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Optional short text to print under the image (or alone), max 40 characters." },
-    color: { type: "STRING" }, size: { type: "STRING" }, qty: { type: "NUMBER" },
+    sku: { type: "STRING" }, artwork_url: { type: "STRING", description: "Image from create_artwork, remove_background or the customer's uploaded photo/logo (/files/uploads/...)." },
+    text: { type: "STRING", description: "ONLY the exact words the customer wants printed (a name, slogan). Never put instructions or descriptions here. Max 40 characters." },
+    background: { type: "STRING", description: "Background / base colour of the print area as a hex code, e.g. #FF8C00 for orange, when the customer wants a coloured background (full-print products like mats, blankets, cases). Omit for none." },
+    fit: { type: "STRING", description: "'cover' = the image fills the whole print area (full-bleed); 'contain' (default) = the whole image is visible, centred." },
+    color: { type: "STRING", description: "Product colour/style option name from get_product_details (not the background)." }, size: { type: "STRING" }, qty: { type: "NUMBER" },
   }, required: ["sku"] } },
   { name: "place_order", description: "Create the order directly in this chat and give the customer a payment button. For products that can be designed online, first show a layout with preview_layout and wait for the customer to confirm it (design_id). Then call with confirm=false to get the exact total (server-priced) and the list of missing details; show the summary and get the customer's explicit OK; then call again with the same values and confirm=true. The artwork file (and text) is attached to the order; our team places it on the product and checks it before production.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" }, color: { type: "STRING", description: "Exact colour/style name from get_product_details." }, size: { type: "STRING", description: "Exact size name." }, qty: { type: "NUMBER" },
@@ -228,6 +234,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const q = new URLSearchParams({ auto: "1", chat: "1" });
       if (okArt) q.set("art", art);
       if (text) q.set("text", text);
+      const bgc = S(args.background, 20);
+      if (bgc) { if (/^#[0-9a-f]{6}$/i.test(bgc)) q.set("bg", bgc.toLowerCase()); else return { error: "background must be a hex colour like #FF8C00" }; }
+      if (S(args.fit, 10) === "cover") q.set("fit", "cover");
       const color = S(args.color, 60), size = S(args.size, 60);
       const hitC = p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase());
       if (color && !hitC) return { error: `colour "${color}" not found; options: ${p.colors.map((x) => x.name).join(", ")}` };
@@ -288,9 +297,29 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       c.ui.actions.push({ label: `${en ? "View order" : "查看訂單"} ${r.body.orderNo}`, url: r.body.orderUrl, kind: "order" });
       return { ok: true, order_no: r.body.orderNo, total: payTotal, payment_button_shown: !!r.body.payUrl, note: "Order created and waiting for payment. Tell the customer to press the payment button (the order page link also lets them pay later). Production starts after payment and our artwork check." };
     }
+    case "remove_background": {
+      if (!aiConfig()) return { error: "AI is not available right now." };
+      const photo = S(args.photo_url, 200);
+      const mm = /^\/files\/uploads\/([A-Za-z0-9_-]+\.(?:png|jpe?g|webp))$/.exec(photo);
+      const image = mm ? (await readStored(["uploads", mm[1]]))?.data ?? null : null;
+      if (!image) return { error: "The uploaded image could not be found; ask the customer to upload it again." };
+      try {
+        const png = await generateAiImage({ mode: "cutout", styleId: "", prompt: S(args.subject, 80), image }, c.who, c.isMember);
+        const url = await saveRandom("uploads", ".png", png);
+        c.ui.images.push(url);
+        return { image_url: url, shown_to_customer: true, note: "Transparent PNG. Ask if it looks right, then continue (which product, preview_layout)." };
+      } catch (e) {
+        const code = e instanceof AiError ? e.code : "provider";
+        return { error: code === "limit" || code === "cap" ? "The daily limit of 5 AI designs is used up; they can use the original image or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
+      }
+    }
     case "show_style_options": {
       const en = m.locale === "en";
-      c.ui.choices = AI_STYLES.map((s) => ({ label: en ? s.en : s.zh, text: en ? `Use the ${s.en} style` : `用「${s.zh}」風格` }));
+      c.ui.choices = [
+        { label: en ? "✂ Remove background" : "✂ 幫我去背", text: en ? "Please remove the background of this image" : "請幫這張圖去背" },
+        { label: en ? "Use the original" : "原圖直接用", text: en ? "Use the original image as it is" : "這張圖不用改，原圖直接用" },
+        ...AI_STYLES.map((s) => ({ label: en ? s.en : s.zh, text: en ? `Use the ${s.en} style` : `用「${s.zh}」風格` })),
+      ];
       return { shown: AI_STYLES.map((s) => `${s.id} (${s.zh})`), note: "Buttons are shown; ask them to pick one. They can also describe their own changes. Each creation uses 1 of 5 daily AI designs." };
     }
     case "fill_checkout": {

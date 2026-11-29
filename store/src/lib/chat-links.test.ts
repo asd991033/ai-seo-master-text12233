@@ -12,3 +12,16 @@ test("removes invented payment links but keeps tool and safe site links", () => 
   assert.ok(out.includes("https://t.cat.com.tw/x?n=1") && !out.includes("evil.example"));
   assert.ok(out.includes("[付](/api/ecpay/pay?orderNo=G1&key=k)"));
 });
+
+import { stripPseudoTools } from "./assistant/links";
+test("removes tool calls written as text and reports them", () => {
+  const tools = ["show_style_options", "create_artwork"];
+  const a = stripPseudoTools("您可以點選下方的按鈕選擇風格。\n\n{\n\"type\": \"show_style_options\"\n}", tools);
+  assert.deepEqual(a.called, ["show_style_options"]);
+  assert.equal(a.text, "您可以點選下方的按鈕選擇風格。");
+  const b = stripPseudoTools("好的\n```json\n{\"tool\":\"show_style_options\"}\n```\n請選擇", tools);
+  assert.ok(!b.text.includes("show_style_options") && b.text.includes("請選擇"));
+  const c = stripPseudoTools("一般回覆 {不是工具} 沒事", tools);
+  assert.equal(c.text, "一般回覆 {不是工具} 沒事");
+  assert.deepEqual(c.called, []);
+});

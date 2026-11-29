@@ -1,5 +1,5 @@
 import "server-only";
-import { cleanLinks } from "./links";
+import { cleanLinks, stripPseudoTools } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -48,7 +48,16 @@ export async function chat(opts: { key: string; base: string; system: string; hi
     if (!calls.length) {
       const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
       if (!text) throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
-      return { text: cleanLinks(text, seen + JSON.stringify(ui)), ui, tools: used, model: pref.model ?? "" };
+      // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
+      const fixed = stripPseudoTools(text, TOOL_DECLARATIONS.map((d) => d.name));
+      const lastUser = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
+      const wantsStyles = fixed.called.includes("show_style_options") || (!ui.choices?.length && /\[photo: /.test(lastUser) && !used.includes("create_artwork") && /風格|style/i.test(fixed.text));
+      if (wantsStyles && !ui.choices?.length) {
+        await runTool("show_style_options", {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui });
+        used.push("show_style_options");
+      }
+      const finalText = fixed.text || (opts.m.locale === "en" ? "Please pick an option below." : "請從下方選一個。");
+      return { text: cleanLinks(finalText, seen + JSON.stringify(ui)), ui, tools: used, model: pref.model ?? "" };
     }
     // 模型這一輪的內容要原樣放回去（Gemini 3 會帶思考簽章，少了會被拒絕）
     contents.push({ role: "model", parts });

@@ -12,3 +12,24 @@ export function cleanLinks(text: string, seen: string): string {
     .replace(/(^|[\s(（])(https?:\/\/[^\s)）]+)/g, (all, pre: string, url: string) => (seen.includes(url) ? all : pre))
     .replace(/[ \t]+\n/g, "\n");
 }
+
+/**
+ * 模型偶爾把工具呼叫寫成文字（例如 {"type": "show_style_options"} 或 ```json …```）。
+ * 把這些片段從回覆拿掉，並回傳提到的工具名稱，讓伺服器補做（只補不需要參數的工具）。
+ */
+export function stripPseudoTools(text: string, toolNames: string[]): { text: string; called: string[] } {
+  const called = new Set<string>();
+  const names = toolNames.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const hit = new RegExp(`\\b(${names})\\b`);
+  const mark = (s: string) => { const m = s.match(new RegExp(`\\b(${names})\\b`, "g")); m?.forEach((x) => called.add(x)); };
+  let out = text
+    // ```…``` 程式碼區塊
+    .replace(/```[\s\S]*?```/g, (b) => (hit.test(b) ? (mark(b), "") : b))
+    // {…} JSON 片段（可跨行）
+    .replace(/\{[^{}]*\}/g, (b) => (hit.test(b) ? (mark(b), "") : b))
+    // 單獨一行的工具名稱或呼叫，例如 show_style_options() 或 `show_style_options`
+    .replace(new RegExp(`^[ \\t>*-]*\`?(${names})(\\([^)]*\\))?\`?[ \\t]*$`, "gm"), (b) => (mark(b), ""));
+  // 文字中提到工具名稱（例如「呼叫 show_style_options」）：只拿掉名稱本身
+  out = out.replace(new RegExp(`\`?\\b(${names})\\b\`?`, "g"), (b) => (mark(b), ""));
+  return { text: out.replace(/\n{3,}/g, "\n\n").trim(), called: [...called] };
+}

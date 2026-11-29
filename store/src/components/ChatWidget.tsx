@@ -5,11 +5,12 @@ import Link from "@/components/Link";
 import { useMarket, useT } from "@/market/client";
 import { imgUrl } from "@/lib/img";
 import { prefillKey } from "@/lib/checkout-prefill";
+import { saveDraft, type Draft } from "@/lib/cart";
 
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
 type Action = { label: string; url: string; kind?: "pay" | "order" | "design" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
-type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string };
+type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; draft?: Draft | null };
 type Choice = { label: string; text: string };
 type Msg = { role: "user" | "assistant"; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 type Saved = { sessionId: string; messages: Msg[] };
@@ -148,6 +149,17 @@ export function ChatWidget() {
   const setLayout = (url: string, patch: Partial<Layout>) =>
     setState((s) => ({ ...s, messages: s.messages.map((x) => (x.layout?.url === url ? { ...x, layout: { ...x.layout, ...patch } } : x)) }));
 
+  /** 我要自己調整：直接進排版頁，載入客服排好的版面（沒有排版資料時才退回商品頁） */
+  function adjust(e: React.MouseEvent, l: Layout) {
+    if (!l.designId || !l.draft) return;
+    e.preventDefault();
+    try {
+      saveDraft(l.draft);
+      sessionStorage.setItem(`design-load:${l.draft.slug}`, l.designId);
+    } catch { window.location.href = manualUrl(l.url); return; }
+    window.location.href = l.url.split("?")[0].replace(/\/products\//, "/design/");
+  }
+
   /** 在隱藏的排版器裡跑一次自動排版，完成後把示意圖放回對話 */
   function runLayout(job: Layout) {
     frameRef.current?.remove();
@@ -168,9 +180,9 @@ export function ChatWidget() {
     };
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== f.contentWindow) return;
-      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string };
+      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string; draft?: Draft | null };
       if (d?.type !== "kindmark-layout") return;
-      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl } : { state: "failed" });
+      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl, draft: d.draft ?? null } : { state: "failed" });
     };
     const timer = setTimeout(() => finish({ state: "failed" }), LAYOUT_TIMEOUT);
     window.addEventListener("message", onMsg);
@@ -331,7 +343,7 @@ export function ChatWidget() {
                           <div className="space-y-2 p-3">
                             <div className="text-xs text-mute">{c.layoutReady}：{msg.layout.name}</div>
                             <button type="button" disabled={!!busy} onClick={() => send(`${c.confirmText}\n[design: ${msg.layout!.designId}]`)} className="btn-primary w-full py-3 text-[15px] font-bold" data-testid="chat-layout-ok">✓ {c.confirmLayout}</button>
-                            <a href={manualUrl(msg.layout.url)} className="btn-outline w-full py-2.5 text-sm">✎ {c.adjust}</a>
+                            <a href={manualUrl(msg.layout.url)} onClick={(e) => adjust(e, msg.layout!)} className="btn-outline w-full py-2.5 text-sm" data-testid="chat-layout-adjust">✎ {c.adjust}</a>
                           </div>
                         </>
                       )}
@@ -388,6 +400,8 @@ export function ChatWidget() {
                 {styles.length > 0 && (
                   // 照片換風格：一鍵選風格（也可以直接打字描述想怎麼改）
                   <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-styles">
+                    <button type="button" disabled={!!busy} onClick={() => send(c.cutoutMsg)} className="shrink-0 rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold whitespace-nowrap disabled:opacity-40" data-testid="chat-cutout">✂ {c.cutout}</button>
+                    <button type="button" disabled={!!busy} onClick={() => send(c.originalMsg)} className="shrink-0 rounded-full border border-ink/40 bg-white px-3 py-1.5 text-xs whitespace-nowrap disabled:opacity-40">{c.original}</button>
                     {styles.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => send(c.styleMsg(m.locale === "en" ? s.en : s.zh))} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white disabled:opacity-40">{m.locale === "en" ? s.en : s.zh}</button>)}
                   </div>
                 )}

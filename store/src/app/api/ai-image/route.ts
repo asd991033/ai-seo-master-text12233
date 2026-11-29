@@ -26,12 +26,12 @@ const MESSAGES: Record<AiError["code"], [string, number]> = {
   input: ["請提供照片，並選一個風格或寫下想怎麼改。", 400],
 };
 
-/** 生成一張圖：mode=style（照片換風格，需 file 或 imageUrl）或 mode=text（文字生圖，需 prompt） */
+/** 生成一張圖：mode=style（照片換風格，需 file 或 imageUrl）、mode=cutout（去背，需 file 或 imageUrl）或 mode=text（文字生圖，需 prompt） */
 export async function POST(req: Request) {
   if (!aiConfig()) return NextResponse.json({ error: "AI 設計尚未開放" }, { status: 404 });
   const fd = await req.formData().catch(() => null);
   if (!fd) return NextResponse.json({ error: MESSAGES.input[0] }, { status: 400 });
-  const mode = fd.get("mode") === "text" ? "text" : "style";
+  const mode = fd.get("mode") === "text" ? "text" : fd.get("mode") === "cutout" ? "cutout" : "style";
   const styleId = String(fd.get("style") ?? "");
   const prompt = String(fd.get("prompt") ?? "").slice(0, AI_PROMPT_MAX);
   let image: Buffer | null = null;

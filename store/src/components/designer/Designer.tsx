@@ -152,6 +152,19 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const colorName = product.colors.find((c) => c.name === sp.get("color"))?.name ?? product.colors[0]?.name ?? null;
       return setDraft({ slug: product.slug, qty: shopify.current.qty, colorName, sizeName: sp.get("size"), prints: product.defaultPrints });
     }
+    // 從線上客服「我要自己調整」進來：載回客服排好的版面繼續改
+    let load: string | null = null;
+    try { load = sessionStorage.getItem(`design-load:${product.slug}`); sessionStorage.removeItem(`design-load:${product.slug}`); if (load) sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
+    if (load && /^[\w-]{6,40}$/.test(load)) {
+      fetch(`/api/designs/${load}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j: { data: Record<string, { json: Doc }> }) => {
+          for (const [code, d] of Object.entries(j.data)) if (d.json?.canvas) docs.current[code] = { canvas: d.json.canvas, pxPerMm: d.json.pxPerMm };
+          setDraft(loadDraft(product.slug));
+        })
+        .catch(() => setDraft(loadDraft(product.slug)));
+      return;
+    }
     const edit = sp.get("edit"), itemId = sp.get("item");
     const item = edit && itemId ? useCart.getState().items.find((x) => x.id === itemId && x.designId === edit && x.slug === product.slug) : null;
     if (!item) return setDraft(loadDraft(product.slug));
@@ -694,7 +707,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     const fontSize = Math.max(12, Math.min(g.ah * slot.h * 0.18 * (slot.h < 1 ? 3 : 1), g.aw * 0.14, content ? (g.aw * 0.9) / Math.max(2, text.length * 0.62) : Infinity));
     const tb = new fabric.Textbox(text, {
       left: g.ax + g.aw / 2, top: g.ay + g.ah * slot.y, originX: "center", originY: "center", width: content ? g.aw * 0.9 : Math.min(g.aw * 0.9, fontSize * 6),
-      fontSize, fontFamily: FONTS[0].v, fill: isDark(bg ?? stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
+      fontSize, fontFamily: FONTS[0].v, fill: isDark((typeof canvas.backgroundColor === "string" && canvas.backgroundColor) || bg || stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
     });
     canvas.add(tb);
     canvas.setActiveObject(tb);
@@ -711,7 +724,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
-    let art: string | null = null, auto: { text?: string; chat?: boolean } | null = null;
+    let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
       auto = JSON.parse(sessionStorage.getItem(`design-auto:${product.slug}`) ?? "null"); sessionStorage.removeItem(`design-auto:${product.slug}`);
@@ -722,7 +735,11 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     setAutoMsg(t.chat.autoRunning);
     (async () => {
       try {
-        if (okArt) await placeImage(art!, text ? { y: 0.4, h: 0.68 } : undefined);
+        if (auto.bg && /^#[0-9a-f]{6}$/i.test(auto.bg)) setBackground(auto.bg);
+        if (okArt) {
+          await placeImage(art!, text ? { y: 0.4, h: 0.68 } : undefined);
+          if (auto.fit === "cover" && !text) await act("cover");
+        }
         if (text) addText(text, okArt ? { y: 0.87, h: 0.2 } : { y: 0.5, h: 1 });
         canvasRef.current?.discardActiveObject();
         canvasRef.current?.requestRenderAll();
@@ -764,6 +781,39 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     const src = o && typeof o.getSrc === "function" ? o.getSrc() : "";
     return /\/files\/uploads\//.test(src) ? src : null;
   })();
+
+  /** 去背：把選取的圖片送去 AI 去背，換成透明背景的 PNG（位置、大小、角度保留） */
+  const [cutBusy, setCutBusy] = useState(false);
+  async function cutoutSelected() {
+    const fabric = fabricRef.current, canvas = canvasRef.current;
+    const o = canvas?.getActiveObject() as FabricImage | undefined;
+    if (!fabric || !canvas || !o || !selectedUploadUrl || cutBusy) return;
+    setCutBusy(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.set("mode", "cutout");
+      fd.set("imageUrl", selectedUploadUrl);
+      const res = await fetch("/api/ai-image", { method: "POST", body: fd });
+      const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      if (!res.ok || !json?.url) throw new Error(json?.error || t.designer.cutoutFailed);
+      const img = await fabric.FabricImage.fromURL(json.url);
+      const w = o.getScaledWidth(), h = o.getScaledHeight(), c = o.getCenterPoint();
+      const k = Math.min(w / (img.width || 1), h / (img.height || 1));
+      img.set({ originX: "center", originY: "center", left: c.x, top: c.y, scaleX: k, scaleY: k, angle: o.angle ?? 0, flipX: o.flipX, flipY: o.flipY });
+      const at = canvas.getObjects().indexOf(o);
+      canvas.remove(o);
+      canvas.insertAt(Math.max(0, at), img);
+      canvas.setActiveObject(img);
+      canvas.requestRenderAll();
+      canvas.fire("object:modified", { target: img } as never);
+      metaTrack("AIDesignGenerate", { style: "去背", mode: "cutout" }, undefined, true);
+    } catch (e) {
+      setError((e as Error).message || t.designer.cutoutFailed);
+    } finally {
+      setCutBusy(false);
+    }
+  }
 
   async function addImage(file: File | undefined) {
     const fabric = fabricRef.current, canvas = canvasRef.current;
@@ -959,7 +1009,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
       if (next === "chat") {
         // 線上客服的排版預覽：不加入購物車，把設計編號和示意圖交回聊天視窗
-        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, slug: product.slug, sku: product.sku });
+        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, slug: product.slug, sku: product.sku, draft });
         return true;
       }
       if (shopify.current) {
@@ -1123,6 +1173,13 @@ export default function Designer({ product }: { product: DesignerProduct }) {
             )}
             {sel?.kind === "image" && sel.dpi < 999 && (
               <p className={`text-xs ${sel.dpi < 150 ? "text-danger" : "text-mute"}`}>{sel.dpi < 150 ? t.designer.lowDpi(sel.dpi) : t.designer.okDpi(sel.dpi)}</p>
+            )}
+            {sel && aiOn && selectedUploadUrl && (
+                <button type="button" onClick={cutoutSelected} disabled={cutBusy} data-testid="cutout"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border-2 border-ink bg-white px-3 py-2 text-sm font-bold hover:bg-sand disabled:opacity-50">
+                  {cutBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" /> : <span aria-hidden>✂</span>}
+                  {cutBusy ? t.designer.cutoutBusy : t.designer.cutout}
+                </button>
             )}
             {sel && (
               <div className="mt-3 grid grid-cols-2 gap-1.5">
