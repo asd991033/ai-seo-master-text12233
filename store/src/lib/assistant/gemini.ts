@@ -1,4 +1,5 @@
 import "server-only";
+import { cleanLinks } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -38,6 +39,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const used: string[] = [];
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   const pref: { model?: string } = {};
+  let seen = "";
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const out = await generate(opts.base, opts.key, { systemInstruction: { parts: [{ text: opts.system }] }, contents, tools: [{ functionDeclarations: TOOL_DECLARATIONS }] }, pref);
     const cand = out.candidates?.[0];
@@ -46,7 +48,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
     if (!calls.length) {
       const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
       if (!text) throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
-      return { text, ui, tools: used, model: pref.model ?? "" };
+      return { text: cleanLinks(text, seen + JSON.stringify(ui)), ui, tools: used, model: pref.model ?? "" };
     }
     // 模型這一輪的內容要原樣放回去（Gemini 3 會帶思考簽章，少了會被拒絕）
     contents.push({ role: "model", parts });
@@ -56,6 +58,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       used.push(fc.name);
       let result: unknown;
       try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      seen += JSON.stringify(result);
       results.push({ functionResponse: { name: fc.name, ...(fc.id ? { id: fc.id } : {}), response: { result } } });
     }
     contents.push({ role: "user", parts: results });

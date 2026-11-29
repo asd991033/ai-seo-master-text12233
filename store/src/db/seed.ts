@@ -6,7 +6,7 @@ import { seedPosts } from "./posts-seed";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes, scryptSync } from "node:crypto";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, like, ne } from "drizzle-orm";
 import { db, schema } from "./index";
 import { importCatalog, type ImportData } from "../lib/importer";
 import { sampleAssets } from "./sample-assets";
@@ -31,7 +31,7 @@ const ladder = (base: number, qtys = QTYS) => qtys.map((q, i) => ({ minQty: q, u
 async function cancelQaOrders() {
   const { orders } = schema;
   const rows = await db.update(orders).set({ status: "cancelled" })
-    .where(and(eq(orders.contactEmail, "qa-test@example.com"), eq(orders.note, "QA 測試訂單，請取消"), eq(orders.paid, false), ne(orders.status, "cancelled")))
+    .where(and(eq(orders.contactEmail, "qa-test@example.com"), like(orders.note, "%QA 測試訂單，請取消%"), eq(orders.paid, false), ne(orders.status, "cancelled")))
     .returning({ orderNo: orders.orderNo });
   if (rows.length) console.log(`[seed] cancelled ${rows.length} QA test order(s): ${rows.map((r) => r.orderNo).join(", ")}`);
 }
