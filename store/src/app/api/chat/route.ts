@@ -12,11 +12,11 @@ import { chat, type ChatTurn } from "@/lib/assistant/gemini";
 export const maxDuration = 120;
 
 /**
- * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設 150／300，一般下單對話約 15–30 則），
+ * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設都是 200，一般下單對話約 15–30 則），
  * CHAT_DAILY_CAP 全站每天幾則（預設 8000）；管理員不受個人上限限制。沒有 AI_IMAGE_API_KEY 時整個功能關閉。
  */
 const num = (v: string | undefined, d: number) => (v?.trim() && Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : d);
-const limits = () => ({ guest: num(process.env.CHAT_LIMIT_GUEST, 150), member: num(process.env.CHAT_LIMIT_MEMBER, 300), cap: num(process.env.CHAT_DAILY_CAP, 8000) });
+const limits = () => ({ guest: num(process.env.CHAT_LIMIT_GUEST, 200), member: num(process.env.CHAT_LIMIT_MEMBER, 200), cap: num(process.env.CHAT_DAILY_CAP, 8000) });
 const today = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 
