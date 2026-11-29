@@ -6,7 +6,7 @@ import { seedPosts } from "./posts-seed";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes, scryptSync } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "./index";
 import { importCatalog, type ImportData } from "../lib/importer";
 import { sampleAssets } from "./sample-assets";
@@ -23,6 +23,18 @@ async function asset(name: string, content: string) {
 const QTYS = [50, 100, 300, 500, 1000];
 const FACTOR = [1, 0.86, 0.72, 0.62, 0.54];
 const ladder = (base: number, qtys = QTYS) => qtys.map((q, i) => ({ minQty: q, unitPrice: Math.round(base * FACTOR[i] * 10) / 10 }));
+
+/**
+ * 取消下單流程測試留下的訂單（2026-11-29 在正式站實測時建立）。
+ * 只動「測試用 Email ＋ 測試備註、尚未付款」的訂單，改成已取消（不刪除）；之後每次啟動都不會再有符合的訂單。
+ */
+async function cancelQaOrders() {
+  const { orders } = schema;
+  const rows = await db.update(orders).set({ status: "cancelled" })
+    .where(and(eq(orders.contactEmail, "qa-test@example.com"), eq(orders.note, "QA 測試訂單，請取消"), eq(orders.paid, false), ne(orders.status, "cancelled")))
+    .returning({ orderNo: orders.orderNo });
+  if (rows.length) console.log(`[seed] cancelled ${rows.length} QA test order(s): ${rows.map((r) => r.orderNo).join(", ")}`);
+}
 
 async function main() {
   const demo = process.env.SEED_DEMO === "1" || (process.env.NODE_ENV !== "production" && process.env.SEED_DEMO !== "0");
@@ -74,6 +86,7 @@ async function main() {
   }
 
   await seedPosts();
+  await cancelQaOrders();
   if (!demo) return seedAdmin();
 
   // ---- 示範商品 ----
