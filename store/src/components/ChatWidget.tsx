@@ -47,6 +47,37 @@ function Rich({ text }: { text: string }) {
   return <div className="space-y-1">{out}</div>;
 }
 
+/** 橫向捲動列：手機用手指滑；電腦版有左右箭頭，滑鼠滾輪也會左右捲 */
+function HScroll({ children, testId }: { children: ReactNode; testId?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const update = () => { const el = ref.current; if (el) setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 }); };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    // 滑鼠滾輪（上下）轉成左右捲；已經捲到底就讓外層照常上下捲
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if ((e.deltaY > 0 && el.scrollLeft >= max - 1) || (e.deltaY < 0 && el.scrollLeft <= 0)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  const go = (d: number) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: "smooth" });
+  const arrow = "absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-lg shadow-md hover:border-ink sm:grid";
+  return (
+    <div className="relative">
+      <div ref={ref} onScroll={update} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]" data-testid={testId}>{children}</div>
+      {edge.left && <button type="button" aria-label="←" onClick={() => go(-1)} className={`${arrow} -left-2`}>‹</button>}
+      {edge.right && <button type="button" aria-label="→" onClick={() => go(1)} className={`${arrow} -right-2`} data-testid="hscroll-next">›</button>}
+    </div>
+  );
+}
+
 /** 右下角的線上客服：問答、找商品、AI 設計、查訂單，並把客戶帶進排版下單 */
 export function ChatWidget() {
   const t = useT(), c = t.chat, m = useMarket(), path = usePathname();
@@ -58,6 +89,9 @@ export function ChatWidget() {
   const [busy, setBusy] = useState<string | null>(null);
   const [inFrame, setInFrame] = useState(false);
   const [styles, setStyles] = useState<{ id: string; zh: string; en: string }[]>([]);
+  /** 客戶在商品卡上勾選的商品（依訊息位置記錄） */
+  const [picked, setPicked] = useState<Record<number, string[]>>({});
+  const togglePick = (i: number, sku: string) => setPicked((x) => { const cur = x[i] ?? []; return { ...x, [i]: cur.includes(sku) ? cur.filter((y) => y !== sku) : [...cur, sku] }; });
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -253,9 +287,16 @@ export function ChatWidget() {
                     </div>
                   )}
                   {!!msg.products?.length && (
-                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-testid="chat-products">
-                      {msg.products.map((p) => (
-                        <Link key={p.sku} href={p.url} onClick={() => { if (window.matchMedia("(max-width: 639px)").matches) setOpen(false); }} data-testid="chat-product" className="w-36 shrink-0 overflow-hidden rounded-xl border border-line bg-white hover:border-ink">
+                    <div className="space-y-2">
+                    <HScroll testId="chat-products">
+                      {msg.products.map((p) => {
+                        const on = (picked[i] ?? []).includes(p.sku);
+                        return (
+                        <div key={p.sku} className={`relative w-36 shrink-0 overflow-hidden rounded-xl border bg-white ${on ? "border-ink ring-2 ring-ink/20" : "border-line hover:border-ink"}`}>
+                        {/* 勾選：選好後可以一次交給客服繼續設計、下單 */}
+                        <button type="button" role="checkbox" aria-checked={on} aria-label={`${c.pick}：${p.name}`} onClick={() => togglePick(i, p.sku)} data-testid="chat-pick"
+                          className={`absolute top-1.5 right-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border-2 text-sm font-bold shadow ${on ? "border-ink bg-ink text-white" : "border-white bg-white/90 text-transparent hover:text-mute"}`}>✓</button>
+                        <Link href={p.url} onClick={() => { if (window.matchMedia("(max-width: 639px)").matches) setOpen(false); }} data-testid="chat-product" className="block">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {p.image && <img src={imgUrl(p.image, 256)} alt={p.name} loading="lazy" className="aspect-square w-full object-cover" />}
                           <div className="p-2">
@@ -263,7 +304,17 @@ export function ChatWidget() {
                             {p.price && <div className="mt-1 text-xs text-mute">{p.price} {c.from}</div>}
                           </div>
                         </Link>
-                      ))}
+                        </div>
+                        );
+                      })}
+                    </HScroll>
+                    {(picked[i] ?? []).length > 0 ? (
+                      <button type="button" disabled={!!busy} data-testid="chat-pick-go"
+                        onClick={() => { const list = msg.products!.filter((p) => picked[i].includes(p.sku)); setPicked((x) => ({ ...x, [i]: [] })); send(c.pickedMsg(list.map((p) => `${p.name}（${p.sku}）`).join("、"))); }}
+                        className="btn-primary w-full py-2.5 text-sm font-bold">{c.pickGo((picked[i] ?? []).length)}</button>
+                    ) : (
+                      <p className="text-[11px] text-mute">{c.pickHint}</p>
+                    )}
                     </div>
                   )}
                   {msg.layout && (
@@ -322,7 +373,7 @@ export function ChatWidget() {
           <div className="shrink-0 border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {state.messages.length > 0 && (
               // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
-              <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" data-testid="chat-quick">
+              <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-quick">
                 {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
               </div>
             )}
@@ -336,7 +387,7 @@ export function ChatWidget() {
                 </div>
                 {styles.length > 0 && (
                   // 照片換風格：一鍵選風格（也可以直接打字描述想怎麼改）
-                  <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" data-testid="chat-styles">
+                  <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-styles">
                     {styles.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => send(c.styleMsg(m.locale === "en" ? s.en : s.zh))} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white disabled:opacity-40">{m.locale === "en" ? s.en : s.zh}</button>)}
                   </div>
                 )}
