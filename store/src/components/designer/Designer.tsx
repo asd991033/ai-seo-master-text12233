@@ -686,12 +686,14 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   }
 
   // ---------- 動作 ----------
-  function addText() {
+  /** 加一段文字；content 沒給就用預設文字。slot：放在印刷範圍的垂直位置（中心比例 y、高度比例 h） */
+  function addText(content?: string, slot: { y: number; h: number } = { y: 0.5, h: 1 }) {
     const fabric = fabricRef.current, canvas = canvasRef.current;
     if (!fabric || !canvas || !g) return;
-    const fontSize = Math.max(12, Math.min(g.ah * 0.18, g.aw * 0.14));
-    const tb = new fabric.Textbox(t.designer.defaultText, {
-      left: g.ax + g.aw / 2, top: g.ay + g.ah / 2, originX: "center", originY: "center", width: Math.min(g.aw * 0.9, fontSize * 6),
+    const text = content || t.designer.defaultText;
+    const fontSize = Math.max(12, Math.min(g.ah * slot.h * 0.18 * (slot.h < 1 ? 3 : 1), g.aw * 0.14, content ? (g.aw * 0.9) / Math.max(2, text.length * 0.62) : Infinity));
+    const tb = new fabric.Textbox(text, {
+      left: g.ax + g.aw / 2, top: g.ay + g.ah * slot.y, originX: "center", originY: "center", width: content ? g.aw * 0.9 : Math.min(g.aw * 0.9, fontSize * 6),
       fontSize, fontFamily: FONTS[0].v, fill: isDark(bg ?? stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
     });
     canvas.add(tb);
@@ -700,25 +702,47 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     refreshSel();
   }
 
-  // 從線上客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）
+  // 從線上客服帶過來的設計：設計器準備好後自動放到印刷面上（只放一次）。
+  // 客戶在客服按了「幫我排版並加入購物車」時（design-auto），再自動加上文字、存檔、加入購物車並前往結帳
   const artPlaced = useRef(false);
+  const [autoMsg, setAutoMsg] = useState<string | null>(null);
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
-    let art: string | null = null;
-    try { art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
     artPlaced.current = true;
-    if (art && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art)) placeImage(art).catch(() => {});
+    let art: string | null = null, auto: { text?: string } | null = null;
+    try {
+      art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
+      auto = JSON.parse(sessionStorage.getItem(`design-auto:${product.slug}`) ?? "null"); sessionStorage.removeItem(`design-auto:${product.slug}`);
+    } catch { /* 沒有暫存 */ }
+    const okArt = !!art && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art);
+    const text = auto?.text?.trim().slice(0, 40) ?? "";
+    if (!auto) { if (okArt) placeImage(art!).catch(() => {}); return; }
+    setAutoMsg(t.chat.autoRunning);
+    (async () => {
+      try {
+        if (okArt) await placeImage(art!, text ? { y: 0.4, h: 0.68 } : undefined);
+        if (text) addText(text, okArt ? { y: 0.87, h: 0.2 } : { y: 0.5, h: 1 });
+        canvasRef.current?.discardActiveObject();
+        canvasRef.current?.requestRenderAll();
+        await new Promise((r) => setTimeout(r, 600));
+        setAutoMsg(t.chat.autoDone);
+        // 成功會直接跳到結帳頁；失敗就收起提示，讓客戶看到錯誤訊息並可手動調整
+        if (!(await save("/checkout"))) setAutoMsg(null);
+      } catch {
+        setAutoMsg(null);
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, !!g, product.slug]);
 
   /** 把一張圖（上傳的或 AI 生成的）放到目前印刷面的正中間 */
-  async function placeImage(url: string) {
+  async function placeImage(url: string, slot: { y: number; h: number } = { y: 0.5, h: 0.8 }) {
     const fabric = fabricRef.current, canvas = canvasRef.current;
     if (!fabric || !canvas || !g) return;
     const img = await fabric.FabricImage.fromURL(url);
     const w = img.width || 300, h = img.height || 300;
-    const s = Math.min((g.aw * 0.8) / w, (g.ah * 0.8) / h);
-    img.set({ left: g.ax + g.aw / 2, top: g.ay + g.ah / 2, originX: "center", originY: "center", scaleX: s, scaleY: s });
+    const s = Math.min((g.aw * 0.8) / w, (g.ah * slot.h) / h);
+    img.set({ left: g.ax + g.aw / 2, top: g.ay + g.ah * slot.y, originX: "center", originY: "center", scaleX: s, scaleY: s });
     canvas.add(img);
     canvas.setActiveObject(img);
     canvas.requestRenderAll();
@@ -905,7 +929,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     return c.toDataURL("image/jpeg", 0.88);
   }
 
-  async function save() {
+  async function save(next: "/cart" | "/checkout" = "/cart") {
     if (!draft || !canvasRef.current) return;
     setError(null);
     capture(active);
@@ -943,7 +967,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         metaTrack("AddToCart", { content_ids: [product.sku], content_type: "product", contents: [{ id: product.sku, quantity: draft.qty }], currency: market.currency });
         addToCart({ productId: product.id, slug: product.slug, sku: product.sku, name: product.name, image: product.image, colorName: draft.colorName, sizeName: draft.sizeName ?? null, qty: draft.qty, prints: draft.prints, designId: json.id, previewUrl: json.previewUrl });
       }
-      nav.push("/cart");
+      nav.push(next);
+      return true;
     } catch (e) {
       setError((e as Error).message || t.designer.saveFailed);
       setBusy(null);
@@ -1003,10 +1028,18 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           <Link href={`/products/${product.slug}`} className="text-sm text-mute hover:text-ink">← {t.designer.back}</Link>
         )}
         <h1 className="text-xl font-bold">{t.designer.title}｜{product.name}</h1>
-        <button type="button" onClick={save} disabled={!!busy || !ready} className="btn-primary ml-auto" data-testid="save-design">{busy ?? (editItem.current ? t.designer.saveEdit : t.designer.save)}</button>
+        <button type="button" onClick={() => save()} disabled={!!busy || !ready} className="btn-primary ml-auto" data-testid="save-design">{busy ?? (editItem.current ? t.designer.saveEdit : t.designer.save)}</button>
       </div>
       {error && <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
-      <AiDesign open={aiOpen} onClose={() => setAiOpen(false)} onUse={placeImage} selectedUrl={aiOpen ? selectedUploadUrl : null} />
+      {autoMsg && (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-white/80 p-6 backdrop-blur-sm" role="status" data-testid="auto-layout">
+          <div className="card max-w-sm p-6 text-center">
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-line border-t-ink" />
+            <p className="text-sm font-medium">{autoMsg}</p>
+          </div>
+        </div>
+      )}
+      <AiDesign open={aiOpen} onClose={() => setAiOpen(false)} onUse={(u) => placeImage(u)} selectedUrl={aiOpen ? selectedUploadUrl : null} />
 
       <div className="mt-4 flex flex-wrap gap-2" role="tablist">
         {selected.map((s, i) => (
@@ -1032,7 +1065,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
                 <span aria-hidden className="text-lg lg:hidden">→</span>
               </button>
             )}
-            <button type="button" className={tool} onClick={addText} disabled={!ready}>Ｔ　{t.designer.addText}</button>
+            <button type="button" className={tool} onClick={() => addText()} disabled={!ready}>Ｔ　{t.designer.addText}</button>
             <button type="button" className={tool} onClick={() => fileInput.current?.click()} disabled={!ready}>▣　{t.designer.addImage}</button>
             <input ref={fileInput} type="file" accept=".png,.jpg,.jpeg,.webp,.svg" className="sr-only" onChange={(e) => addImage(e.target.files?.[0])} data-testid="image-input" />
             <div className="col-span-2 flex items-center gap-2 px-1 py-1 text-sm">

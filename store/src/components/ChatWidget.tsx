@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "@/components/Link";
 import { useMarket, useT } from "@/market/client";
 import { imgUrl } from "@/lib/img";
+import { prefillKey } from "@/lib/checkout-prefill";
 
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
 type Msg = { role: "user" | "assistant"; text: string; photo?: string; products?: Card[]; images?: string[]; actions?: { label: string; url: string }[]; error?: boolean };
@@ -133,8 +134,12 @@ export function ChatWidget() {
           messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text })),
         }),
       });
-      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role"> & { error?: string }) | null;
+      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role"> & { error?: string; prefill?: Record<string, string> | null }) | null;
       if (!res.ok || !json?.text) throw new Error(json?.error || c.failed);
+      if (json.prefill) {
+        // 客服整理好的收件資料：結帳頁會自動帶入
+        try { const k = prefillKey(m.code); sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k) ?? "{}"), ...json.prefill })); } catch { /* 存不了就讓客戶自己填 */ }
+      }
       setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: json.text, products: json.products, images: json.images, actions: json.actions }] }));
     } catch (e) {
       setState((s) => ({ ...s, messages: [...s.messages, { role: "assistant", text: (e as Error).message || c.failed, error: true }] }));
@@ -149,7 +154,7 @@ export function ChatWidget() {
     <>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} data-testid="chat-open" aria-label={c.open}
-          className={`fixed right-4 bottom-[88px] z-40 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} lg:flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-black lg:bottom-6`}>
+          className={`fixed left-4 bottom-[88px] z-40 lg:left-auto lg:right-6 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} lg:flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-black lg:bottom-6`}>
           <span aria-hidden className="text-base">✦</span>{c.open}
         </button>
       )}
@@ -169,8 +174,8 @@ export function ChatWidget() {
           <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-sand/40 px-4 py-4 text-[14px] leading-relaxed" data-testid="chat-list">
             <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm"><Rich text={c.hello} /></div>
             {state.messages.length === 0 && (
-              <div className="flex flex-wrap gap-2">
-                {c.chips.map((x) => <button key={x} type="button" onClick={() => send(x)} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs hover:border-ink">{x}</button>)}
+              <div className="flex flex-wrap gap-2" data-testid="chat-chips">
+                {c.chips.map((x) => <button key={x} type="button" onClick={() => send(x)} className="rounded-full border border-ink/20 bg-white px-3.5 py-2 text-[13px] font-medium hover:border-ink">✦ {x}</button>)}
               </div>
             )}
             {state.messages.map((msg, i) => {
@@ -216,6 +221,12 @@ export function ChatWidget() {
           </div>
 
           <div className="shrink-0 border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {state.messages.length > 0 && (
+              // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
+              <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" data-testid="chat-quick">
+                {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
+              </div>
+            )}
             {photo && (
               <div className="mb-2 flex items-center gap-2 text-xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

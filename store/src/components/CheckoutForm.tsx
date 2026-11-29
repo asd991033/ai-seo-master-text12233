@@ -5,11 +5,12 @@ import Link from "@/components/Link";
 import { useEffect, useRef, useState } from "react";
 import { useMarket, useMoney, useT } from "@/market/client";
 import { useCart } from "@/lib/cart";
+import { prefillKey, type CheckoutPrefill } from "@/lib/checkout-prefill";
 import { ItemThumb, ShippingPicker, TotalsBox, useCartQuote } from "./CartView";
 
 type Defaults = { name: string; phone: string; email: string; company: string; taxId: string };
 
-export function CheckoutForm({ defaults, online = false }: { defaults: Defaults; online?: boolean }) {
+export function CheckoutForm({ defaults: base, online = false }: { defaults: Defaults; online?: boolean }) {
   const t = useT();
   const fmtMoney = useMoney();
   const market = useMarket();
@@ -17,6 +18,11 @@ export function CheckoutForm({ defaults, online = false }: { defaults: Defaults;
   const clear = useCart((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pre, setPre] = useState<CheckoutPrefill | null>(null);
+  useEffect(() => {
+    try { const v = JSON.parse(sessionStorage.getItem(prefillKey(market.code)) ?? "null"); if (v && typeof v === "object") setPre(v); } catch { /* 沒有預填資料 */ }
+  }, [market.code]);
+  const defaults: Defaults = { name: pre?.name || base.name, phone: pre?.phone || base.phone, email: pre?.email || base.email, company: pre?.company || base.company, taxId: pre?.taxId || base.taxId };
   // 會員資料裡的電話若已是國際格式就拆開，否則當成本地號碼搭配這個國家站的國碼
   const phone0 = (() => {
     const p = defaults.phone.replace(/[\s-]/g, "");
@@ -60,6 +66,7 @@ export function CheckoutForm({ defaults, online = false }: { defaults: Defaults;
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? t.checkout.failed);
       clear();
+      try { sessionStorage.removeItem(prefillKey(market.code)); } catch { /* 無妨 */ }
       if (json.payUrl) window.location.assign(json.payUrl);
       else window.location.assign(json.orderUrl ?? `/orders/${json.orderNo}?new=1`);
     } catch (err) {
@@ -76,8 +83,9 @@ export function CheckoutForm({ defaults, online = false }: { defaults: Defaults;
   );
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <form key={pre ? "prefilled" : "blank"} onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
+        {pre && <p className="rounded-xl border border-forest/30 bg-forest/5 p-3 text-sm" data-testid="prefilled">{t.chat.prefilled}</p>}
         <section className="card space-y-4 p-5">
           <h2 className="text-lg font-bold">{t.checkout.contact}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -97,16 +105,16 @@ export function CheckoutForm({ defaults, online = false }: { defaults: Defaults;
           </div>
           {market.code === "tw" ? (
             <>
-              {field("postcode", t.checkout.postcode, { required: true, auto: "postal-code" })}
-              {field("address", t.checkout.address, { required: true, auto: "street-address" })}
+              {field("postcode", t.checkout.postcode, { required: true, auto: "postal-code", def: pre?.postcode })}
+              {field("address", t.checkout.address, { required: true, auto: "street-address", def: pre?.address })}
             </>
           ) : (
             <>
-              {field("address", t.checkout.address, { required: true, auto: "street-address" })}
+              {field("address", t.checkout.address, { required: true, auto: "street-address", def: pre?.address })}
               <div className="grid gap-4 sm:grid-cols-3">
-                {field("city", t.intl.city, { required: true, auto: "address-level2" })}
-                {field("region", t.intl.region, { auto: "address-level1" })}
-                {field("postcode", t.checkout.postcode, { required: true, auto: "postal-code" })}
+                {field("city", t.intl.city, { required: true, auto: "address-level2", def: pre?.city })}
+                {field("region", t.intl.region, { auto: "address-level1", def: pre?.region })}
+                {field("postcode", t.checkout.postcode, { required: true, auto: "postal-code", def: pre?.postcode })}
               </div>
               <label className="block">
                 <span className="label">{t.intl.country}</span>
@@ -116,7 +124,7 @@ export function CheckoutForm({ defaults, online = false }: { defaults: Defaults;
           )}
           <label className="block">
             <span className="label">{t.checkout.note}</span>
-            <textarea name="note" rows={3} placeholder={t.checkout.notePh} className="input" />
+            <textarea name="note" rows={3} placeholder={t.checkout.notePh} defaultValue={pre?.note} className="input" />
           </label>
         </section>
         <section className="card space-y-4 p-5">

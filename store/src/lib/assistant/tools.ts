@@ -9,10 +9,14 @@ import { trackingUrl } from "@/lib/ship-mail";
 import { AiError, aiConfig, generateAiImage } from "@/lib/ai-image";
 import { AI_STYLES } from "@/lib/ai-styles";
 import { readStored, saveRandom } from "@/lib/storage";
+import { intlPhone } from "@/config/markets";
+import { priceCart } from "@/lib/checkout";
+import { computeTotals, type PrintSelection } from "@/lib/pricing";
+import { placeOrder } from "@/lib/place-order";
 
 /** 給畫面顯示的內容（商品卡、AI 圖、開始排版按鈕），由工具呼叫產生，跟模型的文字回覆一起回傳 */
 export type ChatCard = { sku: string; name: string; price: string | null; url: string; image: string | null };
-export type ChatUi = { products: ChatCard[]; images: string[]; actions: { label: string; url: string }[] };
+export type ChatUi = { products: ChatCard[]; images: string[]; actions: { label: string; url: string }[]; prefill?: Record<string, string> | null };
 
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
@@ -53,9 +57,26 @@ export const TOOL_DECLARATIONS = [
     photo_url: { type: "STRING", description: "Optional URL of a photo the customer uploaded in this chat (starts with /files/uploads/)." },
     style: { type: "STRING", description: `Optional style id: ${AI_STYLES.map((s) => s.id).join(", ")}` },
   }, required: ["description"] } },
-  { name: "prepare_design", description: "Give the customer a button that opens the product page with the artwork ready to place in the online designer (they then choose options, lay out, add to cart and pay).", parameters: { type: "OBJECT", properties: {
-    sku: { type: "STRING" }, artwork_url: { type: "STRING", description: "Optional URL returned by create_artwork." },
+  { name: "prepare_design", description: "Give the customer a button for a product. With auto=true the button does everything for them: opens the product with the chosen colour, size and quantity, places the artwork (and optional text) on the print area in the online designer, saves the print files, adds it to the cart and opens checkout. With auto=false it only opens the product page with the artwork ready so they can lay it out themselves.", parameters: { type: "OBJECT", properties: {
+    sku: { type: "STRING" },
+    artwork_url: { type: "STRING", description: "URL returned by create_artwork, or a photo/logo the customer uploaded in this chat (/files/uploads/...)." },
+    text: { type: "STRING", description: "Optional short text to print (e.g. a name or slogan), max 40 characters." },
+    color: { type: "STRING", description: "Exact colour/style name from get_product_details." },
+    size: { type: "STRING", description: "Exact size name from get_product_details." },
+    qty: { type: "NUMBER", description: "Quantity (at least the minimum order)." },
+    auto: { type: "BOOLEAN", description: "true = do the layout and add to cart automatically (needs artwork_url or text)." },
   }, required: ["sku"] } },
+  { name: "place_order", description: "Create the order directly in this chat and give the customer a payment link. First call with confirm=false to get the exact total (server-priced) and the list of missing details; show the summary and get the customer's explicit OK; then call again with the same values and confirm=true. The artwork file (and text) is attached to the order; our team places it on the product and checks it before production.", parameters: { type: "OBJECT", properties: {
+    sku: { type: "STRING" }, color: { type: "STRING", description: "Exact colour/style name from get_product_details." }, size: { type: "STRING", description: "Exact size name." }, qty: { type: "NUMBER" },
+    artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Text to print, if any." },
+    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" },
+    postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING" }, note: { type: "STRING", description: "Extra notes for the order (layout wishes, per-size breakdown, wanted date)." },
+    confirm: { type: "BOOLEAN", description: "false = quote only; true = create the order (only after the customer agreed to the summary)." },
+  }, required: ["sku", "qty"] } },
+  { name: "fill_checkout", description: "Save the customer's contact and delivery details so the checkout form is filled in for them. Only use details the customer gave in this chat. The customer still reviews the order and pays on the checkout page.", parameters: { type: "OBJECT", properties: {
+    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING", description: "Taiwan company tax ID (統一編號), optional." },
+    postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING", description: "Full street address (in Taiwan include city and district)." }, note: { type: "STRING", description: "Order note, e.g. quantities per size or wanted delivery date." },
+  } } },
 ];
 
 async function productBySku(sku: string, m: Market) {
@@ -63,6 +84,23 @@ async function productBySku(sku: string, m: Market) {
   return row ? (await getProductsByIds([row.id], m))[0] ?? null : null;
 }
 const strip = (s: string | null | undefined, n: number) => (s ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+
+/** 跟商品頁一樣的預設印刷設定：第一個印刷位置；滿版商品的免費印刷面一起帶入 */
+function defaultPrints(p: NonNullable<Awaited<ReturnType<typeof productBySku>>>): PrintSelection[] {
+  const pick = (code: string): PrintSelection | null => {
+    const pos = p.positions.find((x) => x.code === code);
+    const areaCode = pos?.areas[0]?.code;
+    const methodCode = areaCode ? p.pricing.printPrices.find((r) => r.positionCode === code && r.areaCode === areaCode)?.methodCode : undefined;
+    return areaCode && methodCode ? { positionCode: code, areaCode, methodCode, colors: 1 } : null;
+  };
+  const first = p.positions[0] && pick(p.positions[0].code);
+  if (!first) return [];
+  const free = p.pricing.extraFacePrice ? [] : p.positions.map((x) => pick(x.code)).filter((x): x is PrintSelection => !!x && p.pricing.printPrices.filter((r) => r.positionCode === x.positionCode && r.areaCode === x.areaCode && r.methodCode === x.methodCode).every((r) => r.unitPrice === 0 && r.setupFee === 0));
+  return free.length > 1 && free.some((x) => x.positionCode === first.positionCode) ? free : [first];
+}
+
+/** 線上客服每人每天最多直接開幾張訂單 */
+const CHAT_ORDERS = 5;
 
 /** 執行一個工具；回傳給模型的資料（JSON） */
 export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown> {
@@ -146,13 +184,82 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     case "prepare_design": {
       const p = await productBySku(S(args.sku, 30), m);
       if (!p) return { error: "product not found" };
-      if (!p.positions.length) return { error: "This product cannot be designed online; the customer can order it from the product page.", url: localize(`/products/${p.slug}`, m) };
+      const en = m.locale === "en";
       const art = S(args.artwork_url, 200);
       const okArt = /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(art);
-      const url = `${localize(`/products/${p.slug}`, m)}${okArt ? `?art=${encodeURIComponent(art)}` : ""}`;
-      const label = `${m.locale === "en" ? "Design" : "開始排版"}：${p.name}`.slice(0, 60);
+      const text = S(args.text, 40);
+      const q = new URLSearchParams();
+      if (okArt) q.set("art", art);
+      const notes: string[] = [];
+      const color = S(args.color, 60), size = S(args.size, 60);
+      if (color) { const hit = p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase()); if (hit) q.set("color", hit.name); else notes.push(`colour "${color}" not found; options: ${p.colors.map((x) => x.name).join(", ")}`); }
+      if (size) { const hit = p.sizes.find((x) => x.toLowerCase() === size.toLowerCase()); if (hit) q.set("size", hit); else notes.push(`size "${size}" not found; options: ${p.sizes.join(", ")}`); }
+      const qty = N(args.qty);
+      if (qty != null) { if (qty >= p.pricing.moq && qty <= 100000) q.set("qty", String(Math.floor(qty))); else notes.push(`quantity must be at least ${p.pricing.moq}`); }
+      if (notes.length) return { error: notes.join("; ") + ". Ask the customer, then call again." };
+      let auto = args.auto === true || args.auto === "true";
+      if (auto && !p.positions.length && !okArt) return { error: "This product has no online designer; it needs an uploaded artwork file (artwork_url) to order automatically." };
+      if (auto && !okArt && !text) return { error: "Automatic layout needs artwork_url or text." };
+      if (auto) { q.set("auto", "1"); if (text && p.positions.length) q.set("text", text); }
+      if (!p.positions.length && !auto) return { error: "This product cannot be designed online; the customer can order it from the product page.", url: localize(`/products/${p.slug}`, m) };
+      const qs = q.toString();
+      const url = `${localize(`/products/${p.slug}`, m)}${qs ? `?${qs}` : ""}`;
+      const label = `${auto ? (en ? "Lay out & add to cart" : "幫我排版並加入購物車") : en ? "Design" : "開始排版"}：${p.name}`.slice(0, 60);
       if (!c.ui.actions.some((x) => x.url === url)) c.ui.actions.push({ label, url });
-      return { button_shown: true, url, with_artwork: okArt };
+      return { button_shown: true, auto, with_artwork: okArt, with_text: !!text, after_click: auto ? "The layout is done automatically, the item goes to the cart and checkout opens with any details saved by fill_checkout. The customer checks the preview, delivery and total, then pays." : "The product page opens with the artwork ready." };
+    }
+    case "place_order": {
+      const p = await productBySku(S(args.sku, 30), m);
+      if (!p) return { error: "product not found" };
+      const en = m.locale === "en";
+      const problems: string[] = [];
+      const color = S(args.color, 60), size = S(args.size, 60);
+      const colorName = p.colors.length ? (p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase())?.name ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
+      if (p.colors.length > 1 && !colorName) problems.push(`choose a colour/style: ${p.colors.map((x) => x.name).join(", ")}`);
+      const sizeName = p.sizes.length ? (p.sizes.find((x) => x.toLowerCase() === size.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null)) : null;
+      if (p.sizes.length > 1 && !sizeName) problems.push(`choose a size: ${p.sizes.join(", ")}`);
+      const qty = Math.floor(N(args.qty) ?? 0);
+      if (qty < p.pricing.moq) problems.push(`quantity must be at least ${p.pricing.moq}`);
+      const art = S(args.artwork_url, 200), okArt = /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(art), text = S(args.text, 80);
+      if (!okArt && !text) problems.push("artwork_url (create_artwork or an uploaded image) and/or text to print is needed");
+      if (problems.length) return { ok: false, problems };
+      const prints = defaultPrints(p);
+      const line = { id: "chat", productId: p.id, qty, colorName, sizeName, prints };
+      const priced = await priceCart([line], null);
+      const l = priced.lines[0];
+      if (!l?.ok) return { ok: false, problems: [l && !l.ok ? l.error : "cannot price this product"] };
+      const ship = priced.shipping.find((x) => x.mode === "air") ?? priced.shipping.find((x) => x.flat);
+      const total = computeTotals([l.quote], ship?.fee ?? 0, 0);
+      const money2 = moneyFmt(m);
+      const summary = { product: p.name, colour: colorName, size: sizeName, qty, print: l.labels?.join(" + "), unit_price: money2(l.quote.unitAllIn), items_total: money2(l.quote.total), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
+      const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20) };
+      const missing = (["name", "phone", "email", "address", ...(m.code === "tw" ? [] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]);
+      if (c0.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c0.email)) missing.push("email (invalid)" as never);
+      if (args.confirm !== true && args.confirm !== "true") return { ok: true, quote_only: true, summary, missing_details: missing, next: missing.length ? "Ask for the missing details, show the summary, and get the customer's OK before confirm=true." : "Show the summary and ask the customer to confirm before calling again with confirm=true." };
+      if (missing.length) return { ok: false, missing_details: missing };
+      const key = `chatorder:${c.who}`, day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const [u] = await db.select({ n: schema.aiUsage.count }).from(schema.aiUsage).where(and(eq(schema.aiUsage.who, key), eq(schema.aiUsage.day, day)));
+      if ((u?.n ?? 0) >= CHAT_ORDERS) return { ok: false, error: "Order limit in chat reached for today; ask the customer to order on the product page or contact us." };
+      const note = [text ? `${en ? "Text to print" : "印刷文字"}：${text}` : "", S(args.note, 1500), en ? "(Ordered via online chat; please lay out the attached artwork)" : "（線上客服下單，請依附件設計檔排版）"].filter(Boolean).join("\n");
+      const phone = c0.phone.startsWith("+") ? c0.phone.replace(/[^\d+ ]/g, "") : intlPhone(m.dial, c0.phone);
+      const r = await placeOrder({ items: [{ ...line, artworkUrl: okArt ? art : null }], contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, {});
+      if (!("orderNo" in r.body)) return { ok: false, error: r.body.error };
+      await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
+      const payTotal = money2(r.body.total);
+      if (r.body.payUrl) c.ui.actions.push({ label: `${en ? "Pay now" : "前往付款"} ${payTotal}`, url: r.body.payUrl });
+      c.ui.actions.push({ label: `${en ? "View order" : "查看訂單"} ${r.body.orderNo}`, url: r.body.orderUrl });
+      return { ok: true, order_no: r.body.orderNo, total: payTotal, payment_button_shown: !!r.body.payUrl, note: "Order created and waiting for payment. Tell the customer to press the payment button (the order page link also lets them pay later). Production starts after payment and our artwork check." };
+    }
+    case "fill_checkout": {
+      const map: Record<string, [string, number]> = { name: ["name", 60], phone: ["phone", 30], email: ["email", 120], company: ["company", 100], tax_id: ["taxId", 8], postcode: ["postcode", 12], city: ["city", 60], region: ["region", 60], address: ["address", 200], note: ["note", 500] };
+      const out: Record<string, string> = {};
+      for (const [k, [key, max]] of Object.entries(map)) { const v = S(args[k], max); if (v) out[key] = v; }
+      if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return { error: "The email looks invalid; ask the customer again." };
+      if (out.phone) out.phone = out.phone.replace(/[^\d+]/g, "");
+      if (!Object.keys(out).length) return { error: "nothing to save" };
+      c.ui.prefill = { ...(c.ui.prefill ?? {}), ...out };
+      const need = ["name", "phone", "email", "address", ...(m.code === "tw" ? ["postcode"] : ["city", "postcode"])].filter((k) => !out[k]);
+      return { saved: Object.keys(out), still_missing: need, note: "Checkout will be filled in on this device. The customer can still edit everything there." };
     }
     default:
       return { error: `unknown tool ${name}` };

@@ -43,13 +43,28 @@ export function Configurator({ p }: { p: ConfigProduct }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [aiArt, setAiArt] = useState(false);
 
-  // 線上客服做好的設計：網址帶 ?art=/files/uploads/…，先記起來，進設計器後自動放上去
+  // 線上客服帶過來的連結：?art=設計圖 &color= &size= &qty= 先帶入；&auto=1 時自動排版、加入購物車並前往結帳
+  const [autoGo, setAutoGo] = useState(false);
   useEffect(() => {
-    const art = new URLSearchParams(window.location.search).get("art");
-    if (!art || !/^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art)) return;
-    try { sessionStorage.setItem(`design-art:${p.slug}`, art); } catch { /* 無法暫存就只當成上傳的設計檔 */ }
-    setArtwork({ url: art, name: "AI design" });
-    setAiArt(true);
+    const sp = new URLSearchParams(window.location.search);
+    const art = sp.get("art");
+    const okArt = !!art && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art);
+    const c = p.colors.find((x) => x.name === sp.get("color"));
+    if (c) pickColor(c);
+    const sz = sp.get("size");
+    if (sz && p.sizes.includes(sz)) setSize(sz);
+    const n = Number(sp.get("qty"));
+    if (Number.isInteger(n) && n >= p.pricing.moq) setQtyText(String(n));
+    if (okArt) {
+      try { sessionStorage.setItem(`design-art:${p.slug}`, art); } catch { /* 無法暫存就只當成上傳的設計檔 */ }
+      setArtwork({ url: art, name: "AI design" });
+      setAiArt(true);
+    }
+    if (sp.get("auto") === "1" && (okArt || sp.get("text"))) {
+      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40) })); } catch { /* 無法暫存就不自動 */ }
+      setAutoGo(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.slug]);
 
   /** 選項全都不是顏色名稱時（例如「無帽繩」），當成款式顯示 */
@@ -159,6 +174,15 @@ export function Configurator({ p }: { p: ConfigProduct }) {
     saveDraft({ slug: p.slug, qty, colorName: color, sizeName: size, prints: chosen });
     nav.push(`/design/${p.slug}`);
   }
+
+  // 自動流程：等價格算好（選項已套用）就直接進設計器；沒有線上設計器的商品帶著設計檔加入購物車
+  useEffect(() => {
+    if (!autoGo || !quote) return;
+    setAutoGo(false);
+    if (p.positions.length) goDesign();
+    else if (artwork) addToCart("/checkout");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGo, quote]);
 
   return (
     <div className="space-y-6">
