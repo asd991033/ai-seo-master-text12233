@@ -8,7 +8,7 @@ import { priceRange } from "@/lib/pricing";
 import { trackingUrl } from "@/lib/ship-mail";
 import { AiError, aiConfig, generateAiImage } from "@/lib/ai-image";
 import { AI_STYLES } from "@/lib/ai-styles";
-import { readStored, saveRandom } from "@/lib/storage";
+import { readStored, saveRandom, storedExists } from "@/lib/storage";
 import { bulkUrl, intlPhone } from "@/config/markets";
 import { priceCart } from "@/lib/checkout";
 import { computeTotals, type PrintSelection } from "@/lib/pricing";
@@ -122,6 +122,13 @@ function defaultPrints(p: NonNullable<Awaited<ReturnType<typeof productBySku>>>)
   return free.length > 1 && free.some((x) => x.positionCode === first.positionCode) ? free : [first];
 }
 
+/** 圖片網址要是本站真的存在的上傳檔（模型偶爾會自己編檔名） */
+async function uploadOk(url: string): Promise<boolean> {
+  const m = /^\/files\/uploads\/([A-Za-z0-9_-]+\.(?:png|jpe?g|webp))$/.exec(url);
+  return !!m && (await storedExists(["uploads", m[1]]));
+}
+const MISSING_IMAGE = "That image URL does not exist. Use ONLY the exact URL from the customer's [photo: …] message or one returned by a tool (create_artwork / remove_background). If there is none, ask the customer to upload the image again.";
+
 /** 線上客服每人每天最多直接開幾張訂單 */
 const CHAT_ORDERS = 5;
 
@@ -212,7 +219,8 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (!p) return { error: "product not found" };
       const en = m.locale === "en";
       const art = S(args.artwork_url, 200);
-      const okArt = /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(art);
+      if (art && !(await uploadOk(art))) return { error: MISSING_IMAGE };
+      const okArt = !!art;
       const text = S(args.text, 40);
       const q = new URLSearchParams();
       if (okArt) q.set("art", art);
@@ -248,7 +256,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         if (!art && !text && !bgc) continue;
         const pos = posOf(S(f.position, 40));
         if (!pos) return { error: `This product has no print position "${S(f.position, 40)}". It only has: ${p.positions.map((x) => x.name).join(", ")}. Tell the customer that face is not available.` };
-        if (art && !okUrl(art)) return { error: `artwork_url for ${pos.name} must be an uploaded or generated image (/files/uploads/...).` };
+        if (art && !(okUrl(art) && (await uploadOk(art)))) return { error: `${pos.name}: ${MISSING_IMAGE}` };
         if (bgc && !/^#[0-9a-f]{6}$/.test(bgc)) return { error: "background must be a hex colour like #FF8C00" };
         if (faces.some((x) => x.code === pos.code)) return { error: `Two designs were given for ${pos.name}; combine them into one face.` };
         faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgc ? { bg: bgc } : {}), ...(fit === "cover" ? { fit } : {}) });
@@ -279,7 +287,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (p.sizes.length > 1 && !sizeName) problems.push(`choose a size: ${p.sizes.join(", ")}`);
       const qty = Math.floor(N(args.qty) ?? 0);
       if (qty < p.pricing.moq) problems.push(`quantity must be at least ${p.pricing.moq}`);
-      const art = S(args.artwork_url, 200), okArt = /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(art), text = S(args.text, 80);
+      const art = S(args.artwork_url, 200), text = S(args.text, 80);
+      if (art && !(await uploadOk(art))) return { ok: false, problems: [MISSING_IMAGE] };
+      const okArt = !!art;
       const designId = S(args.design_id, 40);
       let design: typeof schema.designs.$inferSelect | undefined;
       if (designId) {

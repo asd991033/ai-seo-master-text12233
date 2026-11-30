@@ -55,6 +55,11 @@ export async function readStored(relParts: string[]): Promise<{ data: Buffer; mi
   }
 }
 
+/** 檔案是否存在（不讀內容） */
+export async function storedExists(relParts: string[]): Promise<boolean> {
+  try { return (await stat(resolveSafe(path.join(...relParts)))).isFile(); } catch { return false; }
+}
+
 /** 解析 data URL（僅接受白名單內的型別） */
 export function parseDataUrl(dataUrl: string, allowed: Record<string, string>): { ext: string; data: Buffer } | null {
   const m = /^data:([\w/+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);

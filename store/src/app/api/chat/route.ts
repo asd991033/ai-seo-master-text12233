@@ -37,7 +37,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const cfg = aiConfig();
   if (!cfg) return NextResponse.json({ error: "線上客服尚未開放" }, { status: 404 });
-  const body = (await req.json().catch(() => null)) as { messages?: unknown; market?: unknown; sessionId?: unknown; page?: { path?: unknown; sku?: unknown; name?: unknown } } | null;
+  const body = (await req.json().catch(() => null)) as { images?: unknown; messages?: unknown; market?: unknown; sessionId?: unknown; page?: { path?: unknown; sku?: unknown; name?: unknown } } | null;
   const raw = Array.isArray(body?.messages) ? body!.messages : [];
   // 只取最近 16 則，每則最多 1500 字；最後一則必須是客戶的訊息
   const history: ChatTurn[] = raw.slice(-16).flatMap((x) => {
@@ -64,6 +64,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ human: true, text: null });
     }
     const user = await getUser();
+    // 這段對話出現過的圖片：模型只能用這些網址
+    const imgs = (Array.isArray(body?.images) ? body!.images : []).filter((u): u is string => typeof u === "string" && /^\/files\/uploads\/[\w-]+\.(?:png|jpe?g|webp)$/.test(u)).slice(-30);
+    const imagesNote = imgs.length ? `\n\nIMAGES IN THIS CHAT (oldest first; the customer's uploads and images you created). Use only these exact URLs:\n${imgs.join("\n")}` : "";
     const who = whoOf(user?.id ?? null, ipOf(req));
     const L = limits();
     const [mine, all] = await Promise.all([used(`chat:${who}`), used("chat:all")]);
@@ -73,7 +76,7 @@ export async function POST(req: Request) {
 
     try {
       const cats = await categoryCounts(m);
-      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user), history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null });
+      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user) + imagesNote, history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null });
       await db.insert(schema.chatLogs).values([
         { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
         { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },
