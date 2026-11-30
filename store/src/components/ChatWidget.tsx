@@ -11,7 +11,7 @@ import { bulkUrl } from "@/config/markets";
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
 type Action = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
-type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; draft?: Draft | null };
+type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
 type Choice = { label: string; text: string };
 type Msg = { role: "user" | "assistant" | "staff"; sid?: number; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 /** mode：ai 由 AI 回覆；human 已轉真人客服（AI 暫停）。lastStaff：已收到的真人客服訊息編號 */
@@ -212,9 +212,9 @@ export function ChatWidget() {
     };
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== f.contentWindow) return;
-      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string; draft?: Draft | null };
+      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
       if (d?.type !== "kindmark-layout") return;
-      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl, draft: d.draft ?? null } : { state: "failed" });
+      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl, previews: d.previews, faces: d.faces, draft: d.draft ?? null } : { state: "failed" });
     };
     const timer = setTimeout(() => finish({ state: "failed" }), LAYOUT_TIMEOUT);
     window.addEventListener("message", onMsg);
@@ -395,7 +395,18 @@ export function ChatWidget() {
                       {msg.layout.state === "done" && (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {msg.layout.previewUrl && <a href={msg.layout.previewUrl} target="_blank" rel="noopener noreferrer"><img src={msg.layout.previewUrl} alt={msg.layout.name} className="w-full bg-sand object-contain" data-testid="chat-layout-img" /></a>}
+                          {(msg.layout.previews?.length ?? 0) > 1 ? (
+                            // 多面：每一面一張示意圖，標上 A面／B面
+                            <div className="grid grid-cols-2 gap-1 bg-sand p-1">
+                              {msg.layout.previews!.map((u, k) => (
+                                <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="relative block bg-white">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={u} alt={msg.layout!.faces?.[k] ?? ""} className="w-full object-contain" data-testid="chat-layout-img" />
+                                  {msg.layout!.faces?.[k] && <span className="absolute top-1 left-1 rounded bg-ink/80 px-1.5 py-0.5 text-[11px] text-white">{msg.layout!.faces[k]}</span>}
+                                </a>
+                              ))}
+                            </div>
+                          ) : msg.layout.previewUrl && <a href={msg.layout.previewUrl} target="_blank" rel="noopener noreferrer"><img src={msg.layout.previewUrl} alt={msg.layout.name} className="w-full bg-sand object-contain" data-testid="chat-layout-img" /></a>}
                           <div className="space-y-2 p-3">
                             <div className="text-xs text-mute">{c.layoutReady}：{msg.layout.name}</div>
                             <button type="button" disabled={!!busy} onClick={() => send(`${c.confirmText}\n[design: ${msg.layout!.designId}]`)} className="btn-primary w-full py-3 text-[15px] font-bold" data-testid="chat-layout-ok">✓ {c.confirmLayout}</button>

@@ -60,8 +60,21 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setArtwork({ url: art, name: "AI design" });
       setAiArt(true);
     }
-    if (sp.get("auto") === "1" && (okArt || sp.get("text") || sp.get("bg"))) {
-      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1", bg: /^#[0-9a-f]{6}$/i.test(sp.get("bg") ?? "") ? sp.get("bg") : null, fit: sp.get("fit") === "cover" ? "cover" : null })); } catch { /* 無法暫存就不自動 */ }
+    // 多面設計（例如 A面＋B面）：faces=[{code, art, text, bg, fit}]，先把這些面勾起來
+    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string }[] = [];
+    try {
+      const raw = JSON.parse(sp.get("faces") ?? "[]");
+      if (Array.isArray(raw)) faces = raw.slice(0, 8).filter((f) => f && typeof f.code === "string" && p.positions.some((x) => x.code === f.code)).map((f) => ({
+        code: f.code,
+        ...(typeof f.art === "string" && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(f.art) ? { art: f.art } : {}),
+        ...(typeof f.text === "string" && f.text.trim() ? { text: f.text.slice(0, 40) } : {}),
+        ...(typeof f.bg === "string" && /^#[0-9a-f]{6}$/i.test(f.bg) ? { bg: f.bg } : {}),
+        ...(f.fit === "cover" ? { fit: "cover" } : {}),
+      }));
+    } catch { /* 格式不對就忽略 */ }
+    if (faces.length) setPosState((st) => { const next = { ...st }; for (const f of faces) if (next[f.code]?.methodCode) next[f.code] = { ...next[f.code], on: true }; return next; });
+    if (sp.get("auto") === "1" && (okArt || sp.get("text") || sp.get("bg") || faces.length)) {
+      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1", bg: /^#[0-9a-f]{6}$/i.test(sp.get("bg") ?? "") ? sp.get("bg") : null, fit: sp.get("fit") === "cover" ? "cover" : null, faces })); } catch { /* 無法暫存就不自動 */ }
       setAutoGo(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

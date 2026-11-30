@@ -700,8 +700,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
 
   // ---------- 動作 ----------
   /** 加一段文字；content 沒給就用預設文字。slot：放在印刷範圍的垂直位置（中心比例 y、高度比例 h） */
-  function addText(content?: string, slot: { y: number; h: number } = { y: 0.5, h: 1 }) {
-    const fabric = fabricRef.current, canvas = canvasRef.current;
+  function addText(content?: string, slot: { y: number; h: number } = { y: 0.5, h: 1 }, geo?: ReturnType<typeof geom>) {
+    const fabric = fabricRef.current, canvas = canvasRef.current, g = geo ?? gRef.current;
     if (!fabric || !canvas || !g) return;
     const text = content || t.designer.defaultText;
     const fontSize = Math.max(12, Math.min(g.ah * slot.h * 0.18 * (slot.h < 1 ? 3 : 1), g.aw * 0.14, content ? (g.aw * 0.9) / Math.max(2, text.length * 0.62) : Infinity));
@@ -724,25 +724,36 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
-    let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null } | null = null;
+    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null };
+    let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[] } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
       auto = JSON.parse(sessionStorage.getItem(`design-auto:${product.slug}`) ?? "null"); sessionStorage.removeItem(`design-auto:${product.slug}`);
     } catch { /* 沒有暫存 */ }
-    const okArt = !!art && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(art);
-    const text = auto?.text?.trim().slice(0, 40) ?? "";
-    if (!auto) { if (okArt) placeImage(art!).catch(() => {}); return; }
+    const okUrl = (u?: string | null): u is string => !!u && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(u);
+    if (!auto) { if (okUrl(art)) placeImage(art).catch(() => {}); return; }
+    // 每一面各自排（例如 A面放 Logo、B面放文字）；舊格式只有一面
+    const faces: Face[] = auto.faces?.length ? auto.faces : [{ code: selected[0]?.pos.code ?? "", art: okUrl(art) ? art : undefined, text: auto.text, bg: auto.bg, fit: auto.fit }];
     setAutoMsg(t.chat.autoRunning);
     (async () => {
       try {
-        if (auto.bg && /^#[0-9a-f]{6}$/i.test(auto.bg)) setBackground(auto.bg);
-        if (okArt) {
-          await placeImage(art!, text ? { y: 0.4, h: 0.68 } : undefined);
-          if (auto.fit === "cover" && !text) await act("cover");
+        const canvas = canvasRef.current!;
+        let cur = active;
+        for (const f of faces) {
+          const i = selected.findIndex((x) => x.pos.code === f.code);
+          if (i < 0) continue;
+          if (i !== cur) { capture(cur); setActive(i); await loadPosition(i); cur = i; }
+          const q = geom(i);
+          if (f.bg && /^#[0-9a-f]{6}$/i.test(f.bg)) { canvas.backgroundColor = f.bg; setBg(f.bg); }
+          const text = f.text?.trim().slice(0, 40) ?? "";
+          if (okUrl(f.art)) await placeImage(f.art, text ? { y: 0.4, h: 0.68 } : undefined, q, f.fit === "cover" && !text);
+          if (text) addText(text, okUrl(f.art) ? { y: 0.87, h: 0.2 } : { y: 0.5, h: 1 }, q);
+          canvas.discardActiveObject();
+          canvas.requestRenderAll();
+          capture(i);
         }
-        if (text) addText(text, okArt ? { y: 0.87, h: 0.2 } : { y: 0.5, h: 1 });
-        canvasRef.current?.discardActiveObject();
-        canvasRef.current?.requestRenderAll();
+        // 回到第一面再存檔（存檔會以目前這一面為準重新擷取）
+        if (cur !== 0 && selected.length) { setActive(0); await loadPosition(0); cur = 0; }
         await new Promise((r) => setTimeout(r, 600));
         setAutoMsg(t.chat.autoDone);
         // 線上客服在背景排版（chat）：存好後把設計交回聊天視窗給客戶確認；
@@ -757,13 +768,14 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   }, [ready, !!g, product.slug]);
 
   /** 把一張圖（上傳的或 AI 生成的）放到目前印刷面的正中間 */
-  async function placeImage(url: string, slot: { y: number; h: number } = { y: 0.5, h: 0.8 }) {
-    const fabric = fabricRef.current, canvas = canvasRef.current;
+  async function placeImage(url: string, slot: { y: number; h: number } = { y: 0.5, h: 0.8 }, geo?: ReturnType<typeof geom>, cover = false) {
+    const fabric = fabricRef.current, canvas = canvasRef.current, g = geo ?? gRef.current;
     if (!fabric || !canvas || !g) return;
     const img = await fabric.FabricImage.fromURL(url);
     const w = img.width || 300, h = img.height || 300;
-    const s = Math.min((g.aw * 0.8) / w, (g.ah * slot.h) / h);
-    img.set({ left: g.ax + g.aw / 2, top: g.ay + g.ah * slot.y, originX: "center", originY: "center", scaleX: s, scaleY: s });
+    // cover：鋪滿整個印刷範圍；否則放在範圍內 80%
+    const s = cover ? Math.max(g.aw / w, g.ah / h) : Math.min((g.aw * 0.8) / w, (g.ah * slot.h) / h);
+    img.set({ left: g.ax + g.aw / 2, top: g.ay + (cover ? g.ah / 2 : g.ah * slot.y), originX: "center", originY: "center", scaleX: s, scaleY: s });
     canvas.add(img);
     canvas.setActiveObject(img);
     canvas.requestRenderAll();
@@ -1029,7 +1041,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
       if (next === "chat") {
         // 線上客服的排版預覽：不加入購物車，把設計編號和示意圖交回聊天視窗
-        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, slug: product.slug, sku: product.sku, draft });
+        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, previews: json.mockups, faces: Object.keys(positions).map((code) => product.positions.find((x) => x.code === code)?.name ?? code), slug: product.slug, sku: product.sku, draft });
         return true;
       }
       if (shopify.current) {

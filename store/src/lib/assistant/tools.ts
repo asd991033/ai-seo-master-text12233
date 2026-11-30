@@ -81,6 +81,11 @@ export const TOOL_DECLARATIONS = [
     text: { type: "STRING", description: "ONLY the exact words the customer wants printed (a name, slogan). Never put instructions or descriptions here. Max 40 characters." },
     background: { type: "STRING", description: "Background / base colour of the print area as a hex code, e.g. #FF8C00 for orange, when the customer wants a coloured background (full-print products like mats, blankets, cases). Omit for none." },
     fit: { type: "STRING", description: "'cover' = the image fills the whole print area (full-bleed); 'contain' (default) = the whole image is visible, centred." },
+    position: { type: "STRING", description: "Which print position (face) the top-level artwork/text goes on, by name from get_product_details print_positions (default: the first one)." },
+    faces: { type: "ARRAY", description: "Designs for OTHER faces of the same product (e.g. the back / B面). Each face is laid out directly on that face, never put in notes.", items: { type: "OBJECT", properties: {
+      position: { type: "STRING", description: "Print position name from print_positions, e.g. B面." },
+      artwork_url: { type: "STRING" }, text: { type: "STRING", description: "Only words to print." }, background: { type: "STRING", description: "Hex colour." }, fit: { type: "STRING" },
+    }, required: ["position"] } },
     color: { type: "STRING", description: "Product colour/style option name from get_product_details (not the background)." }, size: { type: "STRING" }, qty: { type: "NUMBER" },
   }, required: ["sku"] } },
   { name: "place_order", description: "Create the order directly in this chat and give the customer a payment button. For products that can be designed online, first show a layout with preview_layout and wait for the customer to confirm it (design_id). Then call with confirm=false to get the exact total (server-priced) and the list of missing details; show the summary and get the customer's explicit OK; then call again with the same values and confirm=true. The artwork file (and text) is attached to the order; our team places it on the product and checks it before production.", parameters: { type: "OBJECT", properties: {
@@ -148,7 +153,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         sku: p.sku, name: p.name, url: localize(`/products/${p.slug}`, m), category: p.categoryName, summary: strip(p.summary, 300), description: strip(p.description, 900),
         material: p.material, size: p.sizeText, colours: p.colors.map((x) => x.name), sizes: p.sizes, min_qty: p.pricing.moq, production_days: p.leadDays,
         price_tiers: p.pricing.tiers.map((t) => ({ from_qty: t.minQty, unit_price: money(t.unitPrice) })),
-        print_positions: p.positions.map((x) => x.name), print_methods: p.methods.map((x) => x.name), can_design_online: p.positions.length > 0,
+        print_positions: p.positions.map((x) => x.name), print_faces_note: "Each print position is a separate face that can carry its own design (e.g. A面 front, B面 back).", print_methods: p.methods.map((x) => x.name), can_design_online: p.positions.length > 0,
       };
     }
     case "lookup_order": {
@@ -230,14 +235,23 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const p = await productBySku(S(args.sku, 30), m);
       if (!p) return { error: "product not found" };
       if (!p.positions.length) return { error: "This product has no online designer; order it with the artwork file attached (place_order without design_id)." };
-      const art = S(args.artwork_url, 200), okArt = /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(art), text = S(args.text, 40);
-      if (!okArt && !text) return { error: "Need artwork_url and/or text." };
-      const q = new URLSearchParams({ auto: "1", chat: "1" });
-      if (okArt) q.set("art", art);
-      if (text) q.set("text", text);
-      const bgc = S(args.background, 20);
-      if (bgc) { if (/^#[0-9a-f]{6}$/i.test(bgc)) q.set("bg", bgc.toLowerCase()); else return { error: "background must be a hex colour like #FF8C00" }; }
-      if (S(args.fit, 10) === "cover") q.set("fit", "cover");
+      // 每一面各自的設計（主設計＋其他面），位置要是這個商品真的有的面
+      const posOf = (name: string) => { const n = name.trim().toLowerCase(); return n ? p.positions.find((x) => x.name.toLowerCase() === n || x.code.toLowerCase() === n || x.name.toLowerCase().includes(n) || n.includes(x.name.toLowerCase())) ?? null : p.positions[0]; };
+      const okUrl = (u: string) => /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(u);
+      const rawFaces = [{ position: S(args.position, 40), artwork_url: args.artwork_url, text: args.text, background: args.background, fit: args.fit }, ...(Array.isArray(args.faces) ? (args.faces as Args[]).slice(0, 8) : [])];
+      const faces: { code: string; art?: string; text?: string; bg?: string; fit?: string }[] = [];
+      for (const f of rawFaces) {
+        const art = S(f.artwork_url, 200), text = S(f.text, 40), bgc = S(f.background, 20).toLowerCase(), fit = S(f.fit, 10);
+        if (!art && !text && !bgc) continue;
+        const pos = posOf(S(f.position, 40));
+        if (!pos) return { error: `This product has no print position "${S(f.position, 40)}". It only has: ${p.positions.map((x) => x.name).join(", ")}. Tell the customer that face is not available.` };
+        if (art && !okUrl(art)) return { error: `artwork_url for ${pos.name} must be an uploaded or generated image (/files/uploads/...).` };
+        if (bgc && !/^#[0-9a-f]{6}$/.test(bgc)) return { error: "background must be a hex colour like #FF8C00" };
+        if (faces.some((x) => x.code === pos.code)) return { error: `Two designs were given for ${pos.name}; combine them into one face.` };
+        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgc ? { bg: bgc } : {}), ...(fit === "cover" ? { fit } : {}) });
+      }
+      if (!faces.length) return { error: "Need artwork_url and/or text for at least one face." };
+      const q = new URLSearchParams({ auto: "1", chat: "1", faces: JSON.stringify(faces) });
       const color = S(args.color, 60), size = S(args.size, 60);
       const hitC = p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase());
       if (color && !hitC) return { error: `colour "${color}" not found; options: ${p.colors.map((x) => x.name).join(", ")}` };
@@ -248,7 +262,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const qty = N(args.qty);
       if (qty != null && qty >= p.pricing.moq) q.set("qty", String(Math.floor(qty)));
       c.ui.layout = { url: `${localize(`/products/${p.slug}`, m)}?${q}`, sku: p.sku, name: p.name };
-      return { preview_started: true, note: "The layout preview is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
+      return { preview_started: true, faces: faces.map((f) => p.positions.find((x) => x.code === f.code)?.name), note: "The layout preview (one image per face) is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
     }
     case "place_order": {
       const p = await productBySku(S(args.sku, 30), m);
@@ -271,7 +285,14 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       } else if (p.positions.length) problems.push("show the layout first with preview_layout and wait for the customer to confirm it ([design: ID])");
       if (!design && !okArt && !text) problems.push("artwork_url (create_artwork or an uploaded image) and/or text to print is needed");
       if (problems.length) return { ok: false, problems };
-      const prints = defaultPrints(p);
+      // 有確認過的排版：印刷面跟著排版上有設計的面（例如 A面＋B面），價格才會正確
+      const designFaces = design ? Object.entries(design.data ?? {}) : [];
+      const prints: PrintSelection[] = designFaces.length
+        ? designFaces.flatMap(([code, d]) => {
+            const methodCode = p.pricing.printPrices.find((r) => r.positionCode === code && r.areaCode === d.areaCode)?.methodCode;
+            return methodCode ? [{ positionCode: code, areaCode: d.areaCode, methodCode, colors: 1 }] : [];
+          })
+        : defaultPrints(p);
       const line = { id: "chat", productId: p.id, qty, colorName, sizeName, prints };
       const priced = await priceCart([line], null);
       const l = priced.lines[0];

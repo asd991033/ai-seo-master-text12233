@@ -48,5 +48,7 @@ export async function POST(req: Request) {
   const id = randomBytes(12).toString("hex");
   const user = await getUser();
   await db.insert(schema.designs).values({ id, productId: product.id, userId: user?.id ?? null, data, previewUrl });
-  return NextResponse.json({ id, previewUrl });
+  // 每一面的示意圖（線上客服的排版預覽會全部顯示）
+  const mockups = Object.values(data).map((d) => d.mockupUrl).filter((u): u is string => !!u);
+  return NextResponse.json({ id, previewUrl, mockups });
 }
