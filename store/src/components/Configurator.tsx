@@ -189,6 +189,11 @@ export function Configurator({ p }: { p: ConfigProduct }) {
   }
 
   // 自動流程：等價格算好（選項已套用）就直接進設計器；沒有線上設計器的商品帶著設計檔加入購物車
+  // 在線上客服的隱藏排版框裡：回報進度，失敗時知道卡在哪一步
+  useEffect(() => {
+    if (!autoGo) return;
+    try { if (window.parent !== window) window.parent.postMessage({ type: "kindmark-layout-stage", stage: quote ? "product" : `product: ${error ?? "no price"}` }, window.location.origin); } catch { /* 不在框裡 */ }
+  }, [autoGo, quote, error]);
   useEffect(() => {
     if (!autoGo || !quote) return;
     setAutoGo(false);

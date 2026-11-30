@@ -11,7 +11,7 @@ import { bulkUrl } from "@/config/markets";
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
 type Action = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
-type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
+type Layout = { reason?: string; state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
 type Choice = { label: string; text: string };
 type Msg = { role: "user" | "assistant" | "staff"; sid?: number; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 /** mode：ai 由 AI 回覆；human 已轉真人客服（AI 暫停）。lastStaff：已收到的真人客服訊息編號 */
@@ -20,7 +20,7 @@ type Saved = { sessionId: string; messages: Msg[]; mode?: "ai" | "human"; waitin
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
 const DESIGN_TAG = /\n?\[design: ([\w-]{6,40})\]/;
 /** 背景排版最多等多久 */
-const LAYOUT_TIMEOUT = 90_000;
+const LAYOUT_TIMEOUT = 150_000;
 /** 自己調整：同一個商品頁，帶著設計圖但不自動執行 */
 const manualUrl = (u: string) => { const [p, q = ""] = u.split("?"); const sp = new URLSearchParams(q); sp.delete("auto"); sp.delete("chat"); const r = sp.toString(); return r ? `${p}?${r}` : p; };
 const newId = () => { try { return crypto.randomUUID(); } catch { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; } };
@@ -199,7 +199,9 @@ export function ChatWidget() {
     f.src = job.url;
     f.setAttribute("aria-hidden", "true");
     f.tabIndex = -1;
-    Object.assign(f.style, { position: "fixed", left: "-12000px", top: "0", width: "1200px", height: "900px", opacity: "0", pointerEvents: "none", border: "0" });
+    // 放在畫面範圍內（透明、點不到、在最底層）：iPhone Safari 會把畫面外的框降速，排版會來不及完成
+    Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: "100vw", height: "100vh", opacity: "0", pointerEvents: "none", border: "0", zIndex: "-1" });
+    let stage = "load";
     frameRef.current = f;
     let done = false;
     const finish = (patch: Partial<Layout>) => {
@@ -212,11 +214,13 @@ export function ChatWidget() {
     };
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== f.contentWindow) return;
-      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
+      const d = e.data as { type?: string; ok?: boolean; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null; stage?: string; reason?: string };
+      if (d?.type === "kindmark-layout-stage") { stage = d.stage ?? stage; return; }
       if (d?.type !== "kindmark-layout") return;
-      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl, previews: d.previews, faces: d.faces, draft: d.draft ?? null } : { state: "failed" });
+      finish(d.ok && d.designId ? { state: "done", designId: d.designId, previewUrl: d.previewUrl, previews: d.previews, faces: d.faces, draft: d.draft ?? null } : { state: "failed", reason: `${stage}: ${d.reason ?? "error"}`.slice(0, 160) });
     };
-    const timer = setTimeout(() => finish({ state: "failed" }), LAYOUT_TIMEOUT);
+    const timer = setTimeout(() => finish({ state: "failed", reason: `timeout at ${stage}` }), LAYOUT_TIMEOUT);
+    f.addEventListener("error", () => finish({ state: "failed", reason: "frame load error" }));
     window.addEventListener("message", onMsg);
     document.body.appendChild(f);
   }
@@ -417,6 +421,7 @@ export function ChatWidget() {
                       {msg.layout.state === "failed" && (
                         <div className="space-y-2 p-3 text-sm">
                           <p className="text-danger">{c.layoutFailed}</p>
+                          {msg.layout.reason && <p className="text-[10px] text-mute" data-testid="layout-reason">({msg.layout.reason})</p>}
                           <div className="flex gap-2">
                             <button type="button" onClick={() => { setLayout(msg.layout!.url, { state: "running" }); runLayout({ ...msg.layout!, state: "running" }); }} className="btn-outline flex-1 py-2 text-sm">↻ {c.retry}</button>
                             <a href={manualUrl(msg.layout.url)} className="btn-outline flex-1 py-2 text-sm">✎ {c.adjust}</a>
