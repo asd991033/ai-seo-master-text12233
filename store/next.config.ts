@@ -11,6 +11,14 @@ const config: NextConfig = {
     minimumCacheTTL: 86400,
   },
   // 公開資料夾的圖片（情境圖、首頁圖）讓瀏覽器快取一天，之後在背景更新，不必每次重新確認
+  // 常被猜到但不存在的網址：導到對應的頁面（含各國子目錄）
+  async redirects() {
+    const map: [string, string][] = [["faq", "guide#faq"], ["shipping", "guide"], ["contact", "about"], ["delivery", "guide"]];
+    return map.flatMap(([from, to]) => [
+      { source: `/${from}`, destination: `/${to}`, permanent: true },
+      { source: `/:m(us|sg|my|au|ae|uk)/${from}`, destination: `/:m/${to}`, permanent: true },
+    ]);
+  },
   async headers() {
     const cache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     return ["/lifestyle/:path*", "/eg/:path*", "/brand/:path*", "/showcase/:path*", "/samples/:path*", "/draco/:path*"].map((source) => ({ source, headers: cache }));
