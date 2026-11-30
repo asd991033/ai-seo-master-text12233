@@ -28,8 +28,8 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
   if (order.supplierOrderId) { await note(id, "這張訂單已經送過了，請用「同步狀態」更新"); return done(); }
   const postcode = order.country !== "TW" ? (opts.postcode ?? "").trim().slice(0, 12) : (opts.postcode ?? "").replace(/\D/g, "").slice(0, 6);
   const overseas = order.country !== "TW";
-  const addr = overseas ? { region: order.region || order.city || "", city: order.city || "", street: order.address, postcode: order.postcode ?? "" } : parseTwAddress(order.address);
-  if (!addr) { await note(id, "無法從收件地址判斷縣市與鄉鎮市區，請確認地址格式（例：台北市信義區市府路1號）"); return done(); }
+  const addr = overseas ? { region: order.region || order.city || "", city: order.city || "", street: order.address, postcode: order.postcode ?? "" } : parseTwAddress(order.address, postcode || order.postcode);
+  if (!addr) { await note(id, `無法從收件地址「${order.address}」判斷縣市與鄉鎮市區。請填正確的郵遞區號（3 碼即可）再送出，或把地址改成「縣市＋鄉鎮市區＋路名」的格式（例：台北市信義區市府路1號）`); return done(); }
   const zip = postcode || order.postcode || addr.postcode;
   if (!zip) { await note(id, "請填寫郵遞區號再送出"); return done(); }
   if (postcode && postcode !== order.postcode) await db.update(schema.orders).set({ postcode }).where(eq(schema.orders.id, id));
