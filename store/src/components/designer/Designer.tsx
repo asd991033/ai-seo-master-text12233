@@ -990,10 +990,18 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       // 存檔用：優先用這一面有出現的效果圖
       const ref = hcRef.current, view = ref.hc.views[product.positions.findIndex((x) => x.code === pos.code)];
       const { detailViews } = await import("@/lib/hc3d");
-      const hit = view ? ref.color.details.findIndex((d) => detailViews(d).includes(view.id)) : -1;
-      // 沒有任何效果圖看得到這一面（例如鑰匙圈的背面）：不要沿用別面的圖，改用這一面的平面示意
-      if (hit >= 0) {
-        const out = await renderHc(false, 800, !detailViews(ref.color.details[ref.idx]).includes(view!.id) ? hit : ref.idx).catch(() => null);
+      // 每一面用哪一張效果圖：目前那張看得到就用它，否則找看得到這一面的那張
+      const detailFor = (code: string) => {
+        const v = ref.hc.views[product.positions.findIndex((x) => x.code === code)];
+        if (!v) return -1;
+        if (detailViews(ref.color.details[ref.idx]).includes(v.id)) return ref.idx;
+        return ref.color.details.findIndex((d) => detailViews(d).includes(v.id));
+      };
+      const idx = view ? detailFor(pos.code) : -1;
+      // 這張效果圖已經用在前面的面（例如鑰匙圈正反面共用一張、只看得到正面）或根本沒有：改用這一面自己的平面示意，避免兩面看起來一樣
+      const shared = selected.slice(0, i).some((s0) => detailFor(s0.pos.code) === idx);
+      if (idx >= 0 && !shared) {
+        const out = await renderHc(false, 800, idx).catch(() => null);
         if (out) return out.toDataURL("image/jpeg", 0.88);
       }
     }
