@@ -6,9 +6,10 @@ import { useMarket, useT } from "@/market/client";
 import { imgUrl } from "@/lib/img";
 import { prefillKey } from "@/lib/checkout-prefill";
 import { saveDraft, type Draft } from "@/lib/cart";
+import { bulkUrl } from "@/config/markets";
 
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
-type Action = { label: string; url: string; kind?: "pay" | "order" | "design" };
+type Action = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
 type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; draft?: Draft | null };
 type Choice = { label: string; text: string };
@@ -318,6 +319,7 @@ export function ChatWidget() {
             {state.messages.length === 0 && (
               <div className="flex flex-wrap gap-2" data-testid="chat-chips">
                 {c.chips.map((x) => <button key={x} type="button" onClick={() => send(x)} className="rounded-full border border-ink/20 bg-white px-3.5 py-2 text-[13px] font-medium hover:border-ink">✦ {x}</button>)}
+                <a href={bulkUrl(m.code)} target="_blank" rel="noopener" className="rounded-full border border-ink bg-ink px-3.5 py-2 text-[13px] font-medium text-white" data-testid="chat-bulk">🏢 {t.nav.bulk} ↗</a>
               </div>
             )}
             {state.messages.map((msg, i) => {
@@ -417,6 +419,8 @@ export function ChatWidget() {
                           <a key={a.url} href={a.url} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0a7d3b] px-4 py-4 text-base font-bold text-white shadow-md transition hover:bg-[#086a32]" data-testid="chat-pay">
                             <span aria-hidden>🔒</span>{a.label}<span aria-hidden>→</span>
                           </a>
+                        ) : a.kind === "external" ? (
+                          <a key={a.url} href={a.url} target="_blank" rel="noopener" className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm font-bold hover:bg-ink hover:text-white" data-testid="chat-external">🏢 {a.label} ↗</a>
                         ) : a.kind === "order" ? (
                           <a key={a.url} href={a.url} className="btn-outline flex w-full py-2.5 text-sm" data-testid="chat-order">{a.label}</a>
                         ) : (
@@ -444,6 +448,7 @@ export function ChatWidget() {
               // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
               <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-quick">
                 {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
+                <a href={bulkUrl(m.code)} target="_blank" rel="noopener" className="shrink-0 rounded-full border border-ink bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white">🏢 {t.nav.bulk} ↗</a>
               </div>
             )}
             {photo && (

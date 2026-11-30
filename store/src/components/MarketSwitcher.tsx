@@ -7,7 +7,7 @@ export function MarketSwitcher() {
   const m = currentMarket(), path = currentPath();
   return (
     <details className="group relative hidden sm:block" data-testid="market-switch">
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-[10px] px-2 py-1.5 text-xs font-medium hover:bg-sand [&::-webkit-details-marker]:hidden" aria-label={t.intl.switchTitle}>
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-[10px] whitespace-nowrap px-2 py-1.5 text-xs font-medium hover:bg-sand [&::-webkit-details-marker]:hidden" aria-label={t.intl.switchTitle}>
         {m.country}<span className="text-mute">· {m.currency}</span>
       </summary>
       <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-[14px] border border-line bg-white p-2 text-[13px] shadow-xl">

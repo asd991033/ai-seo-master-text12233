@@ -9,7 +9,7 @@ import { trackingUrl } from "@/lib/ship-mail";
 import { AiError, aiConfig, generateAiImage } from "@/lib/ai-image";
 import { AI_STYLES } from "@/lib/ai-styles";
 import { readStored, saveRandom } from "@/lib/storage";
-import { intlPhone } from "@/config/markets";
+import { bulkUrl, intlPhone } from "@/config/markets";
 import { priceCart } from "@/lib/checkout";
 import { computeTotals, type PrintSelection } from "@/lib/pricing";
 import { placeOrder } from "@/lib/place-order";
@@ -18,7 +18,7 @@ import { placeOrder } from "@/lib/place-order";
 export type ChatCard = { sku: string; name: string; price: string | null; url: string; image: string | null };
 /** 背景排版工作：聊天視窗在隱藏的排版器裡把設計排到商品上，存成設計後把示意圖顯示給客戶確認 */
 export type LayoutJob = { url: string; sku: string; name: string };
-export type ChatAction = { label: string; url: string; kind?: "pay" | "order" | "design" };
+export type ChatAction = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 讓客戶直接點選的選項（點了就送出 text） */
 export type ChatChoice = { label: string; text: string };
 export type ChatUi = { handoff?: string | null; choices?: ChatChoice[]; products: ChatCard[]; images: string[]; actions: ChatAction[]; prefill?: Record<string, string> | null; layout?: LayoutJob | null };
@@ -57,6 +57,7 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
   } } },
+  { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use whenever the customer mentions bulk or wholesale orders, corporate / company purchasing, large events, tenders or very large quantities (hundreds or more).", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
     photo_url: { type: "STRING", description: "The uploaded image (/files/uploads/...)." }, subject: { type: "STRING", description: "Optional: what to keep, e.g. 'the dog', 'the logo'." },
@@ -312,6 +313,11 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         const code = e instanceof AiError ? e.code : "provider";
         return { error: code === "limit" || code === "cap" ? "The daily limit of 5 AI designs is used up; they can use the original image or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
       }
+    }
+    case "show_bulk_link": {
+      const en = m.locale === "en", url = bulkUrl(m.code);
+      if (!c.ui.actions.some((x) => x.url === url)) c.ui.actions.push({ label: en ? "Bulk & corporate orders – Ether Gifts" : "企業採購／大量訂購（以泰禮品）", url, kind: "external" });
+      return { button_shown: true, url, note: "Explain that bulk and corporate orders are handled by our corporate site Ether Gifts (以泰禮品), which offers volume pricing, more products and dedicated quotes; the button opens it in a new tab. They can still order smaller quantities here." };
     }
     case "show_style_options": {
       const en = m.locale === "en";

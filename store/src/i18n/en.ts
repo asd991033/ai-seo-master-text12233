@@ -7,7 +7,7 @@ export default function en(m: Market): Dict {
   const amt = (n: number) => `${m.symbol}${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const FLAT_SHIP = `Flat ${amt(m.shipping.fee)} delivery per order to ${m.countryName}, free on orders over ${amt(m.shipping.freeOver)}. Delivery takes about ${m.shipping.days} working days after dispatch.`;
   return {
-    nav: { catalogue: "Catalogue", methods: "Print methods", faq: "FAQ", contact: "Contact", menu: "Menu", categories: "Categories", announce: "No minimum order · Lower prices at higher quantities · Live preview as you design", products: "All products", guide: "How it works", blog: "Blog", cart: "Cart", login: "Sign in / Register", account: "My account", admin: "Admin", search: "Search products, SKU…", logout: "Sign out" },
+    nav: { bulk: "Bulk & corporate", bulkShort: "Bulk orders", catalogue: "Catalogue", methods: "Print methods", faq: "FAQ", contact: "Contact", menu: "Menu", categories: "Categories", announce: "No minimum order · Lower prices at higher quantities · Live preview as you design", products: "All products", guide: "How it works", blog: "Blog", cart: "Cart", login: "Sign in / Register", account: "My account", admin: "Admin", search: "Search products, SKU…", logout: "Sign out" },
     alt: {
       hero: "Custom gifts printed with a brand design", banner: "Printing and making custom gifts", occasions: "Custom gifts for every occasion", category: "Custom product category", collection: "A range of custom printed products",
     },

@@ -7,6 +7,8 @@ import { categoryCounts } from "@/lib/catalog";
 import { CartBadge } from "./CartBadge";
 import { MobileMenu } from "./MobileMenu";
 import { IconSearch, IconUser } from "./Icons";
+import { bulkUrl } from "@/config/markets";
+import { currentMarket } from "@/market/server";
 
 /** 浮動的白色圓角頁首 */
 export async function Header() {
@@ -17,7 +19,7 @@ export async function Header() {
       <div className="relative mx-auto flex h-[60px] max-w-[1336px] items-center gap-2 rounded-[14px] border border-line/70 bg-white/95 px-4 shadow-[0_6px_24px_-12px_rgba(0,0,0,.25)] backdrop-blur sm:px-8">
         <MobileMenu categories={list} loggedIn={!!user} admin={user?.role === "admin"} />
         <Link href="/" className="text-[22px] leading-none font-extrabold tracking-[-0.03em] uppercase">{site.brand}</Link>
-        <nav className="ml-6 hidden h-full items-center gap-7 text-[15px] md:flex">
+        <nav className="ml-6 hidden h-full items-center gap-5 text-[15px] whitespace-nowrap lg:flex xl:gap-7">
           <div className="group flex h-full items-center">
             <Link href="/products" className="flex items-center gap-2 hover:opacity-60">
               <span className="grid grid-cols-2 gap-[3px]">{[0, 1, 2, 3].map((i) => <i key={i} className="h-[4px] w-[4px] rounded-[1px] bg-ink" />)}</span>
@@ -44,10 +46,11 @@ export async function Header() {
           <Link href="/guide#faq" className="hover:opacity-60">{t.nav.faq}</Link>
           <Link href="/blog" className="hover:opacity-60">{t.nav.blog}</Link>
           <a href={`mailto:${site.contactEmail}`} className="hover:opacity-60">{t.nav.contact}</a>
+          <a href={bulkUrl(currentMarket().code)} target="_blank" rel="noopener" className="rounded-full border border-ink px-3 py-1 text-[14px] font-medium hover:bg-ink hover:text-white" data-testid="nav-bulk"><span className="xl:hidden">{t.nav.bulkShort}</span><span className="hidden xl:inline">{t.nav.bulk}</span> ↗</a>
         </nav>
         <div className="ml-auto flex items-center">
           <MarketSwitcher />
-          {user?.role === "admin" && <Link href="/admin" className="hidden px-2 text-sm text-mute hover:text-ink md:block">{t.nav.admin}</Link>}
+          {user?.role === "admin" && <Link href="/admin" className="hidden px-2 text-sm whitespace-nowrap text-mute hover:text-ink lg:block">{t.nav.admin}</Link>}
           <Link href="/products" className="p-2 hover:opacity-60" aria-label={t.nav.search} title={t.nav.search}><IconSearch className="h-5 w-5" /></Link>
           <Link href={user ? "/account" : "/login"} className="p-2 hover:opacity-60" aria-label={user ? t.nav.account : t.nav.login} title={user ? t.nav.account : t.nav.login}><IconUser className="h-5 w-5" /></Link>
           <CartBadge label={t.nav.cart} />

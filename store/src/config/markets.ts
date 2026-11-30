@@ -100,3 +100,15 @@ export function localPhone(phone: string, dial: string): string {
  */
 const HIDE_REVIEWS = new Set((process.env.NEXT_PUBLIC_HIDE_REVIEWS ?? "tw").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
 export const reviewsHidden = (marketCode: string) => HIDE_REVIEWS.has(marketCode.toLowerCase());
+
+/** 大量訂購／企業採購：導到各國以泰禮品官網 */
+export const BULK_URLS: Record<string, string> = {
+  tw: "https://ethergifts.com.tw",
+  sg: "https://ethergifts.com.sg",
+  my: "https://ethergifts.com.my",
+  uk: "https://ethergifts.co.uk",
+  us: "https://www.ethergifts8.com",
+  au: "https://ethercustom.com",
+  ae: "https://etherdesigns.ae",
+};
+export const bulkUrl = (code: string) => BULK_URLS[code] ?? BULK_URLS.tw;
