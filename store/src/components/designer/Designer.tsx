@@ -991,8 +991,11 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const ref = hcRef.current, view = ref.hc.views[product.positions.findIndex((x) => x.code === pos.code)];
       const { detailViews } = await import("@/lib/hc3d");
       const hit = view ? ref.color.details.findIndex((d) => detailViews(d).includes(view.id)) : -1;
-      const out = await renderHc(false, 800, hit >= 0 && !detailViews(ref.color.details[ref.idx]).includes(view!.id) ? hit : ref.idx).catch(() => null);
-      if (out) return out.toDataURL("image/jpeg", 0.88);
+      // 沒有任何效果圖看得到這一面（例如鑰匙圈的背面）：不要沿用別面的圖，改用這一面的平面示意
+      if (hit >= 0) {
+        const out = await renderHc(false, 800, !detailViews(ref.color.details[ref.idx]).includes(view!.id) ? hit : ref.idx).catch(() => null);
+        if (out) return out.toDataURL("image/jpeg", 0.88);
+      }
     }
     if (auto && drawMock(c, false)) return c.toDataURL("image/jpeg", 0.88);
     const ctx = c.getContext("2d")!;
