@@ -65,7 +65,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       const lastUser = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
       const wantsStyles = fixed.called.includes("show_style_options") || (!ui.choices?.length && /\[photo: /.test(lastUser) && !used.includes("create_artwork") && /風格|style/i.test(fixed.text));
       if (wantsStyles && !ui.choices?.length) {
-        await runTool("show_style_options", {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui });
+        await runTool("show_style_options", {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text });
         used.push("show_style_options");
       }
       const finalText = fixed.text || (opts.m.locale === "en" ? "Please pick an option below." : "請從下方選一個。");
@@ -78,7 +78,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       const fc = p.functionCall!;
       used.push(fc.name);
       let result: unknown;
-      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, ui, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
       seen += JSON.stringify(result);
       results.push({ functionResponse: { name: fc.name, ...(fc.id ? { id: fc.id } : {}), response: { result } } });
     }

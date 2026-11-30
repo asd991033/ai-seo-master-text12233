@@ -25,7 +25,7 @@ export type ChatUi = { handoff?: string | null; choices?: ChatChoice[]; products
 
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
-type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi };
+type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string };
 
 /** 未登入查訂單每天最多試幾次（防止亂猜訂單編號） */
 const GUEST_LOOKUPS = 5;
@@ -349,6 +349,12 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       }
     }
     case "show_bulk_link": {
+      // 只有客戶自己提到公司／批發／大量，或數量 500 以上才給企業採購按鈕（模型有時會主動推薦，造成干擾）
+      const said = c.lastUser ?? "";
+      const nums = (said.replace(/[,，]/g, "").match(/\d{3,}/g) ?? []).map(Number);
+      if (!/公司|企業|批發|團購|大量|大宗|採購|尾牙|活動|bulk|wholesale|corporate|company|business|event/i.test(said) && !nums.some((n) => n >= 500)) {
+        return { error: "Not a bulk request — the customer did not ask for corporate/wholesale or 500+ pieces. Do not mention the corporate site." };
+      }
       const en = m.locale === "en", url = bulkUrl(m.code);
       if (!c.ui.actions.some((x) => x.url === url)) c.ui.actions.push({ label: en ? "Bulk & corporate orders – Ether Gifts" : "企業採購／大量訂購（以泰禮品）", url, kind: "external" });
       return { button_shown: true, url, note: "Explain that bulk and corporate orders are handled by our corporate site Ether Gifts (以泰禮品), which offers volume pricing, more products and dedicated quotes; the button opens it in a new tab. They can still order smaller quantities here." };
