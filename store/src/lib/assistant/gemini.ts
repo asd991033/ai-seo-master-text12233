@@ -11,7 +11,8 @@ type Part = { text?: string; thought?: boolean; functionCall?: { name: string; a
 type Content = { role: "user" | "model"; parts: Part[] };
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
-const MAX_ROUNDS = 6;
+/** 一則訊息最多讓模型連續用幾輪工具（照片→去背→找商品→看規格→排版 這類流程需要較多輪） */
+const MAX_ROUNDS = 10;
 const models = () => [...new Set([process.env.AI_CHAT_MODEL?.trim(), "gemini-3-flash-preview", "gemini-2.5-flash"].filter((x): x is string => !!x))];
 
 async function generate(base: string, key: string, body: Record<string, unknown>, preferred: { model?: string }) {
@@ -39,15 +40,26 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const used: string[] = [];
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   const pref: { model?: string } = {};
-  let seen = "";
+  let seen = "", emptyRetries = 0;
+  const en = opts.m.locale === "en";
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const out = await generate(opts.base, opts.key, { systemInstruction: { parts: [{ text: opts.system }] }, contents, tools: [{ functionDeclarations: TOOL_DECLARATIONS }] }, pref);
+    // 最後兩輪不再允許呼叫工具，強制用文字回覆，避免整則失敗
+    const lastRounds = round >= MAX_ROUNDS - 2;
+    const out = await generate(opts.base, opts.key, { systemInstruction: { parts: [{ text: opts.system }] }, contents, tools: [{ functionDeclarations: TOOL_DECLARATIONS }], ...(lastRounds ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}) }, pref);
     const cand = out.candidates?.[0];
     const parts = cand?.content?.parts ?? [];
     const calls = parts.filter((p) => p.functionCall);
     if (!calls.length) {
       const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
-      if (!text) throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
+      if (!text) {
+        // 模型偶爾只回思考、沒有文字：請它直接回覆客戶，再試一次
+        if (emptyRetries++ < 2 && round < MAX_ROUNDS - 1) {
+          contents.push({ role: "user", parts: [{ text: en ? "(System: reply to the customer now in plain text, summarising the result and the next step.)" : "（系統：請現在直接用文字回覆客戶，說明目前的結果與下一步。）" }] });
+          continue;
+        }
+        if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
+        throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
+      }
       // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
       const fixed = stripPseudoTools(text, TOOL_DECLARATIONS.map((d) => d.name));
       const lastUser = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
@@ -72,5 +84,10 @@ export async function chat(opts: { key: string; base: string; system: string; hi
     }
     contents.push({ role: "user", parts: results });
   }
+  // 工具都跑完了但沒有文字：畫面上已經有結果（商品、圖、排版、按鈕）就用固定說明帶過
+  if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
   throw new Error("too many tool rounds");
 }
+
+const hasUi = (ui: ChatUi) => !!(ui.products.length || ui.images.length || ui.actions.length || ui.layout || ui.choices?.length);
+const fallbackText = (en: boolean) => (en ? "Here is the result below. Let me know if you would like any changes." : "結果在下方，請看看是否需要調整，有任何想改的地方直接告訴我。");

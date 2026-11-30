@@ -10,7 +10,7 @@ import { systemPrompt } from "@/lib/assistant/knowledge";
 import { chat, type ChatTurn } from "@/lib/assistant/gemini";
 import { ensureSession, escalate, touchUser } from "@/lib/chat-session";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /**
  * 線上客服（AI）。用量上限（環境變數可調）：CHAT_LIMIT_GUEST／CHAT_LIMIT_MEMBER 每人每天幾則（預設都是 200，一般下單對話約 15–30 則），
