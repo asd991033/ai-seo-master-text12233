@@ -1,4 +1,6 @@
 import "server-only";
+import sharp from "sharp";
+import { readStored } from "@/lib/storage";
 import { cleanLinks, stripPseudoTools } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
@@ -39,6 +41,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const ui: ChatUi = { products: [], images: [], actions: [] };
   const used: string[] = [];
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
+  await attachPhotos(contents);
   const pref: { model?: string } = {};
   let seen = "", emptyRetries = 0;
   const en = opts.m.locale === "en";
@@ -91,3 +94,25 @@ export async function chat(opts: { key: string; base: string; system: string; hi
 
 const hasUi = (ui: ChatUi) => !!(ui.products.length || ui.images.length || ui.actions.length || ui.layout || ui.choices?.length);
 const fallbackText = (en: boolean) => (en ? "Here is the result below. Let me know if you would like any changes." : "結果在下方，請看看是否需要調整，有任何想改的地方直接告訴我。");
+
+/**
+ * 讓模型真的「看到」客戶上傳的圖（不然只看到網址會亂猜，例如把訂單截圖當成寵物照）。
+ * 只附最近兩張，縮到 1024px 以內的 JPEG，控制用量。
+ */
+async function attachPhotos(contents: Content[]) {
+  let left = 2;
+  for (let i = contents.length - 1; i >= 0 && left > 0; i--) {
+    const c = contents[i];
+    if (c.role !== "user") continue;
+    const text = String(c.parts[0]?.text ?? "");
+    const urls = [...text.matchAll(/\[(?:photo|image): \/files\/uploads\/([\w-]+\.(?:png|jpe?g|webp))\]/g)].map((m) => m[1]).slice(-left);
+    for (const file of urls) {
+      const got = await readStored(["uploads", file]).catch(() => null);
+      if (!got) continue;
+      const jpg = await sharp(got.data, { failOn: "none" }).rotate().resize(1024, 1024, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer().catch(() => null);
+      if (!jpg) continue;
+      c.parts.push({ inlineData: { mimeType: "image/jpeg", data: jpg.toString("base64") } });
+      left--;
+    }
+  }
+}
