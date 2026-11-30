@@ -118,6 +118,14 @@ export function Configurator({ p }: { p: ConfigProduct }) {
     .filter((pos) => posState[pos.code].on && posState[pos.code].methodCode)
     .map((pos) => ({ positionCode: pos.code, areaCode: posState[pos.code].areaCode, methodCode: posState[pos.code].methodCode, colors: posState[pos.code].colors }));
 
+  /** 每一面都已含在單價裡（多印不加價）：不用讓客戶勾選印刷面，全部帶進線上排版 */
+  const facesIncluded = !p.pricing.extraFacePrice && p.positions.length > 0 && p.positions.every((pos) => {
+    const x = posState[pos.code];
+    const rows = p.pricing.printPrices.filter((r) => r.positionCode === pos.code && r.areaCode === x.areaCode && r.methodCode === x.methodCode);
+    return !!x.methodCode && rows.length > 0 && rows.every((r) => r.unitPrice === 0 && r.setupFee === 0);
+  });
+  const allFaces: PrintSelection[] = p.positions.map((pos) => ({ positionCode: pos.code, areaCode: posState[pos.code].areaCode, methodCode: posState[pos.code].methodCode, colors: posState[pos.code].colors }));
+
   const { quote, error } = useMemo((): { quote: LineQuote | null; error: string | null } => {
     try {
       return { quote: quoteLine(p.pricing, qty, prints, variant), error: null };
@@ -169,7 +177,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
   function goDesign() {
     if (!quote) return;
     // 還沒選印刷位置時，自動帶入第一個位置，少一個步驟
-    let chosen = prints;
+    let chosen = facesIncluded ? allFaces : prints;
     if (!chosen.length) {
       const first = p.positions[0], st = first && posState[first.code];
       if (!first || !st?.methodCode) return setNotice(t.product.needPrint);
@@ -278,7 +286,14 @@ export function Configurator({ p }: { p: ConfigProduct }) {
         )}
       </div>
 
-      {p.positions.length > 0 && (
+      {facesIncluded && (
+        // 所有印刷面都已含在單價：不顯示勾選，直接列出可設計的面
+        <div className="rounded-xl bg-sand/60 p-3 text-sm" data-testid="faces-included">
+          <span className="font-medium">{t.product.printTitle}：</span>{p.positions.map((x) => x.name).join("、")}
+          <p className="mt-1 text-xs text-mute">{p.positions.length > 1 ? t.product.facesInDesigner : t.product.allFacesIncluded}</p>
+        </div>
+      )}
+      {p.positions.length > 0 && !facesIncluded && (
         <div>
           <div className="label">{t.product.printTitle}</div>
           {p.pricing.extraFacePrice ? <p className="mb-2 text-xs text-gold" data-testid="extra-face-note">{t.product.extraFaceNote(fmtMoney(p.pricing.extraFacePrice))}</p> : p.positions.length > 1 ? <p className="mb-2 text-xs text-mute">{t.product.allFacesIncluded}</p> : null}

@@ -158,7 +158,7 @@ export default function en(m: Market): Dict {
       colorsUnit: "colour(s)", included: "Included in unit price",
       extraFace: (n: number) => `${n} extra print side${n > 1 ? "s" : ""}`,
       extraFaceNote: (price: string) => `The first print side is included in the unit price; each additional side adds ${price} per piece.`,
-      allFacesIncluded: "The unit price includes every print side at no extra cost.",
+      facesInDesigner: "Every face above can be designed in the online designer; the price already includes them all.", allFacesIncluded: "The unit price includes every print side at no extra cost.",
       variantNote: "Prices vary by size and colour; the selected option applies.", quoteTitle: "Price", goods: "Product", setup: "Setup fee", subtotal: "Subtotal (excl. delivery)", unitAllIn: "Average per piece incl. print",
       shipTitle: "Delivery", shipTo: "Deliver to", air: "Air", sea: "Sea", chargeableKg: "Chargeable weight", chargeableCbm: "Chargeable volume", eta: "approx.", etaDays: "days",
       grossWeight: "Est. gross weight", cartons: "Cartons", noShip: "No rate for this region yet. Please contact us.",

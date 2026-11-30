@@ -157,7 +157,7 @@ const dict = {
     colorsUnit: "色", included: "已含於單價",
     extraFace: (n: number) => `加印 ${n} 面`,
     extraFaceNote: (price: string) => `第一個印刷面已含在單價內；每多印一面，每件加 ${price}。`,
-    allFacesIncluded: "單價已含所有印刷面，多印幾面都不加價。",
+    allFacesIncluded: "單價已含所有印刷面，多印幾面都不加價。", facesInDesigner: "以上每一面都可以在線上排版裡設計，單價已含，多印幾面都不加價。",
     variantNote: "不同尺碼／顏色價格不同，以所選款式為準。", quoteTitle: "價格試算", goods: "商品", setup: "版費", subtotal: "小計（未含運費與稅）", unitAllIn: "含印刷每件均價",
     shipTitle: "運費試算", shipTo: "運送至", air: "空運", sea: "海運", chargeableKg: "計費重", chargeableCbm: "計費體積", eta: "約", etaDays: "天",
     grossWeight: "預估毛重", cartons: "箱數", noShip: "此地區暫無報價，請聯繫客服",
