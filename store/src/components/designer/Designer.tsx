@@ -994,18 +994,16 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       // 存檔用：優先用這一面有出現的效果圖
       const ref = hcRef.current, view = ref.hc.views[product.positions.findIndex((x) => x.code === pos.code)];
       const { detailViews } = await import("@/lib/hc3d");
-      // 每一面挑一張看得到它、而且前面的面還沒用過的效果圖（優先用目前那張）；都沒有就改用平面示意，避免兩面看起來一樣
-      const viewOf = (code: string) => ref.hc.views[product.positions.findIndex((x) => x.code === code)];
-      const pick = (code: string, taken: Set<number>) => {
-        const v = viewOf(code);
+      // 每一面用哪一張效果圖：目前那張看得到就用它，否則找看得到這一面的那張
+      const detailFor = (code: string) => {
+        const v = ref.hc.views[product.positions.findIndex((x) => x.code === code)];
         if (!v) return -1;
-        const order = [ref.idx, ...ref.color.details.map((_, k) => k).filter((k) => k !== ref.idx)];
-        return order.find((k) => !taken.has(k) && detailViews(ref.color.details[k]).includes(v.id)) ?? -1;
+        if (detailViews(ref.color.details[ref.idx]).includes(v.id)) return ref.idx;
+        return ref.color.details.findIndex((d) => detailViews(d).includes(v.id));
       };
-      const taken = new Set<number>();
-      for (const s0 of selected.slice(0, i)) { const k = pick(s0.pos.code, taken); if (k >= 0) taken.add(k); }
-      const idx = view ? pick(pos.code, taken) : -1;
-      const shared = false;
+      const idx = view ? detailFor(pos.code) : -1;
+      // 這張效果圖已經用在前面的面（例如鑰匙圈正反面共用一張、只看得到正面）或根本沒有：改用這一面自己的平面示意，避免兩面看起來一樣
+      const shared = selected.slice(0, i).some((s0) => detailFor(s0.pos.code) === idx);
       if (idx >= 0 && !shared) {
         const out = await renderHc(false, 800, idx).catch(() => null);
         if (out) return out.toDataURL("image/jpeg", 0.88);
