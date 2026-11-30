@@ -57,9 +57,6 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
   } } },
-  { name: "request_human", description: "Notify human staff to join this chat. ONLY when: the customer explicitly asks for a real person; they complain or are upset; an EXISTING order must be changed, cancelled or refunded; or a bulk / special request the site cannot price. NEVER for design work (background removal, restyling, layouts, front/back designs, several images, text) or ordering — you handle those yourself with the tools. You keep helping after calling it.", parameters: { type: "OBJECT", properties: {
-    reason: { type: "STRING", description: "Short summary for the staff in Traditional Chinese: what the customer needs and what was already tried." },
-  }, required: ["reason"] } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
     photo_url: { type: "STRING", description: "The uploaded image (/files/uploads/...)." }, subject: { type: "STRING", description: "Optional: what to keep, e.g. 'the dog', 'the logo'." },
@@ -315,10 +312,6 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         const code = e instanceof AiError ? e.code : "provider";
         return { error: code === "limit" || code === "cap" ? "The daily limit of 5 AI designs is used up; they can use the original image or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
       }
-    }
-    case "request_human": {
-      c.ui.handoff = S(args.reason, 300) || "客戶要求真人客服";
-      return { handed_over: true, note: "Tell the customer that a staff member has been notified and will also reply here, and that meanwhile you can keep helping. Do not promise a specific time." };
     }
     case "show_style_options": {
       const en = m.locale === "en";

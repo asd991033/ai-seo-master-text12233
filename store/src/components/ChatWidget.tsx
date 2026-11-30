@@ -439,14 +439,11 @@ export function ChatWidget() {
                 <span className="flex-1">👤 {c.humanBanner}</span>
                 <button type="button" onClick={() => switchMode("ai")} className="shrink-0 underline">{c.backToAi}</button>
               </div>
-            ) : state.waiting ? (
-              <div className="mb-2 rounded-lg bg-sand px-3 py-2 text-xs" data-testid="chat-waiting">👤 {c.waitingBanner}</div>
             ) : null}
             {state.messages.length > 0 && (
               // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
               <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-quick">
                 {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
-                {state.mode !== "human" && !state.waiting && <button type="button" disabled={!!busy} onClick={() => switchMode("human")} className="shrink-0 rounded-full border border-forest bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-forest disabled:opacity-40" data-testid="chat-ask-human">👤 {c.askHuman}</button>}
               </div>
             )}
             {photo && (
