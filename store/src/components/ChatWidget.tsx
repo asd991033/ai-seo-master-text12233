@@ -14,7 +14,7 @@ type Layout = { state: "running" | "done" | "failed"; url: string; sku: string; 
 type Choice = { label: string; text: string };
 type Msg = { role: "user" | "assistant" | "staff"; sid?: number; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 /** mode：ai 由 AI 回覆；human 已轉真人客服（AI 暫停）。lastStaff：已收到的真人客服訊息編號 */
-type Saved = { sessionId: string; messages: Msg[]; mode?: "ai" | "human"; lastStaff?: number; unread?: number };
+type Saved = { sessionId: string; messages: Msg[]; mode?: "ai" | "human"; waiting?: boolean; lastStaff?: number; unread?: number };
 
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
 const DESIGN_TAG = /\n?\[design: ([\w-]{6,40})\]/;
@@ -116,18 +116,19 @@ export function ChatWidget() {
   // 同步真人客服：視窗開著每 4 秒，關著且已轉真人時每 15 秒（有新回覆時按鈕顯示紅點）
   useEffect(() => {
     if (!enabled || inFrame || !state.sessionId) return;
-    if (!open && state.mode !== "human") return;
+    if (!open && state.mode !== "human" && !state.waiting) return;
     let off = false;
     const tick = async () => {
       try {
         const r = await fetch(`/api/chat/sync?sessionId=${encodeURIComponent(state.sessionId)}&after=${state.lastStaff ?? 0}`, { cache: "no-store" });
-        const j = (await r.json()) as { mode?: "ai" | "human"; messages?: { id: number; text: string }[] };
+        const j = (await r.json()) as { mode?: "ai" | "human"; needsHuman?: boolean; messages?: { id: number; text: string }[] };
         if (off) return;
         const fresh = (j.messages ?? []).filter((x) => x.id > (state.lastStaff ?? 0));
-        if (fresh.length || (j.mode && j.mode !== state.mode)) {
+        if (fresh.length || (j.mode && j.mode !== state.mode) || (j.needsHuman !== undefined && j.needsHuman !== !!state.waiting)) {
           setState((s) => ({
             ...s,
             mode: j.mode ?? s.mode,
+            waiting: j.needsHuman ?? s.waiting,
             lastStaff: fresh.length ? fresh[fresh.length - 1].id : s.lastStaff,
             unread: open ? 0 : (s.unread ?? 0) + fresh.length,
             messages: [...s.messages, ...fresh.filter((x) => !s.messages.some((y) => y.sid === x.id)).map((x) => ({ role: "staff" as const, sid: x.id, text: x.text }))],
@@ -138,7 +139,7 @@ export function ChatWidget() {
     tick();
     const t = setInterval(tick, open ? 4000 : 15000);
     return () => { off = true; clearInterval(t); };
-  }, [enabled, inFrame, open, state.sessionId, state.mode, state.lastStaff]);
+  }, [enabled, inFrame, open, state.sessionId, state.mode, state.waiting, state.lastStaff]);
   useEffect(() => { if (open && state.unread) setState((s) => ({ ...s, unread: 0 })); }, [open, state.unread]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [state.messages, busy, open]);
   // 手機版視窗是全螢幕：換頁（例如點了商品卡）就收起來，才看得到新頁面
@@ -267,7 +268,7 @@ export function ChatWidget() {
         return;
       }
       if (!res.ok || !json?.text) throw new Error(json?.error || c.failed);
-      if ((json as { handoff?: string | null }).handoff) setState((s) => ({ ...s, mode: "human" }));
+      if ((json as { handoff?: string | null }).handoff) setState((s) => ({ ...s, waiting: true }));
       if (json.prefill) {
         // 客服整理好的收件資料：結帳頁會自動帶入
         try { const k = prefillKey(m.code); sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(k) ?? "{}"), ...json.prefill })); } catch { /* 存不了就讓客戶自己填 */ }
@@ -286,7 +287,7 @@ export function ChatWidget() {
 
   /** 客戶自己切換：找真人客服／改回 AI 客服 */
   async function switchMode(mode: "ai" | "human") {
-    setState((s) => ({ ...s, mode, messages: mode === "human" ? [...s.messages, { role: "assistant", text: c.humanNotice }] : s.messages }));
+    setState((s) => ({ ...s, ...(mode === "human" ? { waiting: true, messages: [...s.messages, { role: "assistant" as const, text: c.humanNotice }] } : { mode: "ai" as const, waiting: false }) }));
     try { await fetch("/api/chat/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: state.sessionId, mode, market: m.code }) }); } catch { /* 下次同步會更正 */ }
   }
 
@@ -433,17 +434,19 @@ export function ChatWidget() {
           </div>
 
           <div className="shrink-0 border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {state.mode === "human" && (
+            {state.mode === "human" ? (
               <div className="mb-2 flex items-center gap-2 rounded-lg bg-forest/10 px-3 py-2 text-xs" data-testid="chat-human">
                 <span className="flex-1">👤 {c.humanBanner}</span>
                 <button type="button" onClick={() => switchMode("ai")} className="shrink-0 underline">{c.backToAi}</button>
               </div>
-            )}
+            ) : state.waiting ? (
+              <div className="mb-2 rounded-lg bg-sand px-3 py-2 text-xs" data-testid="chat-waiting">👤 {c.waitingBanner}</div>
+            ) : null}
             {state.messages.length > 0 && (
               // 常駐的快捷按鈕：對話中隨時可以一鍵切換需求
               <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-quick">
                 {c.chips.map((x) => <button key={x} type="button" disabled={!!busy} onClick={() => send(x)} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs whitespace-nowrap hover:border-ink disabled:opacity-40">{x}</button>)}
-                {state.mode !== "human" && <button type="button" disabled={!!busy} onClick={() => switchMode("human")} className="shrink-0 rounded-full border border-forest bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-forest disabled:opacity-40" data-testid="chat-ask-human">👤 {c.askHuman}</button>}
+                {state.mode !== "human" && !state.waiting && <button type="button" disabled={!!busy} onClick={() => switchMode("human")} className="shrink-0 rounded-full border border-forest bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-forest disabled:opacity-40" data-testid="chat-ask-human">👤 {c.askHuman}</button>}
               </div>
             )}
             {photo && (

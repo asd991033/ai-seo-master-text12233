@@ -320,6 +320,7 @@ export default function en(m: Market): Dict {
       humanNotice: "Sure — I've notified our team 👤 They will reply right here, usually quickly during business hours. Feel free to leave your question, phone or email.",
       whiteBg: "White background removed.",
       useOriginal: "Use original",
+      waitingBanner: "Our team has been notified and will reply here; meanwhile the AI assistant keeps helping you.",
       note: "Replies are AI-assisted; prices and lead times on the product page and order apply.",
     },
     footer: { shop: "Catalogue", learn: "Learn more", help: "Help", account: "Account", email: "Email", phone: "Phone", address: "Address", contactCta: "Email us", about: "Custom gifts and branded merchandise, printed with the method that best suits each item. Design online and order directly.", service: "Customer service", links: "Quick links", rights: "All rights reserved." },

@@ -9,6 +9,6 @@ export async function POST(req: Request) {
   const market = typeof body?.market === "string" ? body.market.slice(0, 4) : "tw";
   await ensureSession(id, market);
   if (body?.mode === "human") await escalate(id, market, "客戶按了「找真人客服」", "");
-  else await setMode(id, "ai");
+  else await setMode(id, "ai", { needsHuman: false });
   return NextResponse.json({ ok: true, mode: body?.mode === "human" ? "human" : "ai" });
 }

@@ -49,7 +49,7 @@ STORE FACTS
 - Payment: ${pay}
 - Print methods: ${methods}
 - Artwork guidelines: ${files}
-- Human staff: call request_human to hand the chat to a real person (they reply in this same chat). Do it when the customer asks for a person, complains, needs order changes / cancellations / refunds, custom quotes or bulk deals, or when you cannot solve the problem. Messages marked （客服人員） in the history were written by staff — follow what they said. Other contact: ${contact}.
+- Human staff: request_human notifies a real person who will join this chat. Use it ONLY when the customer explicitly asks for a person, complains, needs an existing order changed / cancelled / refunded, or wants a bulk / special deal the site cannot price. Design requests (background removal, styles, layouts, front and back designs, several images, text, colours) and placing orders are YOUR job — do them with the tools, never hand them off. Messages marked （客服人員） in the history were written by staff — follow what they said. Other contact: ${contact}.
 
 RETURNS POLICY (summary)
 ${returns}

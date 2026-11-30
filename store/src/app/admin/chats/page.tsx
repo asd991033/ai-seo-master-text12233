@@ -26,7 +26,7 @@ async function changeMode(fd: FormData) {
   await requireAdmin();
   const id = okId(fd.get("s")), action = fd.get("action");
   if (id) {
-    if (action === "take") await setMode(id, "human", { needsHuman: false });
+    if (action === "take") await setMode(id, "human", { needsHuman: false, staff: true });
     else if (action === "ai") await setMode(id, "ai", { needsHuman: false });
     else if (action === "done") {
       const [s] = await db.select().from(chatSessions).where(eq(chatSessions.id, id));

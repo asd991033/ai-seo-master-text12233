@@ -57,7 +57,7 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
   } } },
-  { name: "request_human", description: "Hand the conversation to a human staff member. Use when the customer asks for a real person, is upset or complaining, needs order changes / cancellations / refunds, custom quotes or bulk deals, or when you cannot solve their problem after trying. The AI pauses; staff will reply in this chat.", parameters: { type: "OBJECT", properties: {
+  { name: "request_human", description: "Notify human staff to join this chat. ONLY when: the customer explicitly asks for a real person; they complain or are upset; an EXISTING order must be changed, cancelled or refunded; or a bulk / special request the site cannot price. NEVER for design work (background removal, restyling, layouts, front/back designs, several images, text) or ordering — you handle those yourself with the tools. You keep helping after calling it.", parameters: { type: "OBJECT", properties: {
     reason: { type: "STRING", description: "Short summary for the staff in Traditional Chinese: what the customer needs and what was already tried." },
   }, required: ["reason"] } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
@@ -318,7 +318,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "request_human": {
       c.ui.handoff = S(args.reason, 300) || "客戶要求真人客服";
-      return { handed_over: true, note: "Tell the customer warmly that a staff member has been notified and will reply right here in this chat (during business hours it is usually quick); they can keep this window open or come back later — the reply stays here. Optionally ask for their phone or email in case they leave. Do not promise a specific time." };
+      return { handed_over: true, note: "Tell the customer that a staff member has been notified and will also reply here, and that meanwhile you can keep helping. Do not promise a specific time." };
     }
     case "show_style_options": {
       const en = m.locale === "en";

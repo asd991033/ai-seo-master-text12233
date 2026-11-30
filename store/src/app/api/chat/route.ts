@@ -58,7 +58,8 @@ export async function POST(req: Request) {
     // 已轉真人客服：AI 暫停，只記錄客戶訊息，等後台回覆
     const sess = sessionId !== "anon" ? await ensureSession(sessionId, m.code) : null;
     if (sess) await touchUser(sessionId);
-    if (sess?.mode === "human") {
+    // 真人真的接手（回覆過或按了接手）才暫停 AI；舊版只轉接、沒人回覆的對話照常由 AI 回答
+    if (sess?.mode === "human" && sess.lastStaffAt) {
       await db.insert(schema.chatLogs).values({ sessionId, market: m.code, role: "user", text: last.text, page: page.path }).catch((e) => console.error("[chat] log failed", e));
       return NextResponse.json({ human: true, text: null });
     }
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
 
     try {
       const cats = await categoryCounts(m);
-      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user), history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null });
+      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user) + (sess?.needsHuman ? `\n\nSTAFF STATUS: a human staff member has already been notified (${sess.reason ?? ""}) and will join this chat. Keep helping the customer meanwhile; do not call request_human again.` : ""), history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null });
       await db.insert(schema.chatLogs).values([
         { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
         { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },

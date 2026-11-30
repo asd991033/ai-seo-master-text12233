@@ -25,17 +25,17 @@ export async function touchUser(id: string) {
   await db.update(schema.chatSessions).set({ lastUserAt: nowSec(), updatedAt: nowSec() }).where(eq(schema.chatSessions.id, id));
 }
 
-export async function setMode(id: string, mode: "ai" | "human", opts: { needsHuman?: boolean; reason?: string | null } = {}) {
+export async function setMode(id: string, mode: "ai" | "human", opts: { needsHuman?: boolean; reason?: string | null; staff?: boolean } = {}) {
   await db.update(schema.chatSessions)
-    .set({ mode, updatedAt: nowSec(), ...(opts.needsHuman !== undefined ? { needsHuman: opts.needsHuman } : {}), ...(opts.reason !== undefined ? { reason: opts.reason } : {}) })
+    .set({ mode, updatedAt: nowSec(), ...(opts.staff ? { lastStaffAt: nowSec() } : {}), ...(opts.needsHuman !== undefined ? { needsHuman: opts.needsHuman } : {}), ...(opts.reason !== undefined ? { reason: opts.reason } : {}) })
     .where(eq(schema.chatSessions.id, id));
 }
 
-/** 轉真人客服：AI 暫停、標記待處理，並寄信通知店家（沒設定寄信就只標記） */
+/** 轉真人客服：標記待處理並寄信通知店家。AI 不暫停（在真人回覆或按「接手」前繼續協助客戶，避免客戶卡住） */
 export async function escalate(id: string, market: string, reason: string, lastText: string) {
   await ensureSession(id, market);
   const s = await getSession(id);
-  await setMode(id, "human", { needsHuman: true, reason: reason.slice(0, 300) });
+  await setMode(id, s?.mode ?? "ai", { needsHuman: true, reason: reason.slice(0, 300) });
   if (s?.needsHuman) return; // 已經通知過，不重複寄信
   const to = process.env.CHAT_NOTIFY_EMAIL?.trim() || site.contactEmail;
   const link = `${baseUrl()}/admin/chats?s=${encodeURIComponent(id)}`;

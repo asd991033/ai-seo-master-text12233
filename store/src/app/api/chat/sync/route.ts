@@ -11,5 +11,5 @@ export async function GET(req: Request) {
   const after = Math.max(0, Math.floor(Number(u.searchParams.get("after")) || 0));
   const s = await getSession(id);
   if (!s) return NextResponse.json({ mode: "ai", needsHuman: false, messages: [] });
-  return NextResponse.json({ mode: s.mode, needsHuman: s.needsHuman, messages: await staffMessagesAfter(id, after) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ mode: s.mode === "human" && s.lastStaffAt ? "human" : "ai", needsHuman: s.needsHuman, messages: await staffMessagesAfter(id, after) }, { headers: { "Cache-Control": "no-store" } });
 }
