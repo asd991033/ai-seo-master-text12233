@@ -152,7 +152,10 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       return {
         sku: p.sku, name: p.name, url: localize(`/products/${p.slug}`, m), category: p.categoryName, summary: strip(p.summary, 300), description: strip(p.description, 900),
         material: p.material, size: p.sizeText, colours: p.colors.map((x) => x.name), sizes: p.sizes, min_qty: p.pricing.moq, production_days: p.leadDays,
-        price_tiers: p.pricing.tiers.map((t) => ({ from_qty: t.minQty, unit_price: money(t.unitPrice) })),
+        // 「起」價與商品卡、商品頁一致（最大數量級距的單價）；指定數量時用對應級距
+        from_price: (() => { const r = priceRange(p.pricing.tiers); return r ? money(r.min) : null; })(),
+        price_tiers: p.pricing.tiers.map((t) => ({ from_qty: t.minQty, unit_price_printing_included: money(t.unitPrice) })),
+        pricing_note: "When you say a starting price (起 / from), use from_price exactly — it is what the product card and product page show. For a given quantity use the tier whose from_qty is the highest not above that quantity. Exact totals come from place_order confirm=false.",
         print_positions: p.positions.map((x) => x.name), print_faces_note: "Each print position is a separate face that can carry its own design (e.g. A面 front, B面 back).", print_methods: p.methods.map((x) => x.name), can_design_online: p.positions.length > 0,
       };
     }
