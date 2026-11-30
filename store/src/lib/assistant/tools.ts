@@ -54,8 +54,8 @@ export const TOOL_DECLARATIONS = [
   { name: "get_product_details", description: "Full details of one product: description, material, sizes, colours, price tiers by quantity, print positions and methods, production days.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" },
   }, required: ["sku"] } },
-  { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, both the order number and the email used on the order are required.", parameters: { type: "OBJECT", properties: {
-    order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." },
+  { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, the order number plus EITHER the email OR the mobile phone number used on the order are required (the order number can be read from a screenshot the customer uploads).", parameters: { type: "OBJECT", properties: {
+    order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." }, phone: { type: "STRING", description: "Alternative to email when not signed in: the mobile number used on the order." },
   } } },
   { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use ONLY when the customer explicitly says it is a company / corporate / wholesale order, or wants 500 pieces or more.", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
@@ -168,6 +168,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "lookup_order": {
       const no = S(args.order_no, 40).toUpperCase(), email = S(args.email, 120).toLowerCase();
+      // 手機號碼比對：只看數字的最後 9 碼（09xx… 與 +886 9xx… 視為同一支）
+      const tail = (v: string) => v.replace(/\D/g, "").slice(-9);
+      const phone = tail(S(args.phone, 40));
       const d = dictFor(m);
       const summary = (o: typeof schema.orders.$inferSelect) => ({
         order_no: o.orderNo, status: d.order.statuses[o.status] ?? o.status, paid: o.paid,
@@ -184,11 +187,13 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         [o] = await db.select().from(schema.orders).where(and(eq(schema.orders.orderNo, no), eq(schema.orders.userId, c.user.id)));
         if (!o) return { found: false, message: "No order with this number on the signed-in customer's account. Only their own orders can be looked up." };
       } else {
-        if (!no || !email) return { found: false, message: "Ask for the order number and the email used on the order, or ask the customer to sign in." };
+        if (!no || (!email && phone.length < 8)) return { found: false, message: "Ask for the order number and either the email or the mobile number used on the order, or ask the customer to sign in." };
         if (!(await lookupAttempt(c.who))) return { found: false, message: "Too many lookups today. Ask the customer to sign in to see their orders, or contact us." };
         [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, no));
         // 訂單編號或 Email 對不上一律回同樣的訊息，不透露訂單是否存在
-        if (!o || o.contactEmail.trim().toLowerCase() !== email) return { found: false, message: "No order matches this order number and email." };
+        const okEmail = !!email && o?.contactEmail.trim().toLowerCase() === email;
+        const okPhone = phone.length >= 8 && !!o && tail(o.contactPhone ?? "") === phone;
+        if (!o || (!okEmail && !okPhone)) return { found: false, message: "No order matches this order number with that email or phone number." };
       }
       const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
       // 只回狀態與物流，不回收件人姓名、電話、地址

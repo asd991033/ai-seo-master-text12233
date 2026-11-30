@@ -80,7 +80,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="lg:sticky lg:top-32">
             <MetaEvent event="ViewContent" params={{ content_ids: [p.sku], content_type: "product", content_name: p.name, currency: mkt.currency, ...(range ? { value: range.min } : {}) }} />
             <div hidden data-chat-product data-sku={p.sku} data-name={p.name} />
-            <Gallery images={gallery} alt={p.name} firstAlt={p.sampleImage ? t.meta.sampleAlt(p.name) : undefined} />
+            <Gallery images={gallery} alt={p.name} firstAlt={p.sampleAlt ?? (p.sampleImage ? t.meta.sampleAlt(p.name) : undefined)} />
           </div>
         </div>
         <div className="min-w-0">

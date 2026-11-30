@@ -7,7 +7,7 @@ import { toLocal, type Market } from "@/config/markets";
 import { currentMarket } from "@/market/server";
 import { term } from "@/i18n/terms";
 import { localizeText, pricingFor, searchEn } from "./localize";
-import { coverFor } from "./covers";
+import { coverAlt, coverFor } from "./covers";
 
 const { products, priceTiers, printPositions, printAreas, printPrices, printMethods, categories, shippingZones, shippingRates } = schema;
 
@@ -16,6 +16,8 @@ export type Area = typeof printAreas.$inferSelect;
 export type Position = typeof printPositions.$inferSelect & { areas: Area[] };
 export type Method = typeof printMethods.$inferSelect;
 export type ProductFull = Product & {
+  /** 新版情境封面的描述性 alt（沒有新封面時為 null） */
+  sampleAlt?: string | null;
   categoryName: string | null;
   categorySlug: string | null;
   /** 商品掛在子分類時，這是它的大分類 */
@@ -32,6 +34,7 @@ export async function listCategories() {
 export type ProductCard = Pick<Product, "id" | "slug" | "sku" | "name" | "summary" | "images" | "moq" | "colors" | "sampleImage"> & {
   tiers: Tier[];
   categoryName: string | null;
+  sampleAlt?: string | null;
 };
 
 export const PAGE_SIZE = 48;
@@ -84,7 +87,7 @@ export async function listProducts(opts: { category?: string; q?: string; sort?:
     .offset(Math.max(0, (opts.page ?? 1) - 1) * (opts.limit ?? PAGE_SIZE));
   if (!rows.length) return [];
   const tiers = await db.select().from(priceTiers).where(inArray(priceTiers.productId, rows.map((r) => r.id))).orderBy(asc(priceTiers.minQty));
-  return rows.map((r) => localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), tiers: tiers.filter((t) => t.productId === r.id).map((t) => ({ minQty: t.minQty, unitPrice: toLocal(t.unitPrice, m) })) }, m));
+  return rows.map((r) => localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), sampleAlt: coverAlt(r.sku, m.locale), tiers: tiers.filter((t) => t.productId === r.id).map((t) => ({ minQty: t.minQty, unitPrice: toLocal(t.unitPrice, m) })) }, m));
 }
 
 async function hydrate(rows: (Product & { categoryName: string | null; categorySlug: string | null })[], m: Market): Promise<ProductFull[]> {
@@ -109,7 +112,7 @@ async function hydrate(rows: (Product & { categoryName: string | null; categoryS
     const usedMethods = methods.filter((m) => myPrices.some((x) => x.methodId === m.id));
     const loc = (x: string) => term(x, m.locale);
     return {
-      ...localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage) }, m),
+      ...localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), sampleAlt: coverAlt(r.sku, m.locale) }, m),
       positions: myPositions.filter((p) => p.areas.length > 0).map((p) => (m.locale === "en" ? { ...p, name: loc(p.name), areas: p.areas.map((a) => ({ ...a, name: loc(a.name) })) } : p)),
       methods: m.locale === "en" ? usedMethods.map((x) => ({ ...x, name: loc(x.name) })) : usedMethods,
       pricing: pricingFor({

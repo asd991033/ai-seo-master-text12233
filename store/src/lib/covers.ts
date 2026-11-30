@@ -1,6 +1,7 @@
 import "server-only";
 import { readdirSync } from "node:fs";
 import path from "node:path";
+import ALTS from "@/data/cover-alt.json";
 
 /**
  * 新版情境封面：public/lifestyle/v2/<SKU>.webp。有新封面就用新的（網站上顯示），
@@ -19,4 +20,11 @@ function list(): Set<string> {
 
 export function coverFor(sku: string, sample: string | null): string | null {
   return list().has(sku) ? `/lifestyle/v2/${sku}.webp` : sample;
+}
+
+/** 新封面的描述性 alt（印了什麼、什麼情境），沒有新封面時回傳 null，沿用原本的說明 */
+export function coverAlt(sku: string, locale: string): string | null {
+  if (!list().has(sku)) return null;
+  const a = (ALTS as Record<string, { zh: string; en: string }>)[sku];
+  return a ? (locale === "en" ? a.en : a.zh) : null;
 }

@@ -16,7 +16,7 @@ export function ProductCard({ p }: { p: Card }) {
       <div className="relative aspect-square overflow-hidden rounded-[10px] bg-sand">
         {main && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img {...responsive(main, [256, 384, 640], 384)} sizes="(min-width: 1024px) 300px, 50vw" alt={p.sampleImage ? t.meta.sampleAlt(p.name) : p.name} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`} />
+          <img {...responsive(main, [256, 384, 640], 384)} sizes="(min-width: 1024px) 300px, 50vw" alt={p.sampleAlt ?? (p.sampleImage ? t.meta.sampleAlt(p.name) : p.name)} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`} />
         )}
         {hover && (
           // 滑過才看得到的第二張圖：手機沒有滑鼠，用 <picture> 換成 1 像素空圖，不下載
