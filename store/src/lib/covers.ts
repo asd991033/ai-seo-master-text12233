@@ -1,7 +1,7 @@
 import "server-only";
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import ALTS from "@/data/cover-alt.json";
+import ALTS from "./cover-alt.json";
 
 /**
  * 新版情境封面：public/lifestyle/v2/<SKU>.webp。有新封面就用新的（網站上顯示），
