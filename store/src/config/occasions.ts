@@ -11,7 +11,7 @@ export const OCCASIONS: Occasion[] = [
   { key: "birthday", zh: "生日驚喜", en: "Birthday", tagZh: "讓壽星開心一整年", tagEn: "Make their birthday last all year" },
   { key: "pet", zh: "毛孩家長", en: "Pet Lovers", tagZh: "給愛貓愛狗的你", tagEn: "For dog and cat people" },
   { key: "festive", zh: "節慶限定", en: "Holidays", tagZh: "聖誕、新年的應景好禮", tagEn: "Christmas and New Year gifts" },
-  { key: "self", zh: "犒賞自己", en: "Treat Yourself", tagZh: "藝術感設計，日常用得到的小奢侈", tagEn: "Art you can use every day" },
+  { key: "self", zh: "犒賞自己", en: "Treat Yourself", tagZh: "辛苦了，送自己一點小療癒", tagEn: "A little something cosy, just for you" },
 ];
 
 export const occasionByKey = (k: string | null | undefined) => OCCASIONS.find((o) => o.key === k) ?? null;

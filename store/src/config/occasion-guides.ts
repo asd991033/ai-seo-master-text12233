@@ -163,4 +163,20 @@ export const OCCASION_GUIDES: Record<string, OccasionGuide> = {
       faq: [{ q: "How early should I order for Christmas?", a: "Orders peak before the holidays — order three weeks or more ahead and check the production time on each product page." }, ...COMMON_EN],
     },
   },
+  self: {
+    zh: {
+      title: "犒賞自己，送什麼最療癒？",
+      intro: ["辛苦了一整週，也值得送自己一份小禮物。挑一個喜歡的角色，印上自己的名字或一句提醒自己的話，放在桌上、床邊或包包裡，每天看到都會心情變好。", "毛毯、抱枕適合窩在家放空；馬克杯、保溫杯陪你上班上課；收納包、帆布袋讓出門也帶著好心情。"],
+      tips: ["毛毯、抱枕：週末耍廢最佳夥伴", "馬克杯、保溫杯：每天的咖啡時間更療癒", "收納包、帆布袋：出門也帶著喜歡的角色"],
+      wording: ["Me Time／你的名字", "Stay Cozy／你的名字", "Just Breathe", "Good Things Take Time"],
+      faq: [{ q: "角色圖案可以改嗎？", a: "角色圖案為原創設計，不開放修改；上面的名字和文字都可以在線上排版改成你的。" }, ...COMMON_ZH],
+    },
+    en: {
+      title: "Treat yourself: cosy gifts for you",
+      intro: ["After a long week you deserve a little something too. Pick a character you love, add your name or a line to remind yourself, and keep it on your desk, by the bed or in your bag.", "Blankets and cushions for slow days at home; mugs and tumblers for work and class; pouches and totes to take the good mood out with you."],
+      tips: ["Blanket or cushion: weekend lounging", "Mug or tumbler: a cosier coffee break", "Pouch or tote: your favourite character on the go"],
+      wording: ["Me Time / your name", "Stay Cozy / your name", "Just Breathe", "Good Things Take Time"],
+      faq: [{ q: "Can I change the character artwork?", a: "The characters are original artwork and stay as they are; the names and words can be changed to yours in the online designer." }, ...COMMON_EN],
+    },
+  },
 };
