@@ -3218,5 +3218,181 @@
    "/files/uploads/8c3a0562daf6447a4edf81af.jpg",
    "/files/uploads/47bd854fbd2da0f922d0054d.jpg"
   ]
+ },
+ {
+  "slug": "peeko-mug",
+  "sku": "HC-XGECBI",
+  "designId": "6eaf0cfc213db11fa6f62efe",
+  "title": "Peeko 偷看鬆餅馬克杯",
+  "titleEn": "Peeko Peekaboo Mug",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "Peeko 從一疊鬆餅後面偷看，又抱著愛心鬆餅踮腳溜走，整圈滿版印刷。",
+  "descriptionEn": "Peeko peeking from behind a waffle stack, then tiptoeing off with a heart waffle.",
+  "kind": "art",
+  "colorName": "綠色",
+  "sort": 115,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/ff32bf866c58175e540a85b3.jpg",
+   "/files/uploads/79dc96ccf41990a682828be1.jpg",
+   "/files/uploads/e33651c03946590c1b386f15.jpg",
+   "/files/uploads/a15527bae8c01d43362357a8.jpg",
+   "/files/uploads/3d8860f68d22298b42813bc2.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "c0d136592461bb6ebfb55279",
+  "title": "Peeko 愛心鬆餅帆布袋",
+  "titleEn": "Peeko Heart Waffle Tote",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "Peeko 捧著愛心鬆餅站在中間，四周一圈小方格鬆餅和楓糖滴，前後兩面滿版印刷。",
+  "descriptionEn": "Peeko holding out a heart waffle, ringed by tiny waffles and syrup drops.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 116,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/f081f986b07d7e2385c2a50a.jpg",
+   "/files/uploads/5683dad534ac2d6131a3134c.jpg",
+   "/files/uploads/e68a051a7cdc1b3c4b5e5a41.jpg",
+   "/files/uploads/5131a1a1cf1b1e7e3cd6e8ee.jpg",
+   "/files/uploads/20269f4b547e09e2eb3c234d.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "5105abc6f237a87be617b18b",
+  "title": "Peeko 發光眼抱枕",
+  "titleEn": "Peeko Glowing Eyes Cushion",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "整顆方形鬆餅頭盔放大，只看得到格子裡兩顆發光的眼睛，越看越想知道它長什麼樣。",
+  "descriptionEn": "A giant close-up of Peeko's waffle helmet and its two glowing eyes.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 117,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/ce7b53e068146d015546b463.jpg",
+   "/files/uploads/2953cd202ed02063f050fbc9.jpg",
+   "/files/uploads/cb70c511639c625713ead9ac.jpg",
+   "/files/uploads/d9d8a7e900ca6424e6ece381.jpg",
+   "/files/uploads/4f83c626690e458202b0e806.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "0aacccb837110d8bf6982a86",
+  "title": "Peeko 半夜冰箱掛畫",
+  "titleEn": "Peeko Midnight Fridge Canvas",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "半夜的廚房，Peeko 從冰箱門後探出頭，發光的眼睛照亮整個黑暗。",
+  "descriptionEn": "Peeko peeking out from the fridge at midnight, its eyes lighting up the dark.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 118,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/4b683e1eaf8a0027d130c803.jpg",
+   "/files/uploads/be8a59e4448eea912ecde4b3.jpg",
+   "/files/uploads/42071aeea148fb7e612b8005.jpg",
+   "/files/uploads/6c8fc2b400d6d61bc8a99461.jpg",
+   "/files/uploads/8df65ac4493e19592e096935.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-mug",
+  "sku": "HC-XGECBI",
+  "designId": "ca7c3fb4959b02ce01c4b61a",
+  "title": "Nibbo 偷吃現行犯馬克杯",
+  "titleEn": "Nibbo Caught Snacking Mug",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "Nibbo 鬼鬼祟祟靠近蛋糕，下一秒就嘴巴塞滿、手拿甜甜圈被抓包，整圈滿版印刷。",
+  "descriptionEn": "Nibbo sneaking up on a cake, then caught with stuffed cheeks and a donut.",
+  "kind": "art",
+  "colorName": "粉色",
+  "sort": 119,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/e525de7f863f0c43f2b8861b.jpg",
+   "/files/uploads/c4c32d87ec76ddef8b986be0.jpg",
+   "/files/uploads/07e478defd4053649471fc1c.jpg",
+   "/files/uploads/b870d66cdd8e7e3b85f7fe3d.jpg",
+   "/files/uploads/255a4d0693f4a8587b632ed9.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "a71e7f9a739276f815b84ae4",
+  "title": "Nibbo 甜點山帆布袋",
+  "titleEn": "Nibbo Dessert Mountain Tote",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "Nibbo 心虛地坐在甜甜圈、馬卡龍和餅乾堆成的小山上，前後兩面滿版印刷。",
+  "descriptionEn": "Nibbo sitting guiltily on a mountain of donuts, macarons and cookies.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 120,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/8492954b4792974de781d829.jpg",
+   "/files/uploads/af7c8f1e02d19a02a532bfb0.jpg",
+   "/files/uploads/335ecc13074e11d880a18cfe.jpg",
+   "/files/uploads/2e1df023366545a9e86fc73e.jpg",
+   "/files/uploads/76f367e6aba9d928e8767e1b.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "aa0a89913d19804c348a6120",
+  "title": "Nibbo 塞滿嘴抱枕",
+  "titleEn": "Nibbo Stuffed Cheeks Cushion",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "臉頰塞得像倉鼠、嘴邊沾滿奶油的 Nibbo 大頭照，加上被咬一口的鬆餅耳朵。",
+  "descriptionEn": "A big close-up of Nibbo with hamster cheeks and cream on its face.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 121,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/961bda0c201f9e1eebd74ce2.jpg",
+   "/files/uploads/5d90e6c6a2d4a9d0fcf5d915.jpg",
+   "/files/uploads/95de83070fc1d63f5b68907c.jpg",
+   "/files/uploads/d05a02d551e6942734cd21ef.jpg",
+   "/files/uploads/7d627e5aded71ebabb90d7bf.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "c0ad535ad3de12fb73885139",
+  "title": "Nibbo 半夜甜點店掛畫",
+  "titleEn": "Nibbo Midnight Bakery Canvas",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "半夜溜進甜點店的 Nibbo，正大口咬下草莓蛋糕，被手電筒照到的瞬間。",
+  "descriptionEn": "Nibbo caught mid-bite in a bakery case at midnight.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 122,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/071047d601e1038ece000eab.jpg",
+   "/files/uploads/bb26afe316d275a3ec5b018a.jpg",
+   "/files/uploads/07f180eb69c2e0b39fcc896b.jpg",
+   "/files/uploads/5fc93c48cd7b514f2723afa6.jpg",
+   "/files/uploads/919324a892f8f018a9a2a173.jpg"
+  ]
  }
 ]
