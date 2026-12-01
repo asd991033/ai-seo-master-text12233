@@ -38,9 +38,26 @@ export default async function Home() {
   const catHref = (name: string) => (slugOf(name) ? `/products?category=${encodeURIComponent(slugOf(name)!)}` : "/products");
   return (
     <div className="-mt-[70px]">
-      {/* 設計款專區：放在首頁最上面 */}
+      {/* 主視覺 */}
+      <section className="relative overflow-hidden rounded-b-[22px] bg-sand">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* 手機：圖在上、文字在下，深色商品才不會壓在標題後面看不清楚；桌機維持文字疊在圖的左側 */}
+        <img src="/eg/hero-2.jpg" alt={t.alt.hero} className="block h-[340px] w-full object-cover object-[72%_60%] md:absolute md:inset-0 md:h-full md:object-center" />
+        <div className="container-x relative flex flex-col justify-end pt-7 pb-10 md:min-h-[640px] md:pt-32 md:pb-16">
+          <h1 className="max-w-[560px] text-[38px] leading-[1.12] md:text-[52px]">{t.home.title}</h1>
+          <p className="mt-4 max-w-[400px] text-[15px] leading-relaxed">{t.home.lead}</p>
+          <div className="mt-7 flex flex-wrap gap-2.5">
+            <Link href="/products" className={`${pill} bg-ink text-white hover:bg-black`}>{t.home.ctaShop} <span aria-hidden>→</span></Link>
+            <Link href="/guide" className={`${pill} bg-white text-ink hover:bg-white/80`}>{t.home.ctaGuide} <span aria-hidden>→</span></Link>
+          </div>
+        </div>
+      </section>
+
+      <MethodStrip eyebrow={t.home.methodsEyebrow} title={t.home.methodsTitle} more={t.home.methodsAll} href="/guide#methods" items={t.home.methods} />
+
+      {/* 設計款專區：放在主視覺下面 */}
       {designs.length > 0 && (
-        <section className="container-x pt-[96px] pb-12" data-testid="home-designs">
+        <section className="container-x pt-16 pb-4" data-testid="home-designs">
           <div className="flex items-end justify-between gap-4">
             <div>
               <div className="eyebrow">{t.designs.eyebrow}</div>
@@ -65,23 +82,6 @@ export default async function Home() {
           <div className="mt-6"><Slider testId="home-design-slider">{mixed.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider></div>
         </section>
       )}
-
-      {/* 主視覺 */}
-      <section className="relative overflow-hidden rounded-b-[22px] bg-sand">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {/* 手機：圖在上、文字在下，深色商品才不會壓在標題後面看不清楚；桌機維持文字疊在圖的左側 */}
-        <img src="/eg/hero-2.jpg" alt={t.alt.hero} className="block h-[340px] w-full object-cover object-[72%_60%] md:absolute md:inset-0 md:h-full md:object-center" />
-        <div className="container-x relative flex flex-col justify-end pt-7 pb-10 md:min-h-[640px] md:pt-32 md:pb-16">
-          <h1 className="max-w-[560px] text-[38px] leading-[1.12] md:text-[52px]">{t.home.title}</h1>
-          <p className="mt-4 max-w-[400px] text-[15px] leading-relaxed">{t.home.lead}</p>
-          <div className="mt-7 flex flex-wrap gap-2.5">
-            <Link href="/products" className={`${pill} bg-ink text-white hover:bg-black`}>{t.home.ctaShop} <span aria-hidden>→</span></Link>
-            <Link href="/guide" className={`${pill} bg-white text-ink hover:bg-white/80`}>{t.home.ctaGuide} <span aria-hidden>→</span></Link>
-          </div>
-        </div>
-      </section>
-
-      <MethodStrip eyebrow={t.home.methodsEyebrow} title={t.home.methodsTitle} more={t.home.methodsAll} href="/guide#methods" items={t.home.methods} />
 
       {/* 優勢 */}
       <section className="container-x py-16">
