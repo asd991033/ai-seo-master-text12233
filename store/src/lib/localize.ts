@@ -5,6 +5,7 @@ import path from "node:path";
 import { toLocal, type Market } from "@/config/markets";
 import { term, uniqueTerms } from "@/i18n/terms";
 import type { ProductPricing, Tier } from "./pricing";
+import { convertDims, convertText, unitFor } from "./units";
 
 type EnData = { names: Record<string, string>; lines: Record<string, string> };
 let en: EnData | null = null;
@@ -50,6 +51,22 @@ type Loc = {
 };
 /** 商品的顯示文字換成市場語系（中文站原樣回傳） */
 export function localizeText<T extends Loc>(p: T, m: Market): T {
+  return withUnits(translate(p, m), m);
+}
+
+/** 尺寸換成該市場的單位（美國英吋、其他公分）：品名、摘要、說明與尺碼表 */
+function withUnits<T extends Loc>(p: T, m: Market): T {
+  const u = unitFor(m.code);
+  return {
+    ...p,
+    name: convertDims(p.name, u),
+    ...(p.summary ? { summary: convertText(p.summary, u) } : {}),
+    ...(p.description ? { description: convertText(p.description, u) } : {}),
+    ...(p.sizeText ? { sizeText: convertText(p.sizeText, u) } : {}),
+  };
+}
+
+function translate<T extends Loc>(p: T, m: Market): T {
   if (m.locale !== "en") return p;
   const colorNames = p.colors ? uniqueTerms(p.colors.map((c) => c.name), "en") : [];
   return {

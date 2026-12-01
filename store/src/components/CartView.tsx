@@ -1,4 +1,5 @@
 "use client";
+import { convertDims, unitFor } from "@/lib/units";
 import Link from "@/components/Link";
 import { useEffect, useRef, useState } from "react";
 import { useMarket, useMoney, useT } from "@/market/client";
@@ -127,7 +128,7 @@ export function TotalsBox({ totals, loading }: { totals: Totals | null; loading:
 }
 
 export function CartView() {
-  const t = useT();
+  const t = useT(), market = useMarket();
   const fmtMoney = useMoney();
   const q = useCartQuote();
   const setQty = useCart((s) => s.setQty);
@@ -155,7 +156,7 @@ export function CartView() {
                   <Link href={`/products/${item.slug}`} className="font-bold hover:text-forest">{item.name}</Link>
                   <button type="button" onClick={() => remove(item.id)} className="no-print shrink-0 text-xs text-mute hover:text-danger">{t.cart.remove}</button>
                 </div>
-                <div className="mt-1 text-xs text-mute">{item.sku}{item.colorName && `・${item.colorName}`}{item.sizeName && `・${item.sizeName}`}</div>
+                <div className="mt-1 text-xs text-mute">{item.sku}{item.colorName && `・${item.colorName}`}{item.sizeName && `・${convertDims(item.sizeName, unitFor(market.code))}`}</div>
                 <ul className="mt-2 space-y-0.5 text-xs text-mute">
                   {line?.ok ? (line.labels.length ? line.labels.map((l) => <li key={l}>{l}</li>) : <li>{t.cart.blank}</li>) : null}
                   {line?.ok && line.quote.extraFaceTotal > 0 && <li>{t.product.extraFace(line.quote.extraFaces)}　{fmtMoney(line.quote.extraFaceUnit * line.quote.extraFaces)} × {fmtNum(line.quote.qty)}</li>}

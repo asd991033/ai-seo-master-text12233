@@ -1,4 +1,5 @@
 "use client";
+import { convertDims, unitFor } from "@/lib/units";
 import { metaTrack, track } from "@/lib/track";
 import { DIAL_CODES, intlPhone } from "@/config/markets";
 import Link from "@/components/Link";
@@ -148,7 +149,7 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
                 <div className="scale-75 origin-top-left -mr-6 -mb-6"><ItemThumb item={item} /></div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{item.name}</div>
-                  <div className="text-xs text-mute">× {item.qty}{item.colorName && `・${item.colorName}`}{item.sizeName && `・${item.sizeName}`}</div>
+                  <div className="text-xs text-mute">× {item.qty}{item.colorName && `・${item.colorName}`}{item.sizeName && `・${convertDims(item.sizeName, unitFor(market.code))}`}</div>
                 </div>
                 <div className="tabular-nums">{line?.ok ? fmtMoney(line.quote.total) : "—"}</div>
               </li>

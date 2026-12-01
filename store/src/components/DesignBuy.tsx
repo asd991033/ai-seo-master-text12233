@@ -1,4 +1,5 @@
 "use client";
+import { convertDims, unitFor } from "@/lib/units";
 import { useMemo, useState } from "react";
 import { metaTrack, track } from "@/lib/track";
 import { useMarket, useMoney, useNav, useT } from "@/market/client";
@@ -56,7 +57,7 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
         <div className="mb-4">
           <div className="mb-2 text-[13px] text-mute">{t.designs.size}</div>
           <div className="flex flex-wrap gap-2">
-            {p.sizes.map((s) => <button key={s} type="button" onClick={() => setSize(s)} className={`rounded-full border px-3.5 py-1.5 text-[13px] ${s === size ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>{s}</button>)}
+            {p.sizes.map((s) => <button key={s} type="button" onClick={() => setSize(s)} className={`rounded-full border px-3.5 py-1.5 text-[13px] ${s === size ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>{convertDims(s, unitFor(market.code))}</button>)}
           </div>
         </div>
       )}

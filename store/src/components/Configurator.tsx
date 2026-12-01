@@ -1,4 +1,5 @@
 "use client";
+import { convertDims, unitFor } from "@/lib/units";
 import { metaTrack, track } from "@/lib/track";
 import { useEffect, useMemo, useState } from "react";
 import { useMarket, useMoney, useNav, useT } from "@/market/client";
@@ -267,7 +268,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
           <div className="label">{t.product.sizePick}</div>
           <div className="flex flex-wrap gap-2">
             {p.sizes.map((s) => (
-              <button key={s} type="button" aria-pressed={size === s} onClick={() => setSize(s)} className={size === s ? "chip-on" : "chip"}>{s}</button>
+              <button key={s} type="button" aria-pressed={size === s} onClick={() => setSize(s)} className={size === s ? "chip-on" : "chip"}>{convertDims(s, unitFor(market.code))}</button>
             ))}
           </div>
         </div>
