@@ -124,15 +124,18 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
           {/* 原創角色 */}
           <h2 className="mt-14 text-[24px] md:text-[30px]">{en ? "Original characters" : "原創角色"}</h2>
           <p className="mt-1 text-[12.5px] text-mute">{en ? "Meet the Kindmark characters and their collections." : "認識 Kindmark 的原創角色和它們的系列商品。"}</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="character-tiles">
-            {CHARACTERS.map((c) => (
-              <Link key={c.key} href={`/characters/${c.key}`} className="group flex items-center gap-5 overflow-hidden rounded-[18px] p-4 transition hover:shadow-[0_10px_30px_-14px_rgba(0,0,0,.35)]" style={{ background: c.theme.bg }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...responsive(c.images.hero, [256, 384], 384)} sizes="160px" alt={c.name} loading="lazy" className="h-32 w-32 shrink-0 rounded-[14px] object-cover transition duration-500 group-hover:scale-[1.04] md:h-40 md:w-40" />
-                <span style={{ color: c.theme.ink }}>
-                  <span className="block text-[26px] leading-none font-bold">{c.name}</span>
-                  <span className="mt-1 block text-[13px] font-semibold" style={{ color: c.theme.accent }}>{en ? c.nick.en : c.nick.zh}</span>
-                  <span className="mt-2 block text-[12.5px] leading-relaxed opacity-85">{en ? c.tagline.en : c.tagline.zh}</span>
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5" data-testid="character-tiles">
+            {CHARACTERS.map((c, i) => (
+              <Link key={c.key} href={`/characters/${c.key}`} className="group block rounded-[26px] p-3 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_40px_-24px_rgba(0,0,0,.45)]" style={{ background: c.theme.bg }}>
+                <span className="relative block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...responsive(c.images.hero, [256, 384, 640], 384)} sizes="(min-width: 1024px) 280px, 50vw" alt={c.name} loading="lazy" className="aspect-square w-full rounded-[20px] object-cover" />
+                  <span className="absolute top-3 left-3 rounded-full px-2.5 py-1 text-[10px] font-black tracking-[.12em] text-white" style={{ background: c.theme.ink }}>IP No.{String(i + 1).padStart(2, "0")}</span>
+                </span>
+                <span className="block px-2 pt-3 pb-1" style={{ color: c.theme.ink }}>
+                  <span className="block text-[24px] leading-none font-black">{c.name}</span>
+                  <span className="mt-1 block text-[12px] font-bold" style={{ color: c.theme.accent }}>{en ? c.nick.en : c.nick.zh}</span>
+                  <span className="mt-2 block text-[12px] font-black underline underline-offset-4">{en ? "Shop merch" : "看周邊"} →</span>
                 </span>
               </Link>
             ))}

@@ -3042,5 +3042,181 @@
    "/files/uploads/5dd59df33ab63897a2da548d.jpg",
    "/files/uploads/223a09398c56f03cb96cc0a5.jpg"
   ]
+ },
+ {
+  "slug": "moffle-mug",
+  "sku": "HC-XGECBI",
+  "designId": "24eb0f11de34401372f929ec",
+  "title": "Moffle 早午餐馬克杯",
+  "titleEn": "Moffle Brunch Mug",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "鬆餅寶寶 Moffle 捧著熱可可、對你揮手，旁邊是疊得高高的鬆餅和草莓，整圈滿版印刷。",
+  "descriptionEn": "Moffle with hot cocoa, a waffle stack and strawberries, printed all the way around.",
+  "kind": "art",
+  "colorName": "橙色",
+  "sort": 107,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/ff9241bf37a5f0eaa3ba020e.jpg",
+   "/files/uploads/d1db3ab8304a5c80833bfcf0.jpg",
+   "/files/uploads/ea671a57bb7cd8b0494cebee.jpg",
+   "/files/uploads/2e4cc81d73d5bfab7b79b5fe.jpg",
+   "/files/uploads/99075fee8f77087024dec8ce.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "5030241b4d324a3bfbc189df",
+  "title": "Moffle 送禮帆布袋",
+  "titleEn": "Moffle Gift Tote",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "Moffle 站在大鬆餅上抱著禮物盒，四周飄著小鬆餅和奶油，前後兩面滿版印刷。",
+  "descriptionEn": "Moffle hugging a gift on a giant waffle, printed all over both sides.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 108,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/534645deced7f8bf1e7a0f16.jpg",
+   "/files/uploads/80647e1303e3f62fc9a92dde.jpg",
+   "/files/uploads/f0954ee4f43afedf93b0c768.jpg",
+   "/files/uploads/b1c85084b66b3b55574fb2cf.jpg",
+   "/files/uploads/ce56686aee2a8ee675a7c0f7.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "4fc85bb8df07d418fe5edf0e",
+  "title": "Moffle 笑臉抱枕",
+  "titleEn": "Moffle Smile Cushion",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "Moffle 瞇眼大笑的臉從下方探出來，背景是鬆餅格紋和蜂蜜滴，抱著就很療癒。",
+  "descriptionEn": "Moffle's beaming face peeking up over a waffle-grid background.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 109,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/cf9e1938e5ac50ccfb4d9e18.jpg",
+   "/files/uploads/288a5b1ba90201b87305f19a.jpg",
+   "/files/uploads/164de2e924344619d6a2a446.jpg",
+   "/files/uploads/47b142c3d12ce88017ba2229.jpg",
+   "/files/uploads/a04b6d7ee466479f79463726.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "30d87848d7670344ca60a319",
+  "title": "Moffle 午後咖啡館掛畫",
+  "titleEn": "Moffle Café Afternoon Canvas",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "午後陽光灑進咖啡館，Moffle 坐在窗邊吃著淋滿蜂蜜的鬆餅塔。",
+  "descriptionEn": "Moffle at a sunny café table with a honey-drenched waffle stack.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 110,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/1e78dfbb610c82005babc49f.jpg",
+   "/files/uploads/6ec21b149293bc32fd945521.jpg",
+   "/files/uploads/529e9fa6f7afa43cd68a1c56.jpg",
+   "/files/uploads/acd0fb7c695c934baa815717.jpg",
+   "/files/uploads/23eec7cdc16988309cab504f.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-mug",
+  "sku": "HC-XGECBI",
+  "designId": "7cad879f346eab4410dd06dc",
+  "title": "Jellie 雲朵夜晚馬克杯",
+  "titleEn": "Jellie Cloud Night Mug",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "果凍寶寶 Jellie 抱著雲朵枕頭、窩在小雲上睡覺，中間一彎月亮，整圈滿版印刷。",
+  "descriptionEn": "Jellie hugging a cloud pillow and napping on a cloud under a crescent moon.",
+  "kind": "art",
+  "colorName": "綠色",
+  "sort": 111,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/8c0e8ab379cbcdd794542e22.jpg",
+   "/files/uploads/5ba2f2079d01e0dccacd5874.jpg",
+   "/files/uploads/33b76141f7ce1f82bec3af9d.jpg",
+   "/files/uploads/6098195249794b66440c883b.jpg",
+   "/files/uploads/ff58ce2688541e58afcace9f.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "6fec19cebc83228183a6d49d",
+  "title": "Jellie 星星夜燈帆布袋",
+  "titleEn": "Jellie Star Light Tote",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "Jellie 坐在雲上捧著發光的星星夜燈，薄荷到粉紫的夢幻漸層，前後兩面滿版印刷。",
+  "descriptionEn": "Jellie on a cloud holding a glowing star, in a dreamy mint-to-lilac gradient.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 112,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/436f178bbf8549d4ced2ee20.jpg",
+   "/files/uploads/a98b7d440d66309cf7e4219a.jpg",
+   "/files/uploads/cbaadbc79f61430830a95602.jpg",
+   "/files/uploads/b5794b2c3d7e78f25422ef9e.jpg",
+   "/files/uploads/9cdde9623d1051c2c11f137f.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "64f9d0f3bb4aa58e326186cc",
+  "title": "Jellie 睡臉抱枕",
+  "titleEn": "Jellie Sleepy Cushion",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "Jellie 臉頰貼著雲朵睡得香甜，還吹出一顆口水泡泡，睡前抱著最剛好。",
+  "descriptionEn": "Jellie sleeping on a fluffy cloud with a tiny drool bubble.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 113,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/2d19fda6fba568c7c9a92180.jpg",
+   "/files/uploads/d673aad61671fc674c99c5b9.jpg",
+   "/files/uploads/4c4de755d65d0e4eed0d3361.jpg",
+   "/files/uploads/5d71f73ea681fe26d311ed74.jpg",
+   "/files/uploads/323122f546b7f2956c854f7e.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "fd8362799e626dd222d3eced",
+  "title": "Jellie 星空房間掛畫",
+  "titleEn": "Jellie Starry Room Canvas",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "圓窗外是滿天星星和月亮，Jellie 坐在床上抱著星星夜燈，適合掛在臥室或兒童房。",
+  "descriptionEn": "Jellie in bed by a round window full of stars, holding a star lamp.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 114,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/c557196fa416b2fe3393ec4f.jpg",
+   "/files/uploads/12515a1335e9f2b85b53db16.jpg",
+   "/files/uploads/1c45750e53db36e719ac347f.jpg",
+   "/files/uploads/8c3a0562daf6447a4edf81af.jpg",
+   "/files/uploads/47bd854fbd2da0f922d0054d.jpg"
+  ]
  }
 ]
