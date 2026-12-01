@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { AI_STYLES } from "./ai-styles";
+import { AI_QUALITY, AI_STYLES } from "./ai-styles";
 
 /**
  * AI 設計：呼叫 Google Gemini 的圖片模型（Nano Banana）。環境變數：
@@ -86,21 +86,27 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
     // 手機照片很大，縮到 1536px 再送（省費用，也比較快）
     const jpeg = await sharp(req.image!, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer().catch(() => { throw new AiError("input", "unreadable image"); });
     const text = style
-      ? `Redraw this photo as ${style.prompt}. Keep the same subjects, their identity, pose, proportions and overall composition; change only the artistic style.${userText ? ` Also apply this change requested by the customer: ${userText}.` : " Use a clean, simple background."}`
-      : `Edit this photo exactly as the customer asks: ${userText}. Keep the subjects' identity and everything the request does not mention unchanged, and keep the photo's original style.`;
+      ? `Transform this photo into ${style.prompt}. Keep the same subjects and make them clearly recognisable: same identity, facial features, markings, hairstyle or fur colours, pose and overall composition — fully reinterpreted in this art style, not a filter over the photo.${userText ? ` Also apply this change requested by the customer: ${userText}.` : " Replace the photo background with a clean, simple backdrop that suits the style (plain off-white or one soft complementary colour), so the subject stands out as a finished artwork."} ${AI_QUALITY}`
+      : `Edit this photo exactly as the customer asks: ${userText}. Keep the subjects' identity and everything the request does not mention unchanged, and keep the photo's original style. Make the result look natural and high quality.`;
     parts.push({ text: `${text} ${tail}` });
     parts.push({ inlineData: { mimeType: "image/jpeg", data: jpeg.toString("base64") } });
   } else {
-    parts.push({ text: `Create an original illustration: ${userText}.${style ? ` Art style: ${style.prompt}.` : ""} Use a plain white background. ${tail}` });
+    parts.push({ text: `Create an original illustration: ${userText}.${style ? ` Art style: ${style.prompt}.` : " Choose a tasteful, modern illustration style that best suits the idea."} Use a plain white background. ${AI_QUALITY} ${tail}` });
   }
 
-  let res: Response;
-  try {
-    res = await fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+  // 印刷用：要求 2K 輸出；模型不支援這個設定時，退回預設再試一次
+  const call = (hiRes: boolean) => fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.key },
-      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"] } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], ...(hiRes && req.mode !== "cutout" ? { imageConfig: { imageSize: "2K" } } : {}) } }),
       signal: AbortSignal.timeout(110_000),
     });
+  let res: Response;
+  try {
+    res = await call(true);
+    if (res.status === 400) {
+      const body = await res.clone().text();
+      if (/imageConfig|image_config|imageSize|image_size/i.test(body)) res = await call(false);
+    }
   } catch (e) {
     throw new AiError("provider", `network: ${(e as Error).message}`);
   }
