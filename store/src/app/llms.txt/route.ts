@@ -6,17 +6,22 @@ import { t } from "@/i18n";
 import { baseUrl } from "@/lib/seo";
 import { listPosts } from "@/lib/blog";
 import { categoryCounts } from "@/lib/catalog";
+import { listDesignProducts } from "@/lib/design-products";
+import { OCCASIONS } from "@/config/occasions";
 
 export const dynamic = "force-dynamic";
 
 /** 給 AI 搜尋與問答引擎的網站摘要（llms.txt）：這個網站是什麼、關鍵事實、主要頁面 */
 export async function GET() {
   const base = baseUrl();
-  const [cats, posts, [{ n }]] = await Promise.all([
+  const [cats, posts, [{ n }], designs] = await Promise.all([
     categoryCounts(markets.tw),
     listPosts(30, "tw"),
     db.select({ n: sql<number>`count(*)` }).from(schema.products).where(eq(schema.products.active, true)),
+    listDesignProducts({}, markets.tw),
   ]);
+  const gifts = designs.filter((d) => d.kind === "gift"), arts = designs.filter((d) => d.kind === "art");
+  const occ = OCCASIONS.map((o) => ({ o, list: gifts.filter((d) => d.occasions.includes(o.key)) })).filter((x) => x.list.length);
   const fs = markets.tw.shipping, cur = markets.tw.symbol;
   const body = `# ${site.brand}
 
@@ -40,6 +45,12 @@ export async function GET() {
 - [訂購流程與印刷說明](${base}/guide)：訂購步驟、印刷方式、檔案準備、運送與常見問題
 - [部落格](${base}/blog)：選品與檔案準備的教學文章
 - [退換貨政策](${base}/returns)：客製化商品的退換貨、瑕疵處理與退款說明
+
+## 設計款專區（現成設計，可直接下單）
+[設計款專區](${base}/designs)：設計師為各商品量身打造的 ${designs.length} 款原創設計，一件起訂、挑好直接買，也能一鍵進線上排版修改。
+- [送禮客製](${base}/designs?type=gift)：${gifts.length} 款，依送禮對象分區，名字與祝福語可改成自己的
+${occ.map(({ o, list }) => `  - [${o.zh}](${base}/designs?for=${o.key})：${o.tagZh}（${list.length} 款，例如${list.slice(0, 3).map((d) => `「${d.title}」`).join("、")}）`).join("\n")}
+- [設計師系列](${base}/designs?type=art)：${arts.length} 款藝術風格滿版設計（${[...new Set(arts.map((d) => d.style).filter(Boolean))].slice(0, 10).join("、")}等）
 
 ## International stores (English)
 ${site.brand} also sells to these countries in English, with prices in local currency, card payment via Stripe and flat-rate delivery:
