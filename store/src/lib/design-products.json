@@ -338,7 +338,7 @@
  {
   "slug": "gift-mug-mom",
   "sku": "HC-XGECBI",
-  "designId": "0b1d212c5aba4b85e2d2b51e",
+  "designId": "dec0495fe5ad049d6600df92",
   "title": "給媽媽：最棒的媽媽",
   "titleEn": "Best Mom Ever Mug",
   "style": "水彩花卉",
@@ -372,7 +372,7 @@
  {
   "slug": "gift-mug-dad",
   "sku": "HC-XGECBI",
-  "designId": "14db38e5b7fe8f9fe952f098",
+  "designId": "684e009a1a58ed57c6b3f9a6",
   "title": "給老爸：傳奇老爸",
   "titleEn": "Legendary Dad Mug",
   "style": "復古國家公園",
@@ -406,7 +406,7 @@
  {
   "slug": "gift-mug-teacher",
   "sku": "HC-XGECBI",
-  "designId": "49b39de600ad46e0b59c5c20",
+  "designId": "fdfa56adb95111d9d8a5be7a",
   "title": "謝謝老師：陪我長大",
   "titleEn": "Helping Me Grow Mug",
   "style": "水彩盆栽",
@@ -440,7 +440,7 @@
  {
   "slug": "gift-mug-love",
   "sku": "HC-XGECBI",
-  "designId": "db91826f52f9d79284c7c220",
+  "designId": "fa08fca94259609d09b123d7",
   "title": "給另一半：我們的紀念日",
   "titleEn": "Our Anniversary Mug",
   "style": "浪漫插畫",
@@ -474,7 +474,7 @@
  {
   "slug": "gift-mug-birthday",
   "sku": "HC-XGECBI",
-  "designId": "0555f2b19ef7a724eadece8e",
+  "designId": "71594d0a3c4b7c32f9e7a04f",
   "title": "生日快樂：派對杯",
   "titleEn": "Birthday Party Mug",
   "style": "粉彩派對",
@@ -509,7 +509,7 @@
  {
   "slug": "gift-mug-pet",
   "sku": "HC-XGECBI",
-  "designId": "8c4b8803ec427041281f4862",
+  "designId": "e95bbe9626b63d419bfe1572",
   "title": "毛孩家長：狗狗媽媽",
   "titleEn": "Dog Mom Mug",
   "style": "可愛插畫",
@@ -544,7 +544,7 @@
  {
   "slug": "gift-mug-xmas",
   "sku": "HC-XGECBI",
-  "designId": "3117b0edde04502749c32133",
+  "designId": "0ef75f59a40a111e15dba6af",
   "title": "聖誕限定：雪夜小鎮",
   "titleEn": "Christmas Village Mug",
   "style": "繪本風",
@@ -578,7 +578,7 @@
  {
   "slug": "gift-mug-office",
   "sku": "HC-XGECBI",
-  "designId": "6328f87b56b07a2fd3efe77e",
+  "designId": "8982c5614bd1b56e4ff13f1a",
   "title": "辦公室：咖啡續命",
   "titleEn": "Powered by Coffee Mug",
   "style": "復古廣告風",
@@ -595,7 +595,7 @@
  {
   "slug": "gift-tote-bestie",
   "sku": "HC-GZWYDU",
-  "designId": "8661b23859889c034ecb789b",
+  "designId": "fd224b1d5b034a38a086277a",
   "title": "閨蜜好友：野餐日",
   "titleEn": "Besties Picnic Tote",
   "style": "現代插畫",
@@ -1083,7 +1083,7 @@
  {
   "slug": "gift-mug-mom-zh",
   "sku": "HC-XGECBI",
-  "designId": "bc68fbe47880daeb5436d962",
+  "designId": "6c08bd27fcd39d7aa78b0c57",
   "title": "給媽媽：我愛妳",
   "titleEn": "I Love You Mom Mug",
   "style": "水彩康乃馨",
@@ -1100,7 +1100,7 @@
  {
   "slug": "gift-mug-dad-zh",
   "sku": "HC-XGECBI",
-  "designId": "4c3d7f13ea36f071de354f76",
+  "designId": "482f1a43a68c4bd986532609",
   "title": "給老爸：謝謝爸爸",
   "titleEn": "Thank You Dad Mug",
   "style": "復古絹印",
@@ -1117,7 +1117,7 @@
  {
   "slug": "gift-mug-teacher-zh",
   "sku": "HC-XGECBI",
-  "designId": "ebcabf599221a9e1ccd0ad39",
+  "designId": "6627327ee8de9fe0012b5d34",
   "title": "謝謝老師：書本與蘋果",
   "titleEn": "Thank You Teacher Mug",
   "style": "水彩插畫",
@@ -1134,7 +1134,7 @@
  {
   "slug": "gift-mug-bday-zh",
   "sku": "HC-XGECBI",
-  "designId": "bb7526e6a56aa36b7564df99",
+  "designId": "a11520c5efe099fabbfb64eb",
   "title": "生日快樂：派對蛋糕",
   "titleEn": "Birthday Cake Mug",
   "style": "粉彩派對",
@@ -1202,7 +1202,7 @@
  {
   "slug": "gift-tote-bestie-zh",
   "sku": "HC-FJ4ZO5",
-  "designId": "99fa08650ac9072eed53173d",
+  "designId": "6b9f015c3d76f208bb234e37",
   "title": "閨蜜：一輩子的好姊妹",
   "titleEn": "Besties for Life Tote",
   "style": "現代插畫",

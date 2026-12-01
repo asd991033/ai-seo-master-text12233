@@ -43,7 +43,9 @@ const loc = (r: Row, en: boolean) => ({
 /** 每一面的示意圖（排版器產生），沒有時用整體預覽圖 */
 const mockupsOf = (d: DesignRow | undefined) => {
   if (!d) return [];
-  const faces = Object.values(d.data ?? {}).map((x) => x.mockupUrl).filter((u): u is string => !!u);
+  // 只有底色、沒有圖案的面（例如帆布袋底部）不放進圖庫，看起來像壞掉的空白圖
+  const hasArt = (j: unknown) => { const objs = (j as { canvas?: { objects?: unknown[] } } | null)?.canvas?.objects; return !Array.isArray(objs) || objs.length > 0; };
+  const faces = Object.values(d.data ?? {}).filter((x) => hasArt(x.json)).map((x) => x.mockupUrl).filter((u): u is string => !!u);
   return faces.length ? faces : d.previewUrl ? [d.previewUrl] : [];
 };
 
