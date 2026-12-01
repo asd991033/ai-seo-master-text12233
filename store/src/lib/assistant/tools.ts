@@ -9,6 +9,7 @@ import { trackingUrl } from "@/lib/ship-mail";
 import { AiError, aiConfig, generateAiImage } from "@/lib/ai-image";
 import { AI_STYLES } from "@/lib/ai-styles";
 import { readStored, saveRandom, storedExists } from "@/lib/storage";
+import { solidEdgeColor } from "@/lib/edge-color";
 import { bulkUrl, intlPhone } from "@/config/markets";
 import { priceCart } from "@/lib/checkout";
 import { computeTotals, type PrintSelection } from "@/lib/pricing";
@@ -242,7 +243,14 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       let auto = args.auto === true || args.auto === "true";
       if (auto && !p.positions.length && !okArt) return { error: "This product has no online designer; it needs an uploaded artwork file (artwork_url) to order automatically." };
       if (auto && !okArt && !text) return { error: "Automatic layout needs artwork_url or text." };
-      if (auto) { q.set("auto", "1"); if (text && p.positions.length) q.set("text", text); }
+      if (auto) {
+        q.set("auto", "1"); if (text && p.positions.length) q.set("text", text);
+        // 有一整片底色的 Logo：整面用同一個底色（同 preview_layout）
+        const m2 = okArt ? /\/files\/uploads\/([A-Za-z0-9._-]+)$/.exec(art) : null;
+        const file = m2 ? await readStored(["uploads", m2[1]]) : null;
+        const edge = file ? await solidEdgeColor(file.data) : null;
+        if (edge) q.set("bg", edge);
+      }
       if (!p.positions.length && !auto) return { error: "This product cannot be designed online; the customer can order it from the product page.", url: localize(`/products/${p.slug}`, m) };
       const qs = q.toString();
       const url = `${localize(`/products/${p.slug}`, m)}${qs ? `?${qs}` : ""}`;
@@ -268,7 +276,16 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         if (bgc && !/^#[0-9a-f]{6}$/.test(bgc)) return { error: "background must be a hex colour like #FF8C00" };
         if (faces.some((x) => x.code === pos.code)) return { error: `Two designs were given for ${pos.name}; combine them into one face.` };
         const place = S(f.placement, 10).toLowerCase(), scale = Number(f.scale);
-        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgc ? { bg: bgc } : {}), ...(fit === "cover" ? { fit } : {}),
+        // 圖片本身有一整片底色（例如藍底白字的 Logo）而沒有指定底色：整面自動用那個顏色，
+        // 不然印出來只有中間一小塊有色方塊、四周空白或透明，看起來像排錯
+        let autoBg = "";
+        if (art && !bgc && fit !== "cover") {
+          const m = /\/files\/uploads\/([A-Za-z0-9._-]+)$/.exec(art);
+          const file = m ? await readStored(["uploads", m[1]]) : null;
+          autoBg = file ? (await solidEdgeColor(file.data)) ?? "" : "";
+        }
+        const bgFinal = bgc || autoBg;
+        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgFinal ? { bg: bgFinal } : {}), ...(fit === "cover" ? { fit } : {}),
           ...(["center", "top", "bottom", "left", "right"].includes(place) ? { pos: place } : {}), ...(Number.isFinite(scale) && scale >= 10 && scale <= 100 ? { size: Math.round(scale) } : {}) });
       }
       if (!faces.length) return { error: "Need artwork_url and/or text for at least one face." };
@@ -283,7 +300,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const qty = N(args.qty);
       if (qty != null && qty >= p.pricing.moq) q.set("qty", String(Math.floor(qty)));
       c.ui.layout = { url: `${localize(`/products/${p.slug}`, m)}?${q}`, sku: p.sku, name: p.name };
-      return { preview_started: true, faces: faces.map((f) => p.positions.find((x) => x.code === f.code)?.name), note: "The layout preview (one image per face) is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
+      // 實際套用的設定：AI 只能照這份描述，不可以說出沒有套用的設定（例如沒設底色卻說「已設定藍底」）
+      const applied = faces.map((f) => ({ face: p.positions.find((x) => x.code === f.code)?.name, artwork: !!f.art, text: f.text ?? null, background: f.bg ?? null, background_from_artwork: !!f.bg && !rawFaces.some((r) => S(r.background, 20).toLowerCase() === f.bg), fill: f.fit === "cover" ? "fills the whole area" : "whole image visible", placement: f.pos ?? "default", scale_percent: f.size ?? 80 }));
+      return { preview_started: true, product: p.name, applied, note: "Describe the layout ONLY with the settings in applied (do not claim any colour, size or position that is not listed). If background_from_artwork is true, say the background colour was matched to the artwork's own background so the whole piece is that colour. The layout preview (one image per face) is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
     }
     case "place_order": {
       const p = await productBySku(S(args.sku, 30), m);
