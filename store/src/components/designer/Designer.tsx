@@ -1288,6 +1288,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
                   <li key={i} className={`flex items-center gap-1 rounded-lg border px-2 py-1 ${activeObj === o ? "border-forest bg-forest/5" : "border-line"}`}>
                     <button type="button" className="min-w-0 flex-1 truncate text-left text-xs" onClick={() => pick(o)}>{label}</button>
                     <button type="button" className="px-1 text-xs text-mute hover:text-ink" title={o.visible ? t.designer.hide : t.designer.show} onClick={() => toggleVisible(o)}>{o.visible ? "◉" : "○"}</button>
+                    <button type="button" className="px-1 text-sm text-mute hover:text-danger" title={t.designer.delete} aria-label={`${t.designer.delete} ${label}`} onClick={() => { const c = canvasRef.current; if (c) { c.remove(o); c.discardActiveObject(); c.requestRenderAll(); refreshSel(); } }} data-testid="layer-delete">✕</button>
                   </li>
                 ))}
               </ul>
@@ -1301,6 +1302,23 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         <section ref={stageWrap} className="min-w-0 max-lg:order-2" data-testid="dropzone"
           onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
           onDrop={(e) => { const f = e.dataTransfer.files?.[0]; if (f) { e.preventDefault(); addImage(f); } }}>
+          {/* 選取物件時，畫布上方的快速工具列：文字可選字體、字級、顏色；任何物件都能直接刪除（手機不用往下找面板） */}
+          {sel && (
+            <div className="sticky top-[76px] z-20 mb-2 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-line bg-white/95 p-2 shadow-md backdrop-blur" data-testid="quickbar">
+              {sel.kind === "text" && (
+                <>
+                  <select aria-label={t.designer.font} className="input h-9 w-auto max-w-[11rem] py-1 text-[13px]" value={sel.fontFamily} onChange={(e) => setText({ fontFamily: e.target.value })} style={{ fontFamily: sel.fontFamily }} data-testid="quick-font">
+                    {FONTS.map((f) => <option key={f.v} value={f.v} style={{ fontFamily: f.v }}>{/[\u3400-\u9fff]/.test(f.n) && t.common.save === "Save" ? f.v : f.n}</option>)}
+                  </select>
+                  <button type="button" className={mini} aria-label={`${t.designer.fontSize} -`} onClick={() => setText({ pt: Math.max(4, Math.round(sel.pt * 0.9)) })}>A−</button>
+                  <button type="button" className={mini} aria-label={`${t.designer.fontSize} +`} onClick={() => setText({ pt: Math.round(sel.pt * 1.1) + 1 })}>A＋</button>
+                  <input type="color" aria-label={t.designer.fill} className="h-9 w-10 rounded border border-line" value={sel.fill} onChange={(e) => setText({ fill: e.target.value })} />
+                  <button type="button" className={mini} aria-pressed={sel.bold} onClick={() => setText({ bold: !sel.bold })}><b>B</b></button>
+                </>
+              )}
+              <button type="button" className="ml-auto flex h-9 items-center gap-1 rounded-lg border border-danger/40 bg-white px-3 text-[13px] font-medium text-danger hover:bg-danger/5" onClick={() => act("delete")} data-testid="quick-delete">🗑 {t.designer.delete}</button>
+            </div>
+          )}
           <div className="card flex justify-center overflow-auto bg-sand p-4">
             <div className="relative shrink-0 shadow-sm" style={{ width: g.W, height: g.H, background: stageBg }} data-testid="stage">
               {g.view && hcColor?.views.find((v) => v.id === g.view!.id)?.image && (
