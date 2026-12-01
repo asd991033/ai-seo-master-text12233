@@ -21,6 +21,9 @@ import { ProductReviews } from "@/components/Reviews";
 import { productReviews } from "@/lib/reviews";
 import { reviewsHidden } from "@/config/markets";
 import { MetaEvent } from "@/components/MetaPageView";
+import { listDesignProducts } from "@/lib/design-products";
+import { DesignCard } from "@/components/DesignCard";
+import { Slider } from "@/components/Slider";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +46,7 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   // 圖片順序：印上圖案的成品範例放第一張，接著才是標示可印範圍的商品照
   const gallery = p.sampleImage ? [p.sampleImage, ...p.images] : p.images;
-  const related = p.categorySlug ? await listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [];
+  const [related, designs] = await Promise.all([p.categorySlug ? listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [], listDesignProducts({ productId: p.id, limit: 24 })]);
   const range = priceRange(p.pricing.tiers);
   // 隱藏評價的站台：星等、評價列表與評價的結構化資料都不輸出
   const reviews = reviewsHidden(mkt.code) ? { count: 0, average: 0, list: [] } : await productReviews(p.id);
@@ -107,6 +110,17 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
     </div>
+
+    {/* 這件商品的現成設計款：直接挑一款下單 */}
+    {designs.length > 0 && (
+      <section className="container-x pb-14" data-testid="product-designs">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div><div className="eyebrow">{t.designs.sliderEyebrow}</div><h2 className="mt-2 text-[22px] md:text-[28px]">{t.designs.sliderTitle}</h2></div>
+          <Link href={`/designs?product=${p.id}`} className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll}（{designs.length}）</Link>
+        </div>
+        <Slider testId="design-slider">{designs.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider>
+      </section>
+    )}
 
     {/* 保證條 */}
     <section className="container-x">

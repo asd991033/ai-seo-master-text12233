@@ -43,6 +43,7 @@ export async function Header() {
               </div>
             </div>
           </div>
+          <Link href="/designs" className="font-semibold hover:opacity-60" data-testid="nav-designs">{t.nav.designs}</Link>
           <Link href="/guide" className="hover:opacity-60">{t.nav.guide}</Link>
           <Link href="/guide#methods" className="hover:opacity-60">{t.nav.methods}</Link>
           <Link href="/guide#faq" className="hover:opacity-60">{t.nav.faq}</Link>

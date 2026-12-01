@@ -7,7 +7,7 @@ export default function en(m: Market): Dict {
   const amt = (n: number) => `${m.symbol}${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const FLAT_SHIP = `Flat ${amt(m.shipping.fee)} delivery per order to ${m.countryName}, free on orders over ${amt(m.shipping.freeOver)}. Delivery takes about ${m.shipping.days} working days after dispatch.`;
   return {
-    nav: { bulk: "Bulk & corporate", bulkShort: "Bulk orders", catalogue: "Catalogue", methods: "Print methods", faq: "FAQ", contact: "Contact", menu: "Menu", categories: "Categories", announce: "No minimum order · Lower prices at higher quantities · Live preview as you design", products: "All products", guide: "How it works", blog: "Blog", cart: "Cart", login: "Sign in / Register", account: "My account", admin: "Admin", search: "Search products, SKU…", searchGo: "Search", logout: "Sign out" },
+    nav: { bulk: "Bulk & corporate", bulkShort: "Bulk orders", catalogue: "Catalogue", methods: "Print methods", faq: "FAQ", contact: "Contact", menu: "Menu", categories: "Categories", announce: "No minimum order · Lower prices at higher quantities · Live preview as you design", products: "All products", guide: "How it works", blog: "Blog", cart: "Cart", login: "Sign in / Register", account: "My account", admin: "Admin", search: "Search products, SKU…", searchGo: "Search", designs: "Designs", logout: "Sign out" },
     alt: {
       hero: "Custom gifts printed with a brand design", banner: "Printing and making custom gifts", occasions: "Custom gifts for every occasion", category: "Custom product category", collection: "A range of custom printed products",
     },
@@ -143,6 +143,16 @@ export default function en(m: Market): Dict {
         { t: "Online designer", d: "Upload an image, arrange it and see the finished look instantly." },
         { t: "Free delivery threshold", d: FLAT_SHIP },
       ],
+    },
+    designs: {
+      nav: "Designs", eyebrow: "Kindmark originals", title: "Ready-made designs", lead: "Original artwork made for each product by our designers. Pick a design and order it as is, or open it in the designer to add your own name or tweak details.",
+      all: "All", count: (n: number) => `${n} designs`, by: (p: string) => `Printed on: ${p}`, from: "from", style: "Style",
+      qty: "Quantity", size: "Size", color: "Colour", faces: "Print areas", unit: "Unit price", subtotal: "Subtotal (excl. delivery)",
+      addCart: "Add to cart", buyNow: "Buy now", edit: "Customise this design", editHint: "Change the text, add a name or move things around before you order.",
+      included: "Design included in the price", sliderEyebrow: "Ready-made designs", sliderTitle: "Pick a design and order", sliderAll: "See all designs", empty: "New designs are on the way.",
+      metaTitle: (t: string, p: string) => `${t} | ${p} design`, metaDesc: (t: string, p: string, price: string | null) => `${t}: an original ${p} design by Kindmark${price ? `, from ${price}` : ""}. Order as is or customise it online.`,
+      zoneMetaTitle: "Ready-made designs | Original artwork, ready to order", zoneMetaDesc: "Original tote bag, mug and gift designs by Kindmark. Order as is or customise with your own name.",
+      alt: (t: string, p: string) => `${t} | ${p} design preview`,
     },
     products: {
       title: "All products", all: "All", empty: "No products match your search.", from: "from", moqOne: "Order from 1 piece", cardCta: "Start designing", count: (n: number) => `${n} products`, filters: "Filters", listLead: "Every product can be designed online with a live preview. Choose your options and quantity to see the unit price. No minimum order.", compareTitle: "Things to compare before you order", compare: [["Purpose", "Who it is for and where it will be used decides the material and size."], ["Print areas", "Some products print on one side, others on several sides or all over."], ["Quantity", "Higher quantities lower the unit price; compare tiers on the product page."], ["Lead time", "Production days are shown on the product page, plus delivery time."]] as [string, string][], filter: "Category", related: "You may also like", relatedEyebrow: "More to explore", moq: "Minimum order", pcs: "pcs",

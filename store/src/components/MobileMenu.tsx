@@ -37,6 +37,7 @@ export function MobileMenu({ categories, loggedIn, admin }: { categories: { slug
                 <Link key={c.slug} href={`/products?category=${encodeURIComponent(c.slug)}`} className="block rounded-lg px-3 py-2 hover:bg-sand">{c.name}</Link>
               ))}
               <div className="my-3 border-t border-line" />
+              <Link href="/designs" className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-sand">{t.nav.designs}</Link>
               <Link href="/guide" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.guide}</Link>
               <Link href="/guide#methods" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.methods}</Link>
               <Link href="/guide#faq" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.faq}</Link>

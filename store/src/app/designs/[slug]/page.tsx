@@ -1,0 +1,86 @@
+import Link from "@/components/Link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { currentMarket, initMarket } from "@/market/server";
+import { t } from "@/i18n";
+import { abs, alts, baseUrl, breadcrumbLd, shippingLd } from "@/lib/seo";
+import { fmtMoney } from "@/lib/format";
+import { site } from "@/config/site";
+import { JsonLd } from "@/components/JsonLd";
+import { Gallery } from "@/components/Gallery";
+import { DesignBuy } from "@/components/DesignBuy";
+import { DesignCard } from "@/components/DesignCard";
+import { MetaEvent } from "@/components/MetaPageView";
+import { getDesignProduct, listDesignProducts } from "@/lib/design-products";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await initMarket();
+  const d = await getDesignProduct((await params).slug);
+  if (!d) return {};
+  const description = t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null).slice(0, 155);
+  return { title: t.designs.metaTitle(d.title, d.productName), description, alternates: alts(`/designs/${d.slug}`), openGraph: { title: d.title, description, type: "website", images: d.images.slice(0, 1) } };
+}
+
+/** 設計款單品頁：獨立商品頁，直接下單或打開排版修改 */
+export default async function DesignPage({ params }: Props) {
+  await initMarket();
+  const mkt = currentMarket();
+  const d = await getDesignProduct((await params).slug);
+  if (!d) notFound();
+  const p = d.product;
+  const more = (await listDesignProducts({ productId: p.id, limit: 13 })).filter((x) => x.slug !== d.slug).slice(0, 8);
+  const ld = {
+    "@context": "https://schema.org", "@type": "Product", name: `${d.title}｜${p.name}`, sku: `${p.sku}-${d.slug}`, description: d.description || d.title,
+    image: d.images.slice(0, 4).map((u) => abs(u)), brand: { "@type": "Brand", name: site.brand }, url: abs(`/designs/${d.slug}`),
+    ...(d.fromPrice != null ? { offers: { "@type": "Offer", priceCurrency: mkt.currency, price: d.fromPrice, availability: "https://schema.org/InStock", url: abs(`/designs/${d.slug}`), itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${baseUrl()}/#org` }, shippingDetails: shippingLd() } } : {}),
+  };
+  return (
+    <>
+      <div className="container-x pt-6 pb-14">
+        <JsonLd data={ld} />
+        <JsonLd data={breadcrumbLd([[t.blog.home, "/"], [t.designs.title, "/designs"], [d.title, `/designs/${d.slug}`]])} />
+        <MetaEvent event="ViewContent" params={{ content_ids: [p.sku], content_type: "product", content_name: d.title, currency: mkt.currency, ...(d.fromPrice != null ? { value: d.fromPrice } : {}) }} />
+        <div hidden data-chat-product data-sku={p.sku} data-name={`${d.title}｜${p.name}`} />
+        <nav className="mb-6 text-xs text-mute">
+          <Link href="/designs" className="hover:text-ink">{t.designs.title}</Link> / <Link href={`/designs?product=${p.id}`} className="hover:text-ink">{p.name}</Link>
+        </nav>
+        <div className="grid gap-10 lg:grid-cols-[1fr_minmax(0,440px)]">
+          <div className="min-w-0"><div className="lg:sticky lg:top-32"><Gallery images={d.images} alt={t.designs.alt(d.title, p.name)} /></div></div>
+          <div className="min-w-0">
+            {d.style && <div className="eyebrow">{t.designs.style}・{d.style}</div>}
+            <h1 className="mt-2 text-[28px] leading-[1.2] md:text-[32px]">{d.title}</h1>
+            <div className="mt-2 text-[13px] text-mute">{t.designs.by("")}<Link href={`/products/${p.slug}`} className="underline underline-offset-4 hover:text-ink">{p.name}</Link></div>
+            {d.fromPrice != null && <div className="mt-3 flex items-baseline gap-2"><span className="text-[20px] font-medium">{fmtMoney(d.fromPrice)}</span><span className="text-[13px] text-mute">{t.designs.from}・{t.product.perPiece}</span></div>}
+            {d.description && <p className="mt-4 text-[13.5px] leading-relaxed text-mute">{d.description}</p>}
+            <ul className="mt-4 list-disc space-y-1 pl-5 text-[12.5px] text-mute">
+              {p.material && <li>{t.product.material}：{p.material}</li>}
+              {p.methods.length > 0 && <li>{t.product.method}：{p.methods.map((m) => m.name).join("、")}</li>}
+              <li>{t.product.leadDays}：{p.leadDays} {t.product.days}</li>
+            </ul>
+            <div className="mt-6">
+              <DesignBuy d={{
+                title: d.title, designId: d.designId, previewUrl: d.images.find((u) => u.startsWith("/files/")) ?? d.image, colorName: d.colorName, faceNames: d.faceNames, prints: d.prints,
+                product: { id: p.id, slug: p.slug, sku: p.sku, name: p.name, sizes: p.sizes, pricing: p.pricing },
+              }} />
+            </div>
+          </div>
+        </div>
+      </div>
+      {more.length > 0 && (
+        <section className="bg-sand">
+          <div className="container-x py-16">
+            <div className="flex items-end justify-between gap-4">
+              <div><div className="eyebrow">{t.designs.sliderEyebrow}</div><h2 className="mt-3 text-[24px] md:text-[30px]">{p.name}</h2></div>
+              <Link href={`/designs?product=${p.id}`} className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll}</Link>
+            </div>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">{more.map((x) => <DesignCard key={x.slug} d={x} />)}</div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

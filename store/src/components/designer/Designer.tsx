@@ -154,15 +154,18 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     }
     // 從線上客服「我要自己調整」進來：載回客服排好的版面繼續改
     let load: string | null = null;
-    try { load = sessionStorage.getItem(`design-load:${product.slug}`); sessionStorage.removeItem(`design-load:${product.slug}`); if (load) sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
+    try { load = sessionStorage.getItem(`design-load:${product.slug}`); if (load) sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
     if (load && /^[\w-]{6,40}$/.test(load)) {
+      // 載入完成才清掉暫存（開發模式會執行兩次，太早清掉第二次就讀不到）
+      const clear = () => { try { sessionStorage.removeItem(`design-load:${product.slug}`); } catch { /* 無妨 */ } };
       fetch(`/api/designs/${load}`)
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((j: { data: Record<string, { json: Doc }> }) => {
           for (const [code, d] of Object.entries(j.data)) if (d.json?.canvas) docs.current[code] = { canvas: d.json.canvas, pxPerMm: d.json.pxPerMm };
+          clear();
           setDraft(loadDraft(product.slug));
         })
-        .catch(() => setDraft(loadDraft(product.slug)));
+        .catch(() => { clear(); setDraft(loadDraft(product.slug)); });
       return;
     }
     const edit = sp.get("edit"), itemId = sp.get("item");

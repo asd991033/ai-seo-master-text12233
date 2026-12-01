@@ -5,7 +5,7 @@ const FLAT_SHIP = `每張訂單運費 ${m.symbol}${m.shipping.fee}，商品金�
 
 /** 繁體中文字典。新增語系時複製本檔翻譯，並在 i18n/index.ts 註冊。 */
 const dict = {
-  nav: { bulk: "企業採購／大量訂購", bulkShort: "企業採購", catalogue: "商品目錄", methods: "印刷方式", faq: "常見問題", contact: "聯絡我們", menu: "選單", categories: "商品分類", announce: "一件起訂・數量越多越划算・線上排版即時看示意圖", products: "全部商品", guide: "訂購流程", blog: "部落格", cart: "購物車", login: "登入 / 註冊", account: "會員中心", admin: "後台", search: "搜尋商品、SKU…", searchGo: "搜尋", logout: "登出" },
+  nav: { bulk: "企業採購／大量訂購", bulkShort: "企業採購", catalogue: "商品目錄", methods: "印刷方式", faq: "常見問題", contact: "聯絡我們", menu: "選單", categories: "商品分類", announce: "一件起訂・數量越多越划算・線上排版即時看示意圖", products: "全部商品", guide: "訂購流程", blog: "部落格", cart: "購物車", login: "登入 / 註冊", account: "會員中心", admin: "後台", search: "搜尋商品、SKU…", searchGo: "搜尋", designs: "設計款", logout: "登出" },
   alt: {
     hero: "印上品牌圖案的客製化禮品組合", banner: "客製化禮品的印刷與製作過程", occasions: "適合各種送禮場合的客製化禮品", category: "客製化商品分類", collection: "各式客製化禮品商品",
   },
@@ -142,6 +142,16 @@ const dict = {
       { t: "線上排版", d: "上傳圖片就能排版，即時看成品示意圖。" },
       { t: "滿額免運", d: FLAT_SHIP },
     ],
+  },
+  designs: {
+    nav: "設計款", eyebrow: "Kindmark 原創設計", title: "設計款專區", lead: "設計師為每件商品量身打造的原創設計，挑好喜歡的款式直接下單；想改成自己的名字或細節，也可以一鍵進線上排版修改。",
+    all: "全部", count: (n: number) => `${n} 款設計`, by: (p: string) => `印製商品：${p}`, from: "起", style: "風格",
+    qty: "數量", size: "尺寸", color: "顏色", faces: "印刷面", unit: "單價", subtotal: "小計（未含運費）",
+    addCart: "加入購物車", buyNow: "直接購買", edit: "我要修改這個設計", editHint: "可以換文字、加名字或調整位置，修改後再下單。",
+    included: "設計費已含在價格內", sliderEyebrow: "現成設計款", sliderTitle: "直接挑一款設計下單", sliderAll: "看全部設計款", empty: "設計款陸續上架中。",
+    metaTitle: (t: string, p: string) => `${t}｜${p}設計款`, metaDesc: (t: string, p: string, price: string | null) => `${t}：設計師原創的${p}設計款${price ? `，${price} 起` : ""}，可直接下單，也能線上修改成專屬版本。`,
+    zoneMetaTitle: "設計款專區｜原創設計直接下單", zoneMetaDesc: "Kindmark 設計師原創的帆布袋、馬克杯等設計款，挑好款式直接下單，也能改成自己的名字。",
+    alt: (t: string, p: string) => `${t}｜${p}設計款示意圖`,
   },
   products: {
     title: "全部商品", all: "全部", empty: "找不到符合條件的商品。", from: "起", moqOne: "1 件起訂", cardCta: "開始設計", count: (n: number) => `${n} 件商品`, filters: "篩選", listLead: "每件商品都能線上設計、即時看示意圖。選好款式與數量就看得到單價，一件起訂。", compareTitle: "下單前可以比較的幾件事", compare: [["用途", "送給誰、在什麼場合用，決定材質與尺寸。"], ["印刷位置", "有些商品只有一面可印，有些可以多面甚至滿版。"], ["數量", "數量越多單價越低，可以在商品頁直接比較各級距。"], ["交期", "生產天數標示在商品頁，再加上所選運送方式的時間。"]] as [string, string][], filter: "商品分類", related: "你可能也喜歡", relatedEyebrow: "更多選擇", moq: "最低訂購", pcs: "件",

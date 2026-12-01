@@ -415,3 +415,32 @@ export const reviews = sqliteTable(
   },
   (t) => [uniqueIndex("reviews_order_product_uq").on(t.orderId, t.productId), index("reviews_product").on(t.productId, t.status)],
 );
+
+/**
+ * 設計款：為某一件商品量身做好的現成設計，當成獨立商品販售（有自己的頁面與網址）。
+ * 下單時用底層商品的價格與印刷流程，訂單直接帶入這份設計稿（designs）
+ */
+export const designProducts = sqliteTable(
+  "design_products",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull().unique(),
+    productId: integer("product_id").notNull().references(() => products.id),
+    designId: text("design_id").notNull().references(() => designs.id),
+    title: text("title").notNull(),
+    titleEn: text("title_en").notNull().default(""),
+    description: text("description").notNull().default(""),
+    descriptionEn: text("description_en").notNull().default(""),
+    /** 風格標籤，例如「浮世繪」「3D 黏土」 */
+    style: text("style").notNull().default(""),
+    styleEn: text("style_en").notNull().default(""),
+    /** 這款設計固定的商品顏色（例如杯子內彩）；null 表示商品沒有顏色可選 */
+    colorName: text("color_name"),
+    /** 情境照（選填）放第一張，接著是排版產生的每一面示意圖 */
+    coverImage: text("cover_image"),
+    sort: integer("sort").notNull().default(0),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("design_products_product").on(t.productId, t.active)],
+);

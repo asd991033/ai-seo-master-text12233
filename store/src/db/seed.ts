@@ -10,6 +10,7 @@ import { and, eq, like, ne } from "drizzle-orm";
 import { db, schema } from "./index";
 import { importCatalog, type ImportData } from "../lib/importer";
 import { sampleAssets } from "./sample-assets";
+import DESIGN_PRODUCTS from "../lib/design-products.json";
 
 const STORAGE = path.resolve(process.env.STORAGE_DIR ?? "./data/files");
 
@@ -23,6 +24,28 @@ async function asset(name: string, content: string) {
 const QTYS = [50, 100, 300, 500, 1000];
 const FACTOR = [1, 0.86, 0.72, 0.62, 0.54];
 const ladder = (base: number, qtys = QTYS) => qtys.map((q, i) => ({ minQty: q, unitPrice: Math.round(base * FACTOR[i] * 10) / 10 }));
+
+type DesignProductSeed = { slug: string; sku: string; designId: string; title: string; titleEn?: string; description?: string; descriptionEn?: string; style?: string; styleEn?: string; colorName?: string | null; coverImage?: string | null; sort?: number; active?: boolean };
+
+/**
+ * 設計款：src/lib/design-products.json 列出的每一款（以 slug upsert）。
+ * 設計稿（designs）必須已存在於這個資料庫，找不到商品或設計稿的就略過
+ */
+async function seedDesignProducts() {
+  let n = 0;
+  for (const d of DESIGN_PRODUCTS as DesignProductSeed[]) {
+    const [p] = await db.select({ id: schema.products.id }).from(schema.products).where(eq(schema.products.sku, d.sku));
+    const [des] = await db.select({ id: schema.designs.id, productId: schema.designs.productId }).from(schema.designs).where(eq(schema.designs.id, d.designId));
+    if (!p || !des || des.productId !== p.id) continue;
+    const v = {
+      productId: p.id, designId: d.designId, title: d.title, titleEn: d.titleEn ?? "", description: d.description ?? "", descriptionEn: d.descriptionEn ?? "",
+      style: d.style ?? "", styleEn: d.styleEn ?? "", colorName: d.colorName ?? null, coverImage: d.coverImage ?? null, sort: d.sort ?? 0, active: d.active ?? true,
+    };
+    await db.insert(schema.designProducts).values({ slug: d.slug, ...v }).onConflictDoUpdate({ target: schema.designProducts.slug, set: v });
+    n++;
+  }
+  if (n) console.log(`[seed] design products: ${n}`);
+}
 
 /**
  * 取消下單流程測試留下的訂單（2026-11-29 在正式站實測時建立）。
@@ -87,6 +110,7 @@ async function main() {
 
   await seedPosts();
   await cancelQaOrders();
+  await seedDesignProducts();
   if (!demo) return seedAdmin();
 
   // ---- 示範商品 ----

@@ -1,0 +1,85 @@
+"use client";
+import { useMemo, useState } from "react";
+import { metaTrack, track } from "@/lib/track";
+import { useMarket, useMoney, useNav, useT } from "@/market/client";
+import { quoteLine, QuoteError, variantKey, type PrintSelection, type ProductPricing } from "@/lib/pricing";
+import { saveDraft, useCart } from "@/lib/cart";
+
+export type DesignBuyProps = {
+  title: string;
+  designId: string;
+  previewUrl: string | null;
+  colorName: string | null;
+  faceNames: string[];
+  prints: PrintSelection[];
+  product: { id: number; slug: string; sku: string; name: string; sizes: string[]; pricing: ProductPricing };
+};
+
+/** 設計款的購買區：選尺寸與數量、看單價，加入購物車／直接購買，或打開線上排版修改這份設計 */
+export function DesignBuy({ d }: { d: DesignBuyProps }) {
+  const t = useT(), fmt = useMoney(), market = useMarket(), nav = useNav();
+  const add = useCart((s) => s.add);
+  const p = d.product;
+  const [size, setSize] = useState(p.sizes[0] ?? null);
+  const [qtyText, setQtyText] = useState(String(p.pricing.moq));
+  const qty = Number(qtyText);
+  const variant = variantKey(d.colorName, size);
+  const { quote, error } = useMemo(() => {
+    try { return { quote: quoteLine(p.pricing, qty, d.prints, variant), error: null }; }
+    catch (e) { return { quote: null, error: e instanceof QuoteError ? t.errors.quote[e.code] ?? e.message : String(e) }; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qty, variant]);
+
+  const name = `${d.title}｜${p.name}`;
+  function buy(next: "/cart" | "/checkout") {
+    if (!quote) return;
+    add({ productId: p.id, slug: p.slug, sku: p.sku, name, image: d.previewUrl, colorName: d.colorName, sizeName: size, qty, prints: d.prints, designId: d.designId, previewUrl: d.previewUrl ?? undefined });
+    track("add_to_cart", { currency: market.currency, value: quote.total, items: [{ item_id: p.sku, item_name: name, quantity: qty, price: quote.unitAllIn }] });
+    metaTrack("AddToCart", { content_ids: [p.sku], content_type: "product", contents: [{ id: p.sku, quantity: qty }], value: quote.total, currency: market.currency });
+    nav.push(next);
+  }
+  /** 打開線上排版並載入這份設計（存檔後會變成客戶自己的新設計，原本的設計款不受影響） */
+  function edit() {
+    try {
+      saveDraft({ slug: p.slug, qty: Number.isInteger(qty) && qty >= p.pricing.moq ? qty : p.pricing.moq, colorName: d.colorName, sizeName: size, prints: d.prints });
+      sessionStorage.setItem(`design-load:${p.slug}`, d.designId);
+    } catch { /* 無法暫存時仍可進設計器 */ }
+    nav.push(`/design/${p.slug}`);
+  }
+
+  const step = (n: number) => setQtyText(String(Math.max(p.pricing.moq, (Number.isInteger(qty) ? qty : p.pricing.moq) + n)));
+  return (
+    <div className="rounded-[14px] border border-line bg-white p-5" data-testid="design-buy">
+      {d.colorName && <div className="mb-3 text-[13px]"><span className="text-mute">{t.designs.color}：</span>{d.colorName}</div>}
+      {p.sizes.length > 1 && (
+        <div className="mb-4">
+          <div className="mb-2 text-[13px] text-mute">{t.designs.size}</div>
+          <div className="flex flex-wrap gap-2">
+            {p.sizes.map((s) => <button key={s} type="button" onClick={() => setSize(s)} className={`rounded-full border px-3.5 py-1.5 text-[13px] ${s === size ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>{s}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="mb-4">
+        <div className="mb-2 text-[13px] text-mute">{t.designs.qty}</div>
+        <div className="flex w-fit items-center rounded-full border border-line">
+          <button type="button" aria-label="-" onClick={() => step(-1)} className="h-10 w-10 text-lg">−</button>
+          <input value={qtyText} onChange={(e) => setQtyText(e.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" aria-label={t.designs.qty} className="h-10 w-14 bg-transparent text-center text-[15px] outline-none" data-testid="design-qty" />
+          <button type="button" aria-label="+" onClick={() => step(1)} className="h-10 w-10 text-lg">＋</button>
+        </div>
+      </div>
+      {d.faceNames.length > 0 && <div className="mb-4 text-[12.5px] text-mute">{t.designs.faces}：{d.faceNames.join("、")}・{t.designs.included}</div>}
+      {quote ? (
+        <div className="mb-4 flex items-baseline justify-between border-t border-line pt-4">
+          <span className="text-[13px] text-mute">{t.designs.unit} {fmt(quote.unitAllIn)}</span>
+          <span className="text-[13px]">{t.designs.subtotal} <b className="text-[18px]" data-testid="design-total">{fmt(quote.total)}</b></span>
+        </div>
+      ) : error && <div className="mb-4 rounded-[10px] bg-danger/10 p-3 text-[13px] text-danger">{error}</div>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[14px]" data-testid="design-add">{t.designs.addCart}</button>
+        <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-primary py-3 text-[14px] font-bold" data-testid="design-buy-now">{t.designs.buyNow}</button>
+      </div>
+      <button type="button" onClick={edit} className="mt-3 w-full rounded-full border border-dashed border-ink/40 py-3 text-[13.5px] hover:border-ink" data-testid="design-edit">✎ {t.designs.edit}</button>
+      <p className="mt-2 text-center text-[11.5px] text-mute">{t.designs.editHint}</p>
+    </div>
+  );
+}
