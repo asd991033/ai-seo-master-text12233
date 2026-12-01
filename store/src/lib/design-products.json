@@ -3953,5 +3953,181 @@
    "/files/uploads/8bda6ddb52437ac312f280b8.jpg",
    "/files/uploads/b7d3d49de401a4eb63c9342e.jpg"
   ]
+ },
+ {
+  "slug": "moffle-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "3a124764fec0dd2872ad269b",
+  "title": "Moffle 鬆餅床法蘭絨毛毯",
+  "titleEn": "Moffle Waffle Bed Blanket",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "Moffle 窩在一塊大鬆餅上睡著了，頭頂是蜂蜜月亮和小星星。超柔法蘭絨，蓋著午睡剛剛好。",
+  "descriptionEn": "Moffle fast asleep on a giant waffle under a honey moon. Super-soft flannel, made for naps.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 140,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/468257ba9bdc7caeef9fd4cd.jpg",
+   "/files/uploads/6a61b4c4b9ddb48209e06f18.jpg",
+   "/files/uploads/c7a5002828fb7bbf5aa8910a.jpg",
+   "/files/uploads/265a6c2ead7a7d9779b904e4.jpg",
+   "/files/uploads/4503912a68870cbc959a312b.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "e3b892275c61b26e60b75d20",
+  "title": "Jellie 雲朵泡泡法蘭絨毛毯",
+  "titleEn": "Jellie Cloud Dream Blanket",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "Jellie 在雲朵和泡泡之間睡得好香，薄荷與粉色的夢幻夜空。超柔法蘭絨，抱著追劇也好用。",
+  "descriptionEn": "Jellie drifting to sleep among clouds and bubbles in a mint-and-pink night sky. Super-soft flannel.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 139,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/60287a772807bcd798334a13.jpg",
+   "/files/uploads/e32314578ed5311b02640a34.jpg",
+   "/files/uploads/b05d4512ba2ba04c27dacb54.jpg",
+   "/files/uploads/79b222c0d35414d665258a75.jpg",
+   "/files/uploads/68b9611ac43a3fe34fd24d8b.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-mousepad",
+  "sku": "HC-FJLLAF",
+  "designId": "4b07ca4c11def767047fb09a",
+  "title": "Peeko 上班中滑鼠墊",
+  "titleEn": "Peeko Working Hard Mouse Pad",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "Peeko 坐在小書桌前認真打電腦，旁邊的鬆餅疊得像一疊公文。防滑橡膠底，辦公桌上的小夥伴。",
+  "descriptionEn": "Peeko hard at work on a tiny laptop, with waffles stacked like paperwork. Non-slip rubber base.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 138,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/2db4c955167136f6d935d046.jpg",
+   "/files/uploads/3630a71e8853fb2a310d926d.jpg",
+   "/files/uploads/245e571f1fbdf09acbe401ca.jpg",
+   "/files/uploads/0626e1e0689e0bd807616a60.jpg",
+   "/files/uploads/4bbb27cd2e16f17eb8b65df7.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-mousepad",
+  "sku": "HC-FJLLAF",
+  "designId": "97699db26a94d38cc0a09fb5",
+  "title": "Nibbo 偷吃零食滑鼠墊",
+  "titleEn": "Nibbo Snack Raid Mouse Pad",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "Nibbo 趴著啃一塊大餅乾，旁邊散了一地零食，一看就是抽屜被打劫了。防滑橡膠底。",
+  "descriptionEn": "Nibbo munching a giant cookie in the middle of a raided snack drawer. Non-slip rubber base.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 137,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/da97ee37a785066ad08e6b9b.jpg",
+   "/files/uploads/30dcd4c5c9c3ffdc3e159dbc.jpg",
+   "/files/uploads/56c2893034db87e401550664.jpg",
+   "/files/uploads/857afd0ec2dc6797db363e2c.jpg",
+   "/files/uploads/c447cb6c3e9606e2d5e907ce.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-bottle",
+  "sku": "HC-PZLYDW",
+  "designId": "817a4cb425c9853348d803ef",
+  "title": "Peeko 運動保溫水壺",
+  "titleEn": "Peeko Workout Bottle",
+  "style": "Peeko 系列",
+  "styleEn": "Peeko collection",
+  "description": "脖子掛著毛巾、拿著小水壺慢跑的 Peeko，旁邊有球鞋和啞鈴。18oz 不鏽鋼保溫，運動通勤都好帶。",
+  "descriptionEn": "Peeko jogging with a towel and a tiny bottle, with sneakers and dumbbells around. 18oz insulated steel.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 136,
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/208fb3fa9b656d636d493d47.jpg",
+   "/files/uploads/f20391b77bb136a277beabcf.jpg",
+   "/files/uploads/a6f623dc47d7adc6b10e97bb.jpg",
+   "/files/uploads/d664d12a43ec3964b27f1359.jpg",
+   "/files/uploads/2d28397413b39422c66ea9f2.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-mugsq",
+  "sku": "HC-6FZJRF",
+  "designId": "daf6e958dde0925adc03480b",
+  "title": "Nibbo 咖啡泡澡馬克杯",
+  "titleEn": "Nibbo Coffee Bath Mug",
+  "style": "Nibbo 系列",
+  "styleEn": "Nibbo collection",
+  "description": "Nibbo 把整杯咖啡當浴缸泡，手上還拿著一塊餅乾，熱氣和棉花糖一起冒出來。",
+  "descriptionEn": "Nibbo taking a bath in a cup of coffee, biscuit in hand, with steam and marshmallows.",
+  "kind": "art",
+  "colorName": "橙色",
+  "sort": 135,
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/459dced287cc9cc9345d21d7.jpg",
+   "/files/uploads/f0b2ced3a041db2ce9810417.jpg",
+   "/files/uploads/0ae7fc56ec3e447819eadac4.jpg",
+   "/files/uploads/fb2e98fa893cce764de20640.jpg",
+   "/files/uploads/b6b5398375d592fee11f4833.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-canvasl",
+  "sku": "HC-YBABXG",
+  "designId": "0f069cfe58a9a4e34e6d7e12",
+  "title": "Jellie 泡泡彩虹橫式無框畫",
+  "titleEn": "Jellie Bubble Rainbow Canvas",
+  "style": "Jellie 系列",
+  "styleEn": "Jellie collection",
+  "description": "Jellie 躺在雲上吹泡泡，泡泡飛出去變成小星星，背景是一道淡淡的彩虹。",
+  "descriptionEn": "Jellie on a cloud blowing bubbles that turn into stars, with a soft rainbow behind.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 134,
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/1ce2af235c54fec6927c0304.jpg",
+   "/files/uploads/f031dbd6c71b1045301c7786.jpg",
+   "/files/uploads/a3111fb6b23d19a2d8feebf5.jpg",
+   "/files/uploads/28bf6b23b1cd2cd5523f3110.jpg",
+   "/files/uploads/7c5b2a603ba7120739522e3b.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-apron",
+  "sku": "HC-7RB8IO",
+  "designId": "84a67c5e51fa78825f6fa127",
+  "title": "Moffle 小廚師防水圍裙",
+  "titleEn": "Moffle Little Chef Apron",
+  "style": "Moffle 系列",
+  "styleEn": "Moffle collection",
+  "description": "戴著廚師帽的 Moffle 正在翻鬆餅，旁邊一疊淋了蜂蜜的鬆餅和草莓。斜紋防水布料，附口袋。",
+  "descriptionEn": "Moffle in a chef hat flipping waffles, with a honey-drizzled stack and strawberries. Water-resistant twill with a pocket.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 133,
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/69dc09e955d1162abb7bd4b0.jpg",
+   "/files/uploads/d63aa9b8c79286eb36db0683.jpg",
+   "/files/uploads/011ad1f85cf6130b6793bff9.jpg",
+   "/files/uploads/cd3e933d9a0e11776413ba05.jpg",
+   "/files/uploads/ba7da6b8c936ce2def341314.jpg"
+  ]
  }
 ]
