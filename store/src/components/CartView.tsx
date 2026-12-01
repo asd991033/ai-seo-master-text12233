@@ -163,7 +163,7 @@ export function CartView() {
                   {item.prints.length > 0 && (
                     <li className="text-gold">
                       {item.designId ? `✓ ${t.cart.design}` : item.artworkUrl ? `✓ ${t.cart.artwork}：${item.artworkName ?? ""}` : t.cart.artworkLater}
-                      {item.designId && !item.ip && <Link href={`/design/${item.slug}?edit=${item.designId}&item=${item.id}`} className="no-print ml-2 underline hover:text-forest">{t.cart.editDesign}</Link>}
+                      {item.designId && (!item.ip || item.ipParent) && <Link href={`/design/${item.slug}?edit=${item.designId}&item=${item.id}`} className="no-print ml-2 underline hover:text-forest">{t.cart.editDesign}</Link>}
                     </li>
                   )}
                 </ul>

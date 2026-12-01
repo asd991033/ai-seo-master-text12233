@@ -146,7 +146,7 @@ export default function en(m: Market): Dict {
     },
     designs: {
       art: "Original characters", artLead: "Kindmark's own designer-toy characters — Moffle, Jellie, Peeko and Nibbo — on mugs, totes, cushions and wall art.", gift: "Personalised gifts", giftLead: "Gift designs by recipient. Change the name and message to your own, from 1 piece.",
-      editable: "Personalise", editPrimary: "Add my own text", giftHint: "Change the name and message, or order with the sample text.",
+      editable: "Personalise", editPrimary: "Add my own text", giftHint: "Change the name and message, or order with the sample text.", ipGiftHint: "The character artwork stays as is; change the names and message. Same price at any quantity.",
       find: "Find a design", findEyebrow: "Designs", findLead: "Not sure what to print? Pick a ready-made design and order it, or add your own text.", findLeadAll: "Not sure what to print? Browse our ready-made designs and order in a tap.", nav: "Designs", eyebrow: "Kindmark originals", title: "Ready-made designs", lead: "Original artwork made for each product by our designers. Pick a design and order it as is, or open it in the designer to add your own name or tweak details.",
       all: "All", count: (n: number) => `${n} designs`, by: (p: string) => `Printed on: ${p}`, from: "from", style: "Style",
       qty: "Quantity", size: "Size", color: "Colour", faces: "Print areas", unit: "Unit price", subtotal: "Subtotal (excl. delivery)",
@@ -220,7 +220,7 @@ export default function en(m: Market): Dict {
         failed: "Generation failed. Please try again in a moment.", off: "AI design is not available right now.",
         terms: "Do not upload or generate content that infringes someone else's copyright, trademark or likeness. You are responsible for the artwork you print.",
       },
-      textContent: "Text", addText: "Add text", addImage: "Upload image", defaultText: "Your Text", undo: "Undo", redo: "Redo", delete: "Delete", duplicate: "Duplicate",
+      ipLocked: "The character artwork is a Kindmark original and can\u2019t be changed. Click any text to add your own names and message.", textContent: "Text", addText: "Add text", addImage: "Upload image", defaultText: "Your Text", undo: "Undo", redo: "Redo", delete: "Delete", duplicate: "Duplicate",
       forward: "Bring forward", backward: "Send backward", centerH: "Centre horizontally", centerV: "Centre vertically", fit: "Fit to area",
       showDieline: "Show dieline", font: "Font", fontSize: "Size", fill: "Colour", bold: "Bold", italic: "Italic", align: "Align",
       printArea: "Print area", printPx: "Print file", safeLine: "Safe line", legendCut: "Cut line", legendFold: "Fold line", legendArea: "Print area", legendSafe: "Safe line (keep important content inside)",

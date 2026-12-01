@@ -51,12 +51,17 @@ export function printLabel(p: ProductFull, s: PrintSelection): string {
   return `${pos?.name ?? s.positionCode}｜${area?.name ?? s.areaCode}｜${method?.name ?? s.methodCode}${method?.perColor ? ` ${s.colors} ${t.product.colorsUnit}` : ""}`;
 }
 
-/** 這些設計稿中，屬於角色 IP 周邊（design_products.character 有值）的 */
-async function ipDesignIds(ids: string[]): Promise<Set<string>> {
+/** 這些設計稿中，屬於角色 IP 周邊（design_products.character 有值），或是從角色送禮款改文字存出來的 */
+export async function ipDesignIds(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
+  const uniq = [...new Set(ids)];
+  const children = await db.select({ id: schema.designs.id, parentId: schema.designs.parentId }).from(schema.designs)
+    .where(and(inArray(schema.designs.id, uniq), isNotNull(schema.designs.parentId)));
+  const all = [...new Set([...uniq, ...children.map((c) => c.parentId!)])];
   const rows = await db.select({ id: schema.designProducts.designId }).from(schema.designProducts)
-    .where(and(inArray(schema.designProducts.designId, [...new Set(ids)]), isNotNull(schema.designProducts.character)));
-  return new Set(rows.map((r) => r.id));
+    .where(and(inArray(schema.designProducts.designId, all), isNotNull(schema.designProducts.character)));
+  const ip = new Set(rows.map((r) => r.id));
+  return new Set(uniq.filter((id) => ip.has(id) || children.some((c) => c.id === id && ip.has(c.parentId!))));
 }
 
 /** 伺服器端重新計價：商品、印刷、版費，以及整張訂單的空運 / 海運運費 */

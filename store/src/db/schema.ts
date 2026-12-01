@@ -220,6 +220,8 @@ export const designs = sqliteTable("designs", {
   previewUrl: text("preview_url"),
   /** 從哪裡存的：null 本站；shopify 從 Shopify 商店嵌入的排版器（訂單在 Shopify，不會自動清理） */
   source: text("source"),
+  /** 從哪一份設計款改出來的（角色送禮款只改文字時記下原稿，結帳照角色 IP 價格計算） */
+  parentId: text("parent_id"),
   createdAt: integer("created_at").notNull().default(now),
 });
 

@@ -19,6 +19,8 @@ export type CartItem = {
   designSlug?: string;
   /** 角色 IP 周邊：固定價格、不開放修改設計 */
   ip?: boolean;
+  /** 角色送禮款改過文字：原本那份設計款的設計稿編號（再次編輯時一樣只能改文字） */
+  ipParent?: string;
   previewUrl?: string;
   artworkUrl?: string;
   artworkName?: string;

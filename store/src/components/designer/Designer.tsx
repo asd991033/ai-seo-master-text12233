@@ -121,6 +121,9 @@ function clipFor(fabric: Fabric, q: { ax: number; ay: number; aw: number; ah: nu
   return new fabric.Rect({ left: q.ax, top: q.ay, width: q.aw, height: q.ah, absolutePositioned: true });
 }
 
+/** 存檔用效果圖的邊長（px） */
+const MOCK_PX = 1600;
+
 export default function Designer({ product }: { product: DesignerProduct }) {
   const t = useT();
   const market = useMarket();
@@ -171,6 +174,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   const planRef = useRef<Placement[]>([]);
   const editItem = useRef<string | null>(null);
   const shopify = useRef<{ shop: string; variant: string; qty: number } | null>(null);
+  /** 角色送禮款：只能改文字，角色圖案鎖住（parent 是原本設計款的設計稿） */
+  const ipLock = useRef<{ parent: string; slug?: string; title?: string } | null>(null);
+  const [locked, setLocked] = useState(false);
   /** 自動排版時順便輸出其他角度的效果圖（設計款圖庫用） */
   const wantAngles = useRef(false);
   const outputs = useRef<Record<string, Output>>({});
@@ -194,6 +200,13 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     }
     // 從線上客服「我要自己調整」進來：載回客服排好的版面繼續改
     let load: string | null = null;
+    try {
+      // 角色送禮款只在「從設計款頁載入那份設計」時才鎖住（避免殘留的暫存鎖到一般排版）
+      const raw = sessionStorage.getItem(`design-ip:${product.slug}`);
+      sessionStorage.removeItem(`design-ip:${product.slug}`);
+      const v = raw ? JSON.parse(raw) as { parent?: string; slug?: string; title?: string } : null;
+      if (v?.parent && /^[0-9a-f]{24}$/.test(v.parent) && sessionStorage.getItem(`design-load:${product.slug}`) === v.parent) { ipLock.current = { parent: v.parent, slug: v.slug, title: v.title }; setLocked(true); }
+    } catch { /* 沒有暫存 */ }
     try { load = sessionStorage.getItem(`design-load:${product.slug}`); if (load) sessionStorage.removeItem(`design-art:${product.slug}`); } catch { /* 沒有暫存 */ }
     if (load && /^[\w-]{6,40}$/.test(load)) {
       // 載入完成才清掉暫存（開發模式會執行兩次，太早清掉第二次就讀不到）
@@ -216,6 +229,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       .then((j: { data: Record<string, { json: Doc }> }) => {
         for (const [code, d] of Object.entries(j.data)) if (d.json?.canvas) docs.current[code] = { canvas: d.json.canvas, pxPerMm: d.json.pxPerMm };
         editItem.current = item.id;
+        if (item.ipParent) { ipLock.current = { parent: item.ipParent, slug: item.designSlug, title: item.name }; setLocked(true); }
         setDraft({ slug: product.slug, qty: item.qty, colorName: item.colorName, sizeName: item.sizeName, prints: item.prints });
       })
       .catch(() => setDraft(loadDraft(product.slug)));
@@ -337,7 +351,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const det = ref.color.details[idx ?? ref.idx] ?? ref.color.details[0];
       if (!det) return null;
       const faces: Record<number, CanvasImageSource> = {};
-      const tex = size >= 700 ? 1536 : 640;
+      const tex = size >= 1200 ? 2048 : size >= 700 ? 1536 : 640;
       for (const [pi, pos] of product.positions.entries()) {
         const view = ref.hc.views[pi] ?? ref.hc.views.find((v) => v.name === pos.name);
         if (!view) continue;
@@ -491,6 +505,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         const dx = q.ax - o0.x * k, dy = q.ay - o0.y * k;
         if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) canvas.getObjects().forEach((o) => { o.set({ left: o.left + dx, top: o.top + dy }); o.setCoords(); });
       }
+      // 角色送禮款：圖案鎖住不能選、不能動，只能改文字
+      if (ipLock.current) canvas.getObjects().forEach((o) => { if (!o.isType("textbox", "i-text", "text")) o.set({ selectable: false, evented: false, hoverCursor: "default" }); });
       applyClip(i);
       canvas.requestRenderAll();
       loading.current = false;
@@ -928,6 +944,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
 
   async function addImage(file: File | undefined) {
     const fabric = fabricRef.current, canvas = canvasRef.current;
+    if (ipLock.current) return;
     if (!file || !fabric || !canvas || !g) return;
     setBusy(t.product.uploading);
     setError(null);
@@ -1089,8 +1106,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       // 這張效果圖已經用在前面的面（例如鑰匙圈正反面共用一張、只看得到正面）或根本沒有：改用這一面自己的平面示意，避免兩面看起來一樣
       const shared = selected.slice(0, i).some((s0) => detailFor(s0.pos.code) === idx);
       if (idx >= 0 && !shared) {
-        const out = await renderHc(false, 800, idx).catch(() => null);
-        if (out) return out.toDataURL("image/jpeg", 0.88);
+        // 商品頁大圖在手機高解析螢幕會放大 2–3 倍：存檔的效果圖用 1600px
+        const out = await renderHc(false, MOCK_PX, idx).catch(() => null);
+        if (out) return out.toDataURL("image/jpeg", 0.9);
       }
     }
     if (auto && drawMock(c, false)) return c.toDataURL("image/jpeg", 0.88);
@@ -1135,7 +1153,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         previewImg ??= mockup;
         positions[s.pos.code] = { ...rest, mockup };
       }
-      const res = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id, positions, preview: previewImg, ...(shopify.current ? { source: "shopify" } : {}) }) });
+      const res = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id, positions, preview: previewImg, ...(shopify.current ? { source: "shopify" } : {}), ...(ipLock.current ? { parentId: ipLock.current.parent } : {}) }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
       if (next === "chat") {
@@ -1148,8 +1166,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           const used = new Set(selected.map((s0) => { const v = ref.hc.views[product.positions.findIndex((x) => x.code === s0.pos.code)]; return v ? (detailViews(ref.color.details[ref.idx]).includes(v.id) ? ref.idx : ref.color.details.findIndex((d) => detailViews(d).includes(v.id))) : -1; }));
           for (const [i, d] of ref.color.details.entries()) {
             if (used.has(i) || angles.length >= 5 || !detailViews(d).some((v) => usedViews.has(v))) continue;
-            const out = await renderHc(false, 800, i).catch(() => null);
-            if (out) angles.push(out.toDataURL("image/jpeg", 0.86));
+            const out = await renderHc(false, MOCK_PX, i).catch(() => null);
+            if (out) angles.push(out.toDataURL("image/jpeg", 0.88));
           }
         }
         chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, previews: json.mockups, angles, faces: Object.keys(positions).map((code) => product.positions.find((x) => x.code === code)?.name ?? code), slug: product.slug, sku: product.sku, draft });
@@ -1167,7 +1185,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       if (editItem.current) useCart.getState().replace(editItem.current, { designId: json.id, previewUrl: json.previewUrl });
       else {
         metaTrack("AddToCart", { content_ids: [product.sku], content_type: "product", contents: [{ id: product.sku, quantity: draft.qty }], currency: market.currency });
-        addToCart({ productId: product.id, slug: product.slug, sku: product.sku, name: product.name, image: product.image, colorName: draft.colorName, sizeName: draft.sizeName ?? null, qty: draft.qty, prints: draft.prints, designId: json.id, previewUrl: json.previewUrl });
+        const lock = ipLock.current;
+        addToCart({ productId: product.id, slug: product.slug, sku: product.sku, name: lock?.title ?? product.name, image: product.image, colorName: draft.colorName, sizeName: draft.sizeName ?? null, qty: draft.qty, prints: draft.prints, designId: json.id, previewUrl: json.previewUrl, ...(lock ? { ip: true, ipParent: lock.parent, ...(lock.slug ? { designSlug: lock.slug } : {}) } : {}) });
       }
       nav.push(next);
       return true;
@@ -1192,6 +1211,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
 
   const activeObj = canvasRef.current?.getActiveObject();
   const layers = (canvasRef.current?.getObjects() ?? [])
+    .filter((o) => !locked || o.isType("textbox", "i-text", "text"))
     .map((o, i) => ({
       o,
       label: o.isType("textbox", "i-text", "text") ? `${t.designer.layerText}：${(o as Textbox).text.replace(/\s+/g, " ").slice(0, 14)}` : `${t.designer.layerImage} ${i + 1}`,
@@ -1257,7 +1277,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         <aside className="max-lg:contents lg:space-y-4">
           <div className="card grid grid-cols-2 gap-2 p-3 max-lg:order-1 lg:block lg:space-y-2">
             {/* AI 設計放在最上面，用漸層底色和說明文字讓客戶一眼看到 */}
-            {aiOn && (
+            {locked && <p className="col-span-2 rounded-lg bg-sand px-3 py-2 text-xs leading-relaxed text-mute" data-testid="ip-lock-note">{t.designer.ipLocked}</p>}
+            {aiOn && !locked && (
               <button type="button" onClick={() => setAiOpen(true)} disabled={!ready} data-testid="ai-open"
                 className="col-span-2 flex w-full items-center gap-3 rounded-xl bg-gradient-to-r from-[#6d28d9] via-[#c026d3] to-[#f97316] px-4 py-3 text-left text-white shadow-md lg:gap-2 lg:px-3 transition hover:brightness-110 disabled:opacity-50">
                 <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-lg lg:h-7 lg:w-7 lg:text-sm">✦</span>
@@ -1269,9 +1290,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
               </button>
             )}
             <button type="button" className={tool} onClick={() => addText()} disabled={!ready}>Ｔ　{t.designer.addText}</button>
-            <button type="button" className={tool} onClick={() => fileInput.current?.click()} disabled={!ready}>▣　{t.designer.addImage}</button>
+            {!locked && <button type="button" className={tool} onClick={() => fileInput.current?.click()} disabled={!ready}>▣　{t.designer.addImage}</button>}
             <input ref={fileInput} type="file" accept=".png,.jpg,.jpeg,.webp,.svg" className="sr-only" onChange={(e) => addImage(e.target.files?.[0])} data-testid="image-input" />
-            <div className="col-span-2 flex items-center gap-2 px-1 py-1 text-sm">
+            <div className={`col-span-2 flex items-center gap-2 px-1 py-1 text-sm ${locked ? "hidden" : ""}`}>
               <span className="flex-1">{t.designer.bg}</span>
               <input type="color" aria-label={t.designer.bg} className="h-8 w-10 rounded border border-line" value={bg ?? "#ffffff"} onChange={(e) => setBackground(e.target.value)} disabled={!ready} />
               <button type="button" className={mini} onClick={() => setBackground(null)} disabled={!bg}>{t.designer.clearBg}</button>

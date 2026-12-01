@@ -9,7 +9,7 @@ import { saveDraft, useCart } from "@/lib/cart";
 export type DesignBuyProps = {
   title: string;
   kind: "art" | "gift";
-  /** 角色 IP 周邊：固定單價（一件售價加 20%），不開放修改設計 */
+  /** 角色 IP 周邊：固定單價（一件售價加 20%），不開放修改設計；角色送禮款（kind gift）只開放改文字 */
   ip?: boolean;
   slug: string;
   designId: string;
@@ -48,6 +48,9 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
     try {
       saveDraft({ slug: p.slug, qty: Number.isInteger(qty) && qty >= p.pricing.moq ? qty : p.pricing.moq, colorName: d.colorName, sizeName: size, prints: d.prints });
       sessionStorage.setItem(`design-load:${p.slug}`, d.designId);
+      // 角色送禮款：排版器只開放改文字，存檔後照角色 IP 價格計算
+      if (d.ip) sessionStorage.setItem(`design-ip:${p.slug}`, JSON.stringify({ parent: d.designId, slug: d.slug, title: d.title }));
+      else sessionStorage.removeItem(`design-ip:${p.slug}`);
     } catch { /* 無法暫存時仍可進設計器 */ }
     nav.push(`/design/${p.slug}`);
   }
@@ -83,7 +86,7 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
         // 送禮客製：主要動作是改成自己的名字與祝福語；也能直接用範例文字下單
         <>
           <button type="button" onClick={edit} className="btn-primary w-full py-3.5 text-[15px] font-bold" data-testid="design-edit">✎ {t.designs.editPrimary}</button>
-          <p className="mt-2 mb-3 text-center text-[11.5px] text-mute">{t.designs.giftHint}</p>
+          <p className="mt-2 mb-3 text-center text-[11.5px] text-mute">{d.ip ? t.designs.ipGiftHint : t.designs.giftHint}</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[13.5px]" data-testid="design-add">{t.designs.addCart}</button>
             <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-outline py-3 text-[13.5px]" data-testid="design-buy-now">{t.designs.buyNow}</button>

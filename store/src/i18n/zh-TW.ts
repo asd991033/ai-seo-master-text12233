@@ -145,7 +145,7 @@ const dict = {
   },
   designs: {
     art: "原創角色", artLead: "Kindmark 自己的潮玩角色 Moffle、Jellie、Peeko、Nibbo，杯子、帆布袋、抱枕、掛畫等周邊直接買。", gift: "送禮客製", giftLead: "依送禮對象挑設計，名字和祝福語都可以改成你的，一件就能做。",
-    editable: "可改文字", editPrimary: "改成我的文字", giftHint: "名字、祝福語都能改，也可以直接用範例文字下單。",
+    editable: "可改文字", editPrimary: "改成我的文字", giftHint: "名字、祝福語都能改，也可以直接用範例文字下單。", ipGiftHint: "角色圖案固定，名字和祝福語都能改；不分數量同一個價格。",
     find: "找設計", findEyebrow: "設計款", findLead: "不知道放什麼？挑一款現成設計，點進去就能直接下單或改成你的文字。", findLeadAll: "不知道放什麼？看看我們的現成設計，點進去就能下單。", nav: "設計款", eyebrow: "Kindmark 原創設計", title: "設計款專區", lead: "設計師為每件商品量身打造的原創設計，挑好喜歡的款式直接下單；想改成自己的名字或細節，也可以一鍵進線上排版修改。",
     all: "全部", count: (n: number) => `${n} 款設計`, by: (p: string) => `印製商品：${p}`, from: "起", style: "風格",
     qty: "數量", size: "尺寸", color: "顏色", faces: "印刷面", unit: "單價", subtotal: "小計（未含運費）",
@@ -219,7 +219,7 @@ const dict = {
       failed: "生成失敗，請稍後再試一次。", off: "AI 設計目前沒有開放。",
       terms: "請勿上傳或生成他人擁有著作權、商標或肖像權的內容。你需要對送印的圖案負責。",
     },
-    textContent: "文字內容", addText: "加入文字", addImage: "上傳圖片", defaultText: "Your Text", undo: "復原", redo: "重做", delete: "刪除", duplicate: "複製",
+    ipLocked: "角色圖案為 Kindmark 原創，無法修改；點選文字即可改成你的名字與祝福語。", textContent: "文字內容", addText: "加入文字", addImage: "上傳圖片", defaultText: "Your Text", undo: "復原", redo: "重做", delete: "刪除", duplicate: "複製",
     forward: "上移一層", backward: "下移一層", centerH: "水平置中", centerV: "垂直置中", fit: "等比放入",
     showDieline: "顯示刀模", font: "字體", fontSize: "字級", fill: "顏色", bold: "粗體", italic: "斜體", align: "對齊",
     printArea: "印刷範圍", printPx: "印刷檔",  safeLine: "安全線", legendCut: "裁切線", legendFold: "摺線", legendArea: "印刷範圍", legendSafe: "安全線（重要內容請放在內側）",
