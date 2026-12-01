@@ -1472,5 +1472,281 @@
   "kind": "art",
   "colorName": null,
   "sort": 106
+ },
+ {
+  "slug": "gift-mug-dad-bbq",
+  "sku": "HC-XGECBI",
+  "designId": "6b8f334d955ee04bab7f8013",
+  "title": "給爸爸：烤肉之王",
+  "titleEn": "King of the Grill Mug",
+  "style": "復古插畫",
+  "styleEn": "Retro illustration",
+  "description": "烤肉架、漢堡和等著分一口的狗狗，寫上「King of the Grill」，送愛烤肉的爸爸剛剛好。",
+  "descriptionEn": "A grill, burgers and a hopeful pup with 'King of the Grill' for Dad.",
+  "kind": "gift",
+  "colorName": "紅色",
+  "sort": 187,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-mug-teacher-apple",
+  "sku": "HC-XGECBI",
+  "designId": "6f6bc114f8ad5526375df232",
+  "title": "謝師：最棒的老師",
+  "titleEn": "Best Teacher Ever Mug",
+  "style": "水粉插畫",
+  "styleEn": "Gouache",
+  "description": "復古課桌、紅蘋果、地球儀和書本，寫上「Best Teacher Ever」和老師的名字。",
+  "descriptionEn": "A vintage desk, red apple, globe and books with 'Best Teacher Ever' and their name.",
+  "kind": "gift",
+  "colorName": "紅色",
+  "sort": 188,
+  "occasions": [
+   "teacher"
+  ]
+ },
+ {
+  "slug": "gift-mug-farewell",
+  "sku": "HC-XGECBI",
+  "designId": "aa0d3a5e97e49dccce028e85",
+  "title": "歡送：祝你一路順風",
+  "titleEn": "Good Luck Farewell Mug",
+  "style": "輕快水粉",
+  "styleEn": "Light gouache",
+  "description": "紙飛機、行李箱和熱氣球，寫上祝福和同事名字，歡送、離職、調職都適合。",
+  "descriptionEn": "A paper plane, suitcase and hot-air balloon to send off a coworker with good wishes.",
+  "kind": "gift",
+  "colorName": "綠色",
+  "sort": 189,
+  "occasions": [
+   "office"
+  ]
+ },
+ {
+  "slug": "gift-mug-bday-cheers",
+  "sku": "HC-XGECBI",
+  "designId": "6bc0a5e803650a0089bd0eaf",
+  "title": "生日：乾杯慶祝",
+  "titleEn": "Cheers Birthday Mug",
+  "style": "典雅水粉",
+  "styleEn": "Elegant gouache",
+  "description": "香檳乾杯、層層蛋糕和牡丹花，寫上幾歲生日和壽星名字，大人的生日禮物。",
+  "descriptionEn": "Clinking champagne, a tiered cake and peonies with the age and birthday name.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 190,
+  "occasions": [
+   "birthday",
+   "bestie"
+  ]
+ },
+ {
+  "slug": "gift-mug-love-coffee",
+  "sku": "HC-XGECBI",
+  "designId": "6ba3b36e92dedaf7badf0d5f",
+  "title": "給另一半：你和我",
+  "titleEn": "You & Me Mug",
+  "style": "浪漫水粉",
+  "styleEn": "Romantic gouache",
+  "description": "兩杯愛心拉花咖啡、樹下長椅上的兩個人，寫上「You & Me」和你們的名字。",
+  "descriptionEn": "Two heart lattes and a couple on a bench, with 'You & Me' and your names.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 191,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-mug-dog-dad",
+  "sku": "HC-XGECBI",
+  "designId": "8927b44fa675991e6c4a67af",
+  "title": "毛孩：狗狗爸爸",
+  "titleEn": "Dog Dad Mug",
+  "style": "歡樂水粉",
+  "styleEn": "Cheerful gouache",
+  "description": "黃金獵犬、臘腸和柯基在草地上玩，寫上「Dog Dad」和毛孩的名字。",
+  "descriptionEn": "A golden retriever, dachshund and corgi at play with 'Dog Dad' and your dogs' names.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 192,
+  "occasions": [
+   "pet",
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-mug-newyear",
+  "sku": "HC-XGECBI",
+  "designId": "4ea15ed212cd5dfd111d85c5",
+  "title": "新年：新年快樂",
+  "titleEn": "Happy New Year Mug",
+  "style": "節慶水粉",
+  "styleEn": "Festive gouache",
+  "description": "深藍夜空下的金色煙火、午夜時鐘和香檳，寫上新年祝福和家族名稱。",
+  "descriptionEn": "Gold fireworks, a midnight clock and champagne with 'Happy New Year' and your family name.",
+  "kind": "gift",
+  "colorName": "黑色",
+  "sort": 193,
+  "occasions": [
+   "festive"
+  ]
+ },
+ {
+  "slug": "gift-mug-bestie-travel",
+  "sku": "HC-XGECBI",
+  "designId": "c3017e379e9a5e4771dfb685",
+  "title": "閨蜜：旅行好夥伴",
+  "titleEn": "Travel Buddies Mug",
+  "style": "復古夏日",
+  "styleEn": "Retro summer",
+  "description": "海灘上的草帽、墨鏡和相機，還有棕櫚樹旁的露營車，寫上你們的名字。",
+  "descriptionEn": "Sun hats, a camera and a camper van by the sea with 'Travel Buddies' and your names.",
+  "kind": "gift",
+  "colorName": "淺藍",
+  "sort": 194,
+  "occasions": [
+   "bestie"
+  ]
+ },
+ {
+  "slug": "gift-tote-dad-camp",
+  "sku": "HC-GZWYDU",
+  "designId": "fe742b8a500ebb570c18ef85",
+  "title": "給爸爸：冒險老爸",
+  "titleEn": "Adventure Dad Tote",
+  "style": "國家公園海報風",
+  "styleEn": "National-park poster",
+  "description": "帳篷、獨木舟、松林和營火，爸爸帶著孩子看風景，寫上「Adventure Dad」和孩子的名字。",
+  "descriptionEn": "Tent, canoe, pines and a campfire as Dad shows the kids the view, with your names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 195,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-tote-teacher-bloom",
+  "sku": "HC-FJ4ZO5",
+  "designId": "21df71508559c56a5652409e",
+  "title": "謝師：謝謝你讓我們開花",
+  "titleEn": "Helping Us Bloom Tote",
+  "style": "歡樂水粉",
+  "styleEn": "Joyful gouache",
+  "description": "一排小盆栽用彩色鉛筆當支架慢慢開花，寫上謝謝老師的話和班級名稱。",
+  "descriptionEn": "Seedlings staked with coloured pencils blooming into flowers, with a thank-you and your class.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 196,
+  "occasions": [
+   "teacher"
+  ]
+ },
+ {
+  "slug": "gift-tote-bestie-beach",
+  "sku": "HC-GZWYDU",
+  "designId": "03c6d58a9e59e5661404ebed",
+  "title": "閨蜜：海邊好姊妹",
+  "titleEn": "Salty Besties Tote",
+  "style": "復古水粉",
+  "styleEn": "Retro gouache",
+  "description": "兩個好朋友坐在沙灘看夕陽，旁邊有陽傘、衝浪板和小狗，寫上你們的名字。",
+  "descriptionEn": "Two friends watching the sunset with an umbrella, surfboards and a pup, plus your names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 197,
+  "occasions": [
+   "bestie"
+  ]
+ },
+ {
+  "slug": "gift-tote-bday-cake",
+  "sku": "HC-FJ4ZO5",
+  "designId": "a694289b1dec5494e6f5864f",
+  "title": "生日：許個願吧",
+  "titleEn": "Make a Wish Tote",
+  "style": "典雅水粉",
+  "styleEn": "Elegant gouache",
+  "description": "三層生日蛋糕、氣球、禮物和花，寫上「Make a Wish」和壽星的名字。",
+  "descriptionEn": "A three-tier cake with balloons, gifts and flowers, 'Make a Wish' and the birthday name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 198,
+  "occasions": [
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-tote-love-paris",
+  "sku": "HC-GZWYDU",
+  "designId": "314b4029e5e4ac60de956cdc",
+  "title": "給另一半：巴黎黃昏",
+  "titleEn": "Love You More Tote",
+  "style": "夢幻水粉",
+  "styleEn": "Dreamy gouache",
+  "description": "黃昏的巴黎街角、咖啡館燈串和牽手散步的兩個人，寫上情話和你們的名字。",
+  "descriptionEn": "A Paris street at dusk with café lights and a couple hand in hand, plus your names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 199,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-tote-dog",
+  "sku": "HC-FJ4ZO5",
+  "designId": "16df3fcfbcf6e8f4322d182d",
+  "title": "毛孩：狗狗媽媽",
+  "titleEn": "Dog Mom Tote",
+  "style": "歡樂水粉",
+  "styleEn": "Cheerful gouache",
+  "description": "柯基、黃金獵犬和巴哥坐在小雛菊草地上，寫上「Dog Mom」和毛孩的名字。",
+  "descriptionEn": "A corgi, golden retriever and pug in a daisy meadow with 'Dog Mom' and their names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 200,
+  "occasions": [
+   "pet",
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-tote-thanks-team",
+  "sku": "HC-GZWYDU",
+  "designId": "ee79d732fce7abd6b586a572",
+  "title": "辦公室：謝謝你的一切",
+  "titleEn": "Thank You for Everything Tote",
+  "style": "清新水粉",
+  "styleEn": "Fresh gouache",
+  "description": "牛皮紙包著的向日葵與鬱金香花束，寫上感謝的話，送主管、同事或歡送都適合。",
+  "descriptionEn": "A wrapped sunflower and tulip bouquet with a heartfelt thank-you from the team.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 201,
+  "occasions": [
+   "office"
+  ]
+ },
+ {
+  "slug": "gift-tote-baby",
+  "sku": "HC-FJ4ZO5",
+  "designId": "70191f11b8cc0b4c2bcee2bc",
+  "title": "新生兒：你好小寶貝",
+  "titleEn": "Hello Little One Tote",
+  "style": "粉彩水粉",
+  "styleEn": "Pastel gouache",
+  "description": "嬰兒床、星星雲朵吊飾、小熊、長頸鹿和兔子，寫上寶寶的名字，送新手媽媽。",
+  "descriptionEn": "A crib with a star mobile, teddy bear, giraffe and bunny with the baby's name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 202,
+  "occasions": [
+   "mom",
+   "birthday"
+  ]
  }
 ]
