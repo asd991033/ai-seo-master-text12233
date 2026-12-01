@@ -14,6 +14,9 @@ import { MetaEvent } from "@/components/MetaPageView";
 import { getDesignProduct, listDesignProducts } from "@/lib/design-products";
 import { occasionByKey, occasionName } from "@/config/occasions";
 import { characterByKey } from "@/config/characters";
+import { sizeTable } from "@/lib/size-table";
+import { unitFor } from "@/lib/units";
+import { fmtNum } from "@/config/markets";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await initMarket();
   const d = await getDesignProduct((await params).slug);
   if (!d) return {};
-  const description = t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null).slice(0, 155);
+  const ch = characterByKey(d.character), en = currentMarket().locale === "en";
+  // 角色 IP 周邊不開放修改，說明不寫「可線上修改」
+  const description = (ch
+    ? (en ? `${d.title}: official ${ch.name} merch by Kindmark${d.fromPrice != null ? `, ${fmtMoney(d.fromPrice)}` : ""}. An original designer-toy character, printed to order.` : `${d.title}：Kindmark 原創角色 ${ch.name} 官方周邊${d.fromPrice != null ? `，${fmtMoney(d.fromPrice)}` : ""}。潮玩風原創角色，下單後印製。`)
+    : t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null)).slice(0, 155);
   return { title: t.designs.metaTitle(d.title, d.productName), description, alternates: alts(`/designs/${d.slug}`), openGraph: { title: d.title, description, type: "website", images: d.images.slice(0, 1) } };
 }
 
@@ -37,6 +44,11 @@ export default async function DesignPage({ params }: Props) {
   // 角色 IP 周邊：固定價、不開放修改、不連到原本的商品頁，推薦同角色的其他周邊
   const ch = characterByKey(d.character);
   const en = mkt.locale === "en";
+  // 尺寸規格：原商品的尺碼表（說明已依市場換成 cm／英吋）
+  const size = sizeTable(p.description);
+  const sizeLine = p.sizeText && !/單一尺碼|one size|free size/i.test(p.sizeText) ? p.sizeText : "";
+  const imperial = unitFor(mkt.code) === "in";
+  const weight = p.unitWeightG ? (imperial ? `${fmtNum(Math.round((p.unitWeightG / 28.35) * 10) / 10)} oz` : `${fmtNum(p.unitWeightG)} g`) : "";
   const more = ch
     ? (await listDesignProducts()).filter((x) => x.character === ch.key && x.slug !== d.slug).slice(0, 8)
     : (await listDesignProducts({ productId: p.id, limit: 13 })).filter((x) => x.slug !== d.slug).slice(0, 8);
@@ -77,6 +89,23 @@ export default async function DesignPage({ params }: Props) {
               {p.methods.length > 0 && <li>{t.product.method}：{p.methods.map((m) => m.name).join("、")}</li>}
               <li>{t.product.leadDays}：{p.leadDays} {t.product.days}</li>
             </ul>
+            {(size || sizeLine || weight) && (
+              <div className="mt-5 rounded-xl border border-line p-4" data-testid="size-spec">
+                <div className="text-[12px] font-semibold tracking-wide">{en ? "Size & specs" : "尺寸規格"}</div>
+                {size && size.rows.length > 0 && (
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full text-[12.5px] tabular-nums">
+                      <thead><tr className="text-left text-mute">{size.head.map((h, i) => <th key={i} className="whitespace-nowrap py-1 pr-3 font-normal">{h}</th>)}</tr></thead>
+                      <tbody>{size.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="whitespace-nowrap py-1.5 pr-3">{c}</td>)}</tr>)}</tbody>
+                    </table>
+                  </div>
+                )}
+                {!size?.rows.length && sizeLine && <div className="mt-2 text-[12.5px]">{sizeLine}</div>}
+                {size?.notes.map((n) => <div key={n} className="mt-2 text-[12.5px]">{n}</div>)}
+                {weight && <div className="mt-2 text-[12px] text-mute">{t.product.weight}：{weight}</div>}
+                <div className="mt-2 text-[11px] text-mute">{en ? "Measured by hand; allow a small tolerance." : "手工測量，可能有些微誤差。"}</div>
+              </div>
+            )}
             <div className="mt-6">
               <DesignBuy d={{
                 title: d.title, kind: d.kind, slug: d.slug, ...(ch ? { ip: true } : {}), designId: d.designId, previewUrl: d.images.find((u) => u.startsWith("/files/")) ?? d.image, colorName: d.colorName, faceNames: d.faceNames, prints: d.prints,
