@@ -8,7 +8,7 @@ import { responsive } from "@/lib/img";
 import { fmtMoney } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
 import { listDesignProducts } from "@/lib/design-products";
-import { CHARACTERS, characterByKey, type Character } from "@/config/characters";
+import { CHARACTERS, LINE_LABEL, characterByKey, type Character } from "@/config/characters";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +63,7 @@ export default async function CharacterPage({ params }: Props) {
             <div className="flex flex-wrap gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-black tracking-[.15em] text-white" style={{ background: c.theme.ink }}>KINDMARK ORIGINAL</span>
               <span className="rounded-full border-2 px-3 py-0.5 text-[11px] font-black tracking-[.15em]" style={{ borderColor: c.theme.ink }}>IP No.{String(idx).padStart(2, "0")}</span>
+              <span className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-black">{L(LINE_LABEL[c.line])}</span>
             </div>
             <h1 className="mt-4 text-[64px] leading-[.9] font-black tracking-tight md:text-[104px]">{c.name}</h1>
             <div className="mt-3 inline-block -rotate-2 rounded-xl px-3 py-1 text-[18px] font-black text-white shadow-[0_6px_0_rgba(0,0,0,.12)]" style={{ background: c.theme.accent }}>{L(c.nick)}</div>

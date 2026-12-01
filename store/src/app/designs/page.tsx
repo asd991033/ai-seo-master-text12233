@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { listDesignProducts, type DesignCard as Card } from "@/lib/design-products";
 import { DesignCard } from "@/components/DesignCard";
 import { Slider } from "@/components/Slider";
-import { CHARACTERS } from "@/config/characters";
+import { CHARACTERS, LINE_LABEL } from "@/config/characters";
 import { OCCASIONS, SERIES_PHOTO, occasionByKey, occasionName, occasionTag } from "@/config/occasions";
 
 export const dynamic = "force-dynamic";
@@ -135,6 +135,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
                 <span className="block px-2 pt-3 pb-1" style={{ color: c.theme.ink }}>
                   <span className="block text-[24px] leading-none font-black">{c.name}</span>
                   <span className="mt-1 block text-[12px] font-bold" style={{ color: c.theme.accent }}>{en ? c.nick.en : c.nick.zh}</span>
+                  <span className="mt-2 inline-block rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-black">{en ? LINE_LABEL[c.line].en : LINE_LABEL[c.line].zh}</span>
                   <span className="mt-2 block text-[12px] font-black underline underline-offset-4">{en ? "Shop merch" : "看周邊"} →</span>
                 </span>
               </Link>

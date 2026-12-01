@@ -6,6 +6,8 @@
 type Text = { zh: string; en: string };
 export type Character = {
   key: string;
+  /** 角色系列：cute 療癒可愛系；quirky 個性記憶點系 */
+  line: "cute" | "quirky";
   name: string;
   nick: Text;
   tagline: Text;
@@ -23,6 +25,7 @@ const img = (key: string, name: string) => `/lifestyle/characters/${key}/${name}
 export const CHARACTERS: Character[] = [
   {
     key: "moffle",
+    line: "cute",
     name: "Moffle",
     nick: { zh: "鬆餅寶寶", en: "The Waffle Baby" },
     tagline: { zh: "戴著剛出爐鬆餅帽的小寶寶，奶油一融化就代表它很開心。", en: "A little one in a freshly baked waffle hood — when the butter melts, it's happy." },
@@ -50,6 +53,7 @@ export const CHARACTERS: Character[] = [
   },
   {
     key: "jellie",
+    line: "cute",
     name: "Jellie",
     nick: { zh: "果凍寶寶", en: "The Jelly Dreamer" },
     tagline: { zh: "從夢裡的果凍雲掉下來的寶寶，心情都寫在半透明的果凍臉上。", en: "A baby who fell from a jelly cloud in a dream — every feeling shows on its see-through jelly face." },
@@ -75,6 +79,65 @@ export const CHARACTERS: Character[] = [
     ],
     images: { hero: img("jellie", "hero"), turnaround: img("jellie", "turnaround"), details: img("jellie", "details"), expressions: img("jellie", "expressions"), poses: img("jellie", "poses") },
   },
+  {
+    key: "peeko",
+    line: "quirky",
+    name: "Peeko",
+    nick: { zh: "神秘鬆餅頭", en: "The Mystery Waffle Head" },
+    tagline: { zh: "永遠戴著方形鬆餅頭盔，只從一格露出發光的眼睛——沒有人看過它的臉。", en: "Always hiding inside a square waffle helmet, with only glowing eyes peeking through one square — no one has ever seen its face." },
+    story: [
+      { zh: "Peeko 是鬆餅小鎮最神秘的居民。它總是戴著一頂方形鬆餅頭盔，只從其中一格露出兩顆發光的橘色眼睛，連最好的朋友都沒看過它的臉。", en: "Peeko is the most mysterious resident of Waffle Town. It always wears a square waffle helmet, with two glowing orange eyes peeking through one square — not even its best friends have seen its face." },
+      { zh: "它很害羞，卻很愛送禮：常常在半夜偷偷把愛心鬆餅放在朋友門口，被發現時會躲到門後，只露出那兩顆發亮的眼睛。", en: "It's shy but loves giving gifts — at night it sneaks heart-shaped waffles onto friends' doorsteps, and when caught it hides behind the door with only its glowing eyes showing." },
+      { zh: "據說在極少數的時候，Peeko 會把頭盔掀開一點點……但大家看到的，永遠只有黑暗中的兩點光。", en: "Rumour has it that once in a long while Peeko lifts its helmet a little… but all anyone ever sees are two points of light in the dark." },
+    ],
+    traits: [
+      { label: { zh: "個性", en: "Personality" }, value: { zh: "害羞、神秘、默默付出", en: "Shy, mysterious, quietly kind" } },
+      { label: { zh: "喜歡", en: "Loves" }, value: { zh: "半夜送禮物、愛心鬆餅、躲貓貓", en: "Midnight gift drops, heart waffles, hide-and-seek" } },
+      { label: { zh: "招牌", en: "Signature" }, value: { zh: "方形鬆餅頭盔、發光的眼睛", en: "Square waffle helmet and glowing eyes" } },
+      { label: { zh: "秘密", en: "Secret" }, value: { zh: "沒有人看過它的臉", en: "No one has ever seen its face" } },
+    ],
+    theme: { bg: "#cdeee0", accent: "#e8892b", ink: "#2b4a40" },
+    palette: [
+      { name: { zh: "烤鬆餅", en: "Toasted waffle" }, hex: "#D49A4E" },
+      { name: { zh: "楓糖", en: "Maple syrup" }, hex: "#B8641E" },
+      { name: { zh: "發光橘", en: "Glow orange" }, hex: "#FF8A1F" },
+      { name: { zh: "毛衣薄荷", en: "Cardigan mint" }, hex: "#A9DCC6" },
+      { name: { zh: "麻糬白", en: "Mochi white" }, hex: "#F6F1E8" },
+      { name: { zh: "鞋子焦糖", en: "Caramel shoes" }, hex: "#8A5427" },
+    ],
+    images: { hero: img("peeko", "hero"), turnaround: img("peeko", "turnaround"), details: img("peeko", "details"), expressions: img("peeko", "expressions"), poses: img("peeko", "poses") },
+  },
+  {
+    key: "nibbo",
+    line: "quirky",
+    name: "Nibbo",
+    nick: { zh: "偷吃鬼", en: "The Little Snack Thief" },
+    tagline: { zh: "兩隻鬆餅耳朵都被自己偷咬了一口，嘴邊永遠沾著奶油。", en: "It has nibbled a bite out of both of its own waffle ears, and there's always cream on its face." },
+    story: [
+      { zh: "Nibbo 是甜點店裡的頭號偷吃嫌犯。它的兩隻鬆餅耳朵，都在某個嘴饞的深夜被自己咬掉了一口——它堅持那是「試吃」。", en: "Nibbo is the bakery's number-one snacking suspect. Both of its waffle ears lost a bite one hungry midnight — it insists that was just 'taste-testing'." },
+      { zh: "頭頂的甜甜圈糖霜帽、臉頰上的餅乾屑和嘴邊的奶油，都是它犯案的證據。被抓到時，它會一邊心虛地斜眼看你，一邊把吃一半的甜甜圈藏到背後。", en: "The donut-glaze cap, the cookie crumbs on its cheeks and the cream on its mouth are all evidence. When caught, it gives you a guilty side-eye while hiding a half-eaten donut behind its back." },
+      { zh: "雖然嘴饞，Nibbo 其實很大方，最好吃的那一口一定會留給朋友。", en: "For all its snacking, Nibbo is generous — it always saves the best bite for a friend." },
+    ],
+    traits: [
+      { label: { zh: "個性", en: "Personality" }, value: { zh: "嘴饞、心虛、其實很大方", en: "Greedy, guilty, secretly generous" } },
+      { label: { zh: "喜歡", en: "Loves" }, value: { zh: "甜甜圈、馬卡龍、半夜的冰箱", en: "Donuts, macarons, the fridge at midnight" } },
+      { label: { zh: "招牌", en: "Signature" }, value: { zh: "被咬一口的鬆餅耳朵", en: "Waffle ears with a bite taken out" } },
+      { label: { zh: "口頭禪", en: "Catchphrase" }, value: { zh: "「我只是試吃……」", en: "\"I was only taste-testing…\"" } },
+    ],
+    theme: { bg: "#fbdccb", accent: "#e0607e", ink: "#5a3428" },
+    palette: [
+      { name: { zh: "麻糬蜜桃", en: "Mochi peach" }, hex: "#F2C7AE" },
+      { name: { zh: "鬆餅耳", en: "Waffle ear" }, hex: "#D9A35A" },
+      { name: { zh: "糖霜奶白", en: "Glaze cream" }, hex: "#F7E8C8" },
+      { name: { zh: "彩色糖粒", en: "Sprinkle pink" }, hex: "#F08AA6" },
+      { name: { zh: "巧克力", en: "Chocolate" }, hex: "#6B3B26" },
+      { name: { zh: "糖粒藍", en: "Sprinkle blue" }, hex: "#7CC6E8" },
+    ],
+    images: { hero: img("nibbo", "hero"), turnaround: img("nibbo", "turnaround"), details: img("nibbo", "details"), expressions: img("nibbo", "expressions"), poses: img("nibbo", "poses") },
+  },
 ];
+
+
+export const LINE_LABEL = { cute: { zh: "療癒可愛系", en: "Cute line" }, quirky: { zh: "個性記憶點系", en: "Quirky line" } } as const;
 
 export const characterByKey = (k: string | null | undefined) => CHARACTERS.find((c) => c.key === k) ?? null;
