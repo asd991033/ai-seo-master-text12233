@@ -3703,5 +3703,255 @@
    "/files/uploads/65600142607de35cd3d1bfce.jpg",
    "/files/uploads/00c1a219a8524f5b169d7867.jpg"
   ]
+ },
+ {
+  "slug": "moffle-gift-bday-mug",
+  "sku": "HC-XGECBI",
+  "designId": "072ebf639888e0475185af64",
+  "title": "Moffle 生日快樂馬克杯",
+  "titleEn": "Moffle Birthday Mug",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 捧著插了一根蠟燭的小蛋糕笑咪咪，上面印「Happy Birthday」和壽星名字，名字和祝福語都能改。",
+  "descriptionEn": "Moffle holding a little birthday cake with one candle, with 'Happy Birthday' and a name above — change the words to your own.",
+  "kind": "gift",
+  "colorName": "橙色",
+  "sort": 240,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/7b2cdfcb8e2c5f2eab1175b5.jpg",
+   "/files/uploads/aa9b157334fb1d81c655fecd.jpg",
+   "/files/uploads/598c3c2d5e6b2ddbb0d5fc11.jpg",
+   "/files/uploads/5dfdc1bcba1cb81a5a9c2257.jpg",
+   "/files/uploads/1b417177293dfed526e55260.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-gift-bday-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "ecd35ea7a220c3cd47a1b4b6",
+  "title": "Nibbo 偷吃蛋糕生日帆布袋",
+  "titleEn": "Nibbo Birthday Cake Tote",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 趁大家不注意，先偷咬了一口三層生日蛋糕。上面印生日祝福和名字，文字都能改，前後兩面印刷。",
+  "descriptionEn": "Nibbo caught taking the first bite of a three-tier birthday cake. Change the birthday message and name to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 239,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/05c5003d26640f4a227350a8.jpg",
+   "/files/uploads/0a8fae4bf942848b9d7e74b5.jpg",
+   "/files/uploads/f065adccac50da6b8abe61f0.jpg",
+   "/files/uploads/8f16bed5a122f1725c0954bd.jpg",
+   "/files/uploads/c19940f18c469ea9c1fe80e8.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-gift-mom-mug",
+  "sku": "HC-XGECBI",
+  "designId": "a01edd549e1818c079446fa7",
+  "title": "Jellie 最棒的媽媽馬克杯",
+  "titleEn": "Jellie Best Mom Mug",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 抱著一大束粉色鬱金香送給媽媽，上面印「Best Mom Ever」和你的署名，文字都能改。",
+  "descriptionEn": "Jellie bringing Mom a big bunch of pink tulips, with 'Best Mom Ever' and your name — change the words to your own.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 238,
+  "occasions": [
+   "mom"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/d0965c23cc61482a96e90850.jpg",
+   "/files/uploads/a16e87a777c2fefa90f5cd58.jpg",
+   "/files/uploads/8f6058b5ccc5dca5a461da88.jpg",
+   "/files/uploads/ae3caa262a2d8098749bf38f.jpg",
+   "/files/uploads/4f9427b0299f9580e3ae0ba5.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-gift-mom-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "f862a8612c8d86a99a90b3f7",
+  "title": "Moffle 康乃馨媽媽保溫杯",
+  "titleEn": "Moffle Carnation Mama Tumbler",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 捧著一束康乃馨，上面印「Mama」和孩子們的名字，杯身散落小康乃馨和愛心，文字都能改。",
+  "descriptionEn": "Moffle with a bunch of carnations, 'Mama' and the kids' names above, little carnations all around.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 237,
+  "occasions": [
+   "mom"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/56ed22e80e3fed576838b798.jpg",
+   "/files/uploads/5acd81f3d0cd29e447ef4045.jpg",
+   "/files/uploads/e83e761eea364a0f63ceb294.jpg",
+   "/files/uploads/308e70e95f84ef2dd3265f9c.jpg",
+   "/files/uploads/4f23c78950f4c045000f793f.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-gift-dad-mug",
+  "sku": "HC-XGECBI",
+  "designId": "09e40844963c4b415f7b97dc",
+  "title": "Peeko 最棒的爸爸馬克杯",
+  "titleEn": "Peeko Best Dad Mug",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "打著小領帶、端著咖啡的 Peeko，上面印「Best Dad Ever」和你的署名，杯身是小魚和釣鉤，文字都能改。",
+  "descriptionEn": "Peeko in a tiny tie with a coffee, 'Best Dad Ever' and your name above, with little fish and hooks around.",
+  "kind": "gift",
+  "colorName": "綠色",
+  "sort": 236,
+  "occasions": [
+   "dad"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/1215fa4d4dcbf535ec234cb2.jpg",
+   "/files/uploads/07f93e081b6311c3e53c8ba9.jpg",
+   "/files/uploads/93c81160f5b2afb2b11cb04b.jpg",
+   "/files/uploads/6c945e4a6d46fd3b1e79576d.jpg",
+   "/files/uploads/fc19529a4ad0035f0f25c4a5.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-gift-dad-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "a28e20ef6aa30b15300e994a",
+  "title": "Nibbo 烤肉超人爸爸保溫杯",
+  "titleEn": "Nibbo Super Dad Tumbler",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "穿著格子圍裙、拿著鍋鏟和漢堡的 Nibbo，上面印「Super Dad」和你的署名，文字都能改。",
+  "descriptionEn": "Nibbo in a gingham apron with a spatula and a burger, 'Super Dad' and your name above.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 235,
+  "occasions": [
+   "dad"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/25d4966a6d3bc942256ffa30.jpg",
+   "/files/uploads/7d4b068926e1937e193eca44.jpg",
+   "/files/uploads/eefdc92f5dffb3eb6dd37b7b.jpg",
+   "/files/uploads/7e031e44fa0c308689539d5d.jpg",
+   "/files/uploads/cf0cb454c6bb884861ac446f.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-jellie-love-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "aff65a13962be114432bfb1a",
+  "title": "Moffle × Jellie 你和我無框畫",
+  "titleEn": "Moffle × Jellie You & Me Canvas",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 和 Jellie 坐在雲朵上一起抱著粉紅愛心，上面印「You & Me」和你們的名字、年份，文字都能改。",
+  "descriptionEn": "Moffle and Jellie on a cloud sharing a pink heart, with 'You & Me', your names and the year.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 234,
+  "occasions": [
+   "love"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/0720d73474aa09ab786675ec.jpg",
+   "/files/uploads/d2584a93fb26e54b899a35f5.jpg",
+   "/files/uploads/47b101e9669e94bf5076066d.jpg",
+   "/files/uploads/7fbb05b646c8a500201a5a7f.jpg",
+   "/files/uploads/a60f0456afb40867cc97ac61.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-jellie-love-mug",
+  "sku": "HC-XGECBI",
+  "designId": "a2a01be2fb8fbe0f030c0050",
+  "title": "Moffle × Jellie 情侶馬克杯",
+  "titleEn": "Moffle × Jellie Couple Mug",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 和 Jellie 害羞地一起捧著紅色愛心，上面印你們的名字和一句話，文字都能改。",
+  "descriptionEn": "Moffle and Jellie blushing over one red heart, with your names and a line of your own above.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 233,
+  "occasions": [
+   "love"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/674bba836b21360aa3504d0c.jpg",
+   "/files/uploads/a9bb1aac34a4d1d416e0a547.jpg",
+   "/files/uploads/a9cdc01fc8c08542c644e986.jpg",
+   "/files/uploads/979f1868946735db31fb5275.jpg",
+   "/files/uploads/f85d495b599d851a3cf7e9e4.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-gift-teacher-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "46d4f0449b8ca85888485605",
+  "title": "Peeko 謝謝老師帆布袋",
+  "titleEn": "Peeko Thank You Teacher Tote",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 從一疊書後面探出頭、捧著紅蘋果，上面印「Thank You, Teacher」和班級署名，文字都能改。",
+  "descriptionEn": "Peeko peeking out from a stack of books with a red apple, 'Thank You, Teacher' and your class name above.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 232,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/65e672e4f8f46a2c89bf180f.jpg",
+   "/files/uploads/ad7862816fb8c6b83c6036bb.jpg",
+   "/files/uploads/d00a08b53db0c42fc8c0604f.jpg",
+   "/files/uploads/aae5e2d2fa1075a2600a4106.jpg",
+   "/files/uploads/e5f8151fbbb87960856607cb.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-gift-grad-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "06accc125991edab6b8f3027",
+  "title": "Moffle 畢業快樂無框畫",
+  "titleEn": "Moffle Graduation Canvas",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "戴上學士帽、拿著畢業證書的 Moffle，上面印「Congrats, Grad!」和屆數、名字，文字都能改。",
+  "descriptionEn": "Moffle in a graduation cap holding a diploma, with 'Congrats, Grad!', the class year and a name above.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 231,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/7add1afaa878999420a4507e.jpg",
+   "/files/uploads/08684b4f24885377b4619fb6.jpg",
+   "/files/uploads/39230799715fe623c5f40cbb.jpg",
+   "/files/uploads/8bda6ddb52437ac312f280b8.jpg",
+   "/files/uploads/b7d3d49de401a4eb63c9342e.jpg"
+  ]
  }
 ]
