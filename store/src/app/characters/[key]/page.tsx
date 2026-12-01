@@ -108,7 +108,7 @@ export default async function CharacterPage({ params }: Props) {
                   <div className="px-1 pt-3" style={ink}>
                     <h3 className="line-clamp-1 text-[15px] font-black">{d.title}</h3>
                     <div className="mt-0.5 line-clamp-1 text-[12px] opacity-60">{d.productName}</div>
-                    {d.fromPrice != null && <div className="mt-1.5 text-[15px] font-black">{fmtMoney(d.fromPrice)} <span className="text-[12px] font-medium opacity-60">{t.designs.from}</span></div>}
+                    {d.fromPrice != null && <div className="mt-1.5 text-[15px] font-black">{fmtMoney(d.fromPrice)}</div>}
                   </div>
                 </Link>
               ))}

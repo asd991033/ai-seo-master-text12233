@@ -153,7 +153,7 @@ export function CartView() {
               <ItemThumb item={item} />
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between gap-3">
-                  <Link href={`/products/${item.slug}`} className="font-bold hover:text-forest">{item.name}</Link>
+                  <Link href={item.designSlug ? `/designs/${item.designSlug}` : `/products/${item.slug}`} className="font-bold hover:text-forest">{item.name}</Link>
                   <button type="button" onClick={() => remove(item.id)} className="no-print shrink-0 text-xs text-mute hover:text-danger">{t.cart.remove}</button>
                 </div>
                 <div className="mt-1 text-xs text-mute">{item.sku}{item.colorName && `・${item.colorName}`}{item.sizeName && `・${convertDims(item.sizeName, unitFor(market.code))}`}</div>
@@ -163,7 +163,7 @@ export function CartView() {
                   {item.prints.length > 0 && (
                     <li className="text-gold">
                       {item.designId ? `✓ ${t.cart.design}` : item.artworkUrl ? `✓ ${t.cart.artwork}：${item.artworkName ?? ""}` : t.cart.artworkLater}
-                      {item.designId && <Link href={`/design/${item.slug}?edit=${item.designId}&item=${item.id}`} className="no-print ml-2 underline hover:text-forest">{t.cart.editDesign}</Link>}
+                      {item.designId && !item.ip && <Link href={`/design/${item.slug}?edit=${item.designId}&item=${item.id}`} className="no-print ml-2 underline hover:text-forest">{t.cart.editDesign}</Link>}
                     </li>
                   )}
                 </ul>

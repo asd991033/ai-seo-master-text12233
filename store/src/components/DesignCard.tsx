@@ -20,7 +20,7 @@ export function DesignCard({ d, compact = false }: { d: Card; compact?: boolean 
       <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
         <h3 className="line-clamp-1 text-[13.5px] leading-[1.3] font-semibold tracking-normal">{d.title}</h3>
         <div className="mt-0.5 line-clamp-1 text-[11.5px] text-mute">{d.productName}</div>
-        {d.fromPrice != null && <div className="mt-1.5 text-[13px] font-semibold">{fmtMoney(d.fromPrice)} <span className="font-normal text-mute">{t.designs.from}</span></div>}
+        {d.fromPrice != null && <div className="mt-1.5 text-[13px] font-semibold">{fmtMoney(d.fromPrice)} {!d.character && <span className="font-normal text-mute">{t.designs.from}</span>}</div>}
       </div>
     </Link>
   );

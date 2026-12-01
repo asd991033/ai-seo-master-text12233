@@ -163,3 +163,19 @@ export function priceFromCost(cost: number, marginRate: number, fx = 1): number 
   if (!(marginRate >= 0 && marginRate < 1)) throw new Error("毛利率需介於 0 與 1 之間");
   return Math.ceil(cost / (1 - marginRate) - 1e-9);
 }
+
+/** 角色 IP 周邊的加價比例：以一件的售價（含印刷）再加 20%，不分數量都同一個價 */
+export const IP_MARKUP = 1.2;
+
+/**
+ * 角色 IP 周邊的固定單價報價：沒有數量折扣（批發價），也不另計版費。
+ * digits：幣別小數位（新台幣 0、外幣 2）。
+ */
+export function flatQuote(p: ProductPricing, qty: number, selections: PrintSelection[], variant?: string | null, digits = 0): LineQuote {
+  if (!Number.isInteger(qty) || qty < 1) throw new QuoteError("BAD_QTY", "qty must be a positive integer");
+  const base = quoteLine(p, Math.max(1, p.moq), selections, variant);
+  const f = 10 ** digits;
+  const unit = Math.round(base.unitAllIn * IP_MARKUP * f) / f;
+  const total = Math.round(unit * qty * f) / f;
+  return { ...base, qty, baseUnitPrice: unit, goodsTotal: total, extraFaces: 0, extraFaceUnit: 0, extraFaceTotal: 0, printTotal: 0, setupTotal: 0, total, unitAllIn: unit };
+}

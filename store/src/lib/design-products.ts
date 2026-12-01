@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { currentMarket } from "@/market/server";
 import type { Market } from "@/config/markets";
 import { getProductsByIds, type ProductFull } from "./catalog";
-import { priceRange, tiersFor, variantKey, type PrintSelection } from "./pricing";
+import { flatQuote, priceRange, tiersFor, variantKey, type PrintSelection } from "./pricing";
 
 const { designProducts, designs } = schema;
 
@@ -89,9 +89,17 @@ async function load(where: ReturnType<typeof and>, limit: number, m: Market) {
   return { rows, prods: pm, ds: new Map(ds.map((d) => [d.id, d])) };
 }
 
-function card(r: Row, p: ProductFull, d: DesignRow | undefined, en: boolean): DesignCard {
+/** 角色 IP 周邊的固定單價（一件售價加 20%，不分數量） */
+function ipPrice(p: ProductFull, d: DesignRow | undefined, colorName: string | null, digits: number): number | null {
+  try {
+    const variant = p.pricing.variants ? variantKey(colorName ?? p.colors[0]?.name ?? null, p.sizes[0] ?? null) : null;
+    return flatQuote(p.pricing, 1, printsOf(p, d).prints, variant, digits).unitAllIn;
+  } catch { return null; }
+}
+
+function card(r: Row, p: ProductFull, d: DesignRow | undefined, en: boolean, digits = 0): DesignCard {
   const l = loc(r, en);
-  return { slug: r.slug, title: l.title, style: l.style, image: r.coverImage ?? mockupsOf(d)[0] ?? null, productId: p.id, productName: p.name, fromPrice: fromPrice(p, r.colorName), occasions: r.occasions.split(",").filter(Boolean), kind: r.kind, character: r.character ?? null };
+  return { slug: r.slug, title: l.title, style: l.style, image: r.coverImage ?? mockupsOf(d)[0] ?? null, productId: p.id, productName: p.name, fromPrice: r.character ? ipPrice(p, d, r.colorName, digits) : fromPrice(p, r.colorName), occasions: r.occasions.split(",").filter(Boolean), kind: r.kind, character: r.character ?? null };
 }
 
 /** 設計款列表；可只列某一件商品的設計款 */
@@ -99,7 +107,7 @@ export async function listDesignProducts(opts: { productId?: number; limit?: num
   const conds = [eq(designProducts.active, true), ...(opts.productId ? [eq(designProducts.productId, opts.productId)] : [])];
   const { rows, prods, ds } = await load(and(...conds), opts.limit ?? 200, m);
   // 商品在這個市場沒有販售（例如英文站只賣部分商品）就不列出
-  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale === "en")] : []; });
+  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale === "en", m.code === "tw" ? 0 : 2)] : []; });
 }
 
 export async function getDesignProduct(slug: string, m: Market = currentMarket()): Promise<DesignFull | null> {
@@ -109,7 +117,7 @@ export async function getDesignProduct(slug: string, m: Market = currentMarket()
   const { prints, names } = printsOf(p, d);
   const shots = mockupsOf(d);
   return {
-    ...card(r, p, d, m.locale === "en"), description: loc(r, m.locale === "en").description, designId: r.designId,
+    ...card(r, p, d, m.locale === "en", m.code === "tw" ? 0 : 2), description: loc(r, m.locale === "en").description, designId: r.designId,
     colorName: r.colorName,
     images: [...(r.coverImage ? [r.coverImage] : []), ...shots, ...(r.gallery ?? [])], product: p, prints, faceNames: names,
   };

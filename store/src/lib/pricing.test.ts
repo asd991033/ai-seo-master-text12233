@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quoteLine, pickTier, priceRange, priceFromCost, QuoteError, type ProductPricing } from "./pricing";
+import { flatQuote, quoteLine, pickTier, priceRange, priceFromCost, QuoteError, type ProductPricing } from "./pricing";
 import { packItems, quoteShipping, type RateRow } from "./shipping";
 
 const p: ProductPricing = {
@@ -144,4 +144,17 @@ test("variant tiers and extra-face surcharge", () => {
   assert.equal(two.extraFaces, 1);
   assert.equal(two.extraFaceTotal, 300);
   assert.equal(two.total, 200 + 300);
+});
+
+test("角色 IP 周邊：一件售價加 20%，不分數量同價、沒有版費", () => {
+  const one = { ...p, moq: 1, tiers: [{ minQty: 1, unitPrice: 100 }, { minQty: 50, unitPrice: 60 }] };
+  const a = flatQuote(one, 1, []), b = flatQuote(one, 80, []);
+  assert.equal(a.unitAllIn, 120);
+  assert.equal(b.unitAllIn, 120);
+  assert.equal(b.total, 120 * 80);
+  assert.equal(b.setupTotal, 0);
+  // 外幣保留兩位小數
+  const usd = { ...one, tiers: [{ minQty: 1, unitPrice: 3.33 }] };
+  assert.equal(flatQuote(usd, 3, [], null, 2).unitAllIn, 4);
+  assert.equal(flatQuote(usd, 3, [], null, 2).total, 12);
 });

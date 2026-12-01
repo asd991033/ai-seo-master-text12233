@@ -1,11 +1,13 @@
 import "server-only";
 import { getProductsByIds, listZones, type ProductFull } from "./catalog";
-import { quoteLine, QuoteError, variantKey, type LineQuote, type PrintSelection } from "./pricing";
+import { and, inArray, isNotNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { flatQuote, quoteLine, QuoteError, variantKey, type LineQuote, type PrintSelection } from "./pricing";
 import { flatShipping, packItems, quoteAllModes, type Pack, type ShipQuote } from "./shipping";
 import { currentMarket } from "@/market/server";
 import { t } from "@/i18n";
 
-export type CartLineInput = { id: string; productId: number; qty: number; prints: PrintSelection[]; colorName?: string | null; sizeName?: string | null };
+export type CartLineInput = { id: string; productId: number; qty: number; prints: PrintSelection[]; colorName?: string | null; sizeName?: string | null; designId?: string | null };
 
 export type PricedLine =
   | { id: string; ok: true; quote: LineQuote; labels: string[]; product: ProductFull }
@@ -33,6 +35,7 @@ export function sanitizeLines(raw: unknown): CartLineInput[] | null {
       qty: Number(x.qty),
       colorName: typeof x.colorName === "string" ? x.colorName.slice(0, 40) : null,
       sizeName: typeof x.sizeName === "string" ? x.sizeName.slice(0, 40) : null,
+      designId: typeof x.designId === "string" ? x.designId.slice(0, 40) : null,
       prints: (x.prints as Record<string, unknown>[]).map((p) => ({
         positionCode: String(p?.positionCode ?? ""), areaCode: String(p?.areaCode ?? ""), methodCode: String(p?.methodCode ?? ""), colors: Number(p?.colors ?? 1),
       })),
@@ -48,6 +51,14 @@ export function printLabel(p: ProductFull, s: PrintSelection): string {
   return `${pos?.name ?? s.positionCode}｜${area?.name ?? s.areaCode}｜${method?.name ?? s.methodCode}${method?.perColor ? ` ${s.colors} ${t.product.colorsUnit}` : ""}`;
 }
 
+/** 這些設計稿中，屬於角色 IP 周邊（design_products.character 有值）的 */
+async function ipDesignIds(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await db.select({ id: schema.designProducts.designId }).from(schema.designProducts)
+    .where(and(inArray(schema.designProducts.designId, [...new Set(ids)]), isNotNull(schema.designProducts.character)));
+  return new Set(rows.map((r) => r.id));
+}
+
 /** 伺服器端重新計價：商品、印刷、版費，以及整張訂單的空運 / 海運運費 */
 export async function priceCart(inputs: CartLineInput[], zoneCode: string | null): Promise<PricedCart> {
   const m = currentMarket();
@@ -56,11 +67,15 @@ export async function priceCart(inputs: CartLineInput[], zoneCode: string | null
   // 統一運費時每個地區金額都一樣，購物車不再讓客戶選地區，一律用站台所在國家（也蓋掉瀏覽器裡以前存的選擇）
   if (m.code !== "tw" || (m.shipping.fee >= 0 && zones.some((z) => z.code === m.country))) zoneCode = m.country;
   const byId = new Map(products.map((p) => [p.id, p]));
+  // 角色 IP 周邊：固定單價（一件售價加 20%），沒有數量折扣
+  const ipDesigns = await ipDesignIds(inputs.map((i) => i.designId).filter((x): x is string => !!x));
+  const digits = m.code === "tw" ? 0 : 2;
   const lines: PricedLine[] = inputs.map((i) => {
     const product = byId.get(i.productId);
     if (!product) return { id: i.id, ok: false, error: t.cart.lineError };
     try {
-      const quote = quoteLine(product.pricing, i.qty, i.prints, variantKey(i.colorName, i.sizeName));
+      const variant = variantKey(i.colorName, i.sizeName);
+      const quote = i.designId && ipDesigns.has(i.designId) ? flatQuote(product.pricing, i.qty, i.prints, variant, digits) : quoteLine(product.pricing, i.qty, i.prints, variant);
       return { id: i.id, ok: true, quote, labels: quote.prints.map((s) => printLabel(product, s)), product };
     } catch (e) {
       return { id: i.id, ok: false, error: e instanceof QuoteError ? t.errors.quote[e.code] ?? e.message : t.cart.lineError };

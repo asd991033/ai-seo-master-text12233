@@ -3,12 +3,15 @@ import { convertDims, unitFor } from "@/lib/units";
 import { useMemo, useState } from "react";
 import { metaTrack, track } from "@/lib/track";
 import { useMarket, useMoney, useNav, useT } from "@/market/client";
-import { quoteLine, QuoteError, variantKey, type PrintSelection, type ProductPricing } from "@/lib/pricing";
+import { flatQuote, quoteLine, QuoteError, variantKey, type PrintSelection, type ProductPricing } from "@/lib/pricing";
 import { saveDraft, useCart } from "@/lib/cart";
 
 export type DesignBuyProps = {
   title: string;
   kind: "art" | "gift";
+  /** 角色 IP 周邊：固定單價（一件售價加 20%），不開放修改設計 */
+  ip?: boolean;
+  slug: string;
   designId: string;
   previewUrl: string | null;
   colorName: string | null;
@@ -23,11 +26,11 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
   const add = useCart((s) => s.add);
   const p = d.product;
   const [size, setSize] = useState(p.sizes[0] ?? null);
-  const [qtyText, setQtyText] = useState(String(p.pricing.moq));
+  const [qtyText, setQtyText] = useState(String(d.ip ? Math.max(1, p.pricing.moq) : p.pricing.moq));
   const qty = Number(qtyText);
   const variant = variantKey(d.colorName, size);
   const { quote, error } = useMemo(() => {
-    try { return { quote: quoteLine(p.pricing, qty, d.prints, variant), error: null }; }
+    try { return { quote: d.ip ? flatQuote(p.pricing, qty, d.prints, variant, market.code === "tw" ? 0 : 2) : quoteLine(p.pricing, qty, d.prints, variant), error: null }; }
     catch (e) { return { quote: null, error: e instanceof QuoteError ? t.errors.quote[e.code] ?? e.message : String(e) }; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qty, variant]);
@@ -35,7 +38,7 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
   const name = `${d.title}｜${p.name}`;
   function buy(next: "/cart" | "/checkout") {
     if (!quote) return;
-    add({ productId: p.id, slug: p.slug, sku: p.sku, name, image: d.previewUrl, colorName: d.colorName, sizeName: size, qty, prints: d.prints, designId: d.designId, previewUrl: d.previewUrl ?? undefined });
+    add({ productId: p.id, slug: p.slug, sku: p.sku, name: d.ip ? d.title : name, image: d.previewUrl, colorName: d.colorName, sizeName: size, qty, prints: d.prints, designId: d.designId, designSlug: d.slug, ...(d.ip ? { ip: true } : {}), previewUrl: d.previewUrl ?? undefined });
     track("add_to_cart", { currency: market.currency, value: quote.total, items: [{ item_id: p.sku, item_name: name, quantity: qty, price: quote.unitAllIn }] });
     metaTrack("AddToCart", { content_ids: [p.sku], content_type: "product", contents: [{ id: p.sku, quantity: qty }], value: quote.total, currency: market.currency });
     nav.push(next);
@@ -92,8 +95,12 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
             <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[14px]" data-testid="design-add">{t.designs.addCart}</button>
             <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-primary py-3 text-[14px] font-bold" data-testid="design-buy-now">{t.designs.buyNow}</button>
           </div>
-          <button type="button" onClick={edit} className="mt-3 w-full rounded-full border border-dashed border-ink/40 py-3 text-[13.5px] hover:border-ink" data-testid="design-edit">✎ {t.designs.edit}</button>
-          <p className="mt-2 text-center text-[11.5px] text-mute">{t.designs.editHint}</p>
+          {!d.ip && (
+            <>
+              <button type="button" onClick={edit} className="mt-3 w-full rounded-full border border-dashed border-ink/40 py-3 text-[13.5px] hover:border-ink" data-testid="design-edit">✎ {t.designs.edit}</button>
+              <p className="mt-2 text-center text-[11.5px] text-mute">{t.designs.editHint}</p>
+            </>
+          )}
         </>
       )}
     </div>

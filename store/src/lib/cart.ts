@@ -15,6 +15,10 @@ export type CartItem = {
   qty: number;
   prints: PrintSelection[];
   designId?: string;
+  /** 設計款的網址代稱（購物車連回設計款頁，而不是原本的商品頁） */
+  designSlug?: string;
+  /** 角色 IP 周邊：固定價格、不開放修改設計 */
+  ip?: boolean;
   previewUrl?: string;
   artworkUrl?: string;
   artworkName?: string;
