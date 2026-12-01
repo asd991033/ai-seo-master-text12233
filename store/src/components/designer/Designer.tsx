@@ -31,7 +31,7 @@ type Fabric = typeof import("fabric");
 type Doc = { canvas: unknown; pxPerMm: number };
 type Output = { areaCode: string; json: unknown; pxPerMm: number; print: string; svg: string; flat: string };
 type Sel =
-  | { kind: "text"; fontFamily: string; pt: number; fill: string; bold: boolean; italic: boolean; align: string }
+  | { kind: "text"; text: string; fontFamily: string; pt: number; fill: string; bold: boolean; italic: boolean; align: string }
   | { kind: "image"; dpi: number }
   | { kind: "other" };
 
@@ -258,7 +258,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     if (o.isType("textbox", "i-text", "text")) {
       const tb = o as Textbox;
       setSel({
-        kind: "text", fontFamily: tb.fontFamily, fill: typeof tb.fill === "string" ? tb.fill : "#000000",
+        kind: "text", text: tb.text ?? "", fontFamily: tb.fontFamily, fill: typeof tb.fill === "string" ? tb.fill : "#000000",
         pt: Math.round(((tb.fontSize * (tb.scaleY ?? 1)) / g.scale) * 2.835 * 10) / 10,
         bold: tb.fontWeight === "bold" || tb.fontWeight === 700, italic: tb.fontStyle === "italic", align: tb.textAlign,
       });
@@ -1000,10 +1000,17 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     canvas.fire("object:modified", { target: o } as never);
   }
 
-  function setText(patch: Partial<{ fontFamily: string; fill: string; bold: boolean; italic: boolean; align: string; pt: number }>) {
+  function setText(patch: Partial<{ text: string; fontFamily: string; fill: string; bold: boolean; italic: boolean; align: string; pt: number }>) {
     const canvas = canvasRef.current;
     const o = canvas?.getActiveObject() as Textbox | undefined;
     if (!canvas || !o || !g) return;
+    if (patch.text !== undefined) {
+      // 從輸入框改字（手機在畫布上雙擊不會跳出鍵盤）：先結束畫布上的編輯狀態再換內容
+      if (o.isEditing) o.exitEditing();
+      o.set("text", patch.text);
+      o.initDimensions();
+      setSel((x) => (x && x.kind === "text" ? { ...x, text: patch.text! } : x));
+    }
     if (patch.fontFamily) o.set("fontFamily", patch.fontFamily);
     if (patch.fill) o.set("fill", patch.fill);
     if (patch.bold !== undefined) o.set("fontWeight", patch.bold ? "bold" : "normal");
@@ -1227,6 +1234,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
             {!sel && <p className="text-xs text-mute">{t.designer.selectHint}</p>}
             {sel?.kind === "text" && (
               <div className="space-y-2">
+                <label className="block"><span className="label">{t.designer.textContent}</span>
+                  <textarea rows={2} value={sel.text} onChange={(e) => setText({ text: e.target.value })} className="input resize-none text-[15px]" />
+                </label>
                 <label className="block"><span className="label">{t.designer.font}</span>
                   <select className="input" value={sel.fontFamily} onChange={(e) => setText({ fontFamily: e.target.value })}>
                     {FONTS.map((f) => <option key={f.v} value={f.v}>{/[\u3400-\u9fff]/.test(f.n) && t.common.save === "Save" ? f.v : f.n}</option>)}
@@ -1307,6 +1317,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
             <div className="sticky top-[76px] z-20 mb-2 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-line bg-white/95 p-2 shadow-md backdrop-blur" data-testid="quickbar">
               {sel.kind === "text" && (
                 <>
+                  <textarea aria-label={t.designer.textContent} rows={sel.text.includes("\n") ? 2 : 1} value={sel.text} onChange={(e) => setText({ text: e.target.value })}
+                    className="input min-h-9 w-full resize-none py-1.5 text-[15px]" placeholder={t.designer.defaultText} data-testid="quick-text" />
                   <select aria-label={t.designer.font} className="input h-9 w-auto max-w-[11rem] py-1 text-[13px]" value={sel.fontFamily} onChange={(e) => setText({ fontFamily: e.target.value })} style={{ fontFamily: sel.fontFamily }} data-testid="quick-font">
                     {FONTS.map((f) => <option key={f.v} value={f.v} style={{ fontFamily: f.v }}>{/[\u3400-\u9fff]/.test(f.n) && t.common.save === "Save" ? f.v : f.n}</option>)}
                   </select>

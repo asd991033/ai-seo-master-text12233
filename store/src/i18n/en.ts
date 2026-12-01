@@ -220,7 +220,7 @@ export default function en(m: Market): Dict {
         failed: "Generation failed. Please try again in a moment.", off: "AI design is not available right now.",
         terms: "Do not upload or generate content that infringes someone else's copyright, trademark or likeness. You are responsible for the artwork you print.",
       },
-      addText: "Add text", addImage: "Upload image", defaultText: "Your text", undo: "Undo", redo: "Redo", delete: "Delete", duplicate: "Duplicate",
+      textContent: "Text", addText: "Add text", addImage: "Upload image", defaultText: "Your text", undo: "Undo", redo: "Redo", delete: "Delete", duplicate: "Duplicate",
       forward: "Bring forward", backward: "Send backward", centerH: "Centre horizontally", centerV: "Centre vertically", fit: "Fit to area",
       showDieline: "Show dieline", font: "Font", fontSize: "Size", fill: "Colour", bold: "Bold", italic: "Italic", align: "Align",
       printArea: "Print area", printPx: "Print file", safeLine: "Safe line", legendCut: "Cut line", legendFold: "Fold line", legendArea: "Print area", legendSafe: "Safe line (keep important content inside)",
