@@ -60,6 +60,29 @@ const FONTS = [
   { v: "Courier New", n: "Courier New" },
 ];
 
+/** 等字型的樣式表（Google Fonts）載入完成；樣式表還沒好時 document.fonts.load 會直接回傳空的，字型就套不上 */
+async function fontCssReady() {
+  const link = document.querySelector<HTMLLinkElement>('link[href*="fonts.googleapis.com/css2"]');
+  if (!link || link.sheet) return;
+  await new Promise<void>((r) => { link.addEventListener("load", () => r(), { once: true }); link.addEventListener("error", () => r(), { once: true }); setTimeout(r, 8000); });
+}
+
+/** 載入某個字型的這些字。中文網路字型依字元分段下載，必須帶入實際文字；載不到時重試幾次 */
+async function loadFont(family: string, text: string) {
+  await fontCssReady();
+  const spec = `32px "${family}"`, sample = text || " ";
+  for (let i = 0; i < 4; i++) {
+    await document.fonts.load(spec, sample).catch(() => []);
+    if (document.fonts.check(spec, sample)) return;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+/** 載入畫布上文字物件用到的字型 */
+async function loadFontsFor(objs: { type?: string; fontFamily?: string; text?: string }[]) {
+  await Promise.all(objs.filter((o) => typeof o.text === "string" && o.fontFamily).map((o) => loadFont(o.fontFamily!, o.text!)));
+}
+
 /** 判斷底色是否偏暗，用來決定預設文字顏色 */
 const isDark = (hex: string) => {
   const m = /^#?([0-9a-f]{6})/i.exec(hex);
@@ -453,6 +476,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const doc: Doc | undefined = json ? { canvas: json, pxPerMm: q.scale } : docs.current[q.pos.code];
       if (doc) {
         await canvas.loadFromJSON(doc.canvas as Record<string, unknown>);
+        // 存檔裡的文字用到的字型要先載入（尤其中文），否則畫面與輸出的印刷檔會變成預設字型
+        await loadFontsFor(canvas.getObjects() as never);
+        canvas.getObjects().forEach((o) => { if ("initDimensions" in o && typeof (o as Textbox).initDimensions === "function") { (o as Textbox).set({ objectCaching: false, dirty: true }); (o as Textbox).initDimensions(); } });
         // 設計是在不同畫面大小下存的：等比例換算到目前的畫布
         const k = q.scale / doc.pxPerMm;
         if (Math.abs(k - 1) > 1e-3) {
@@ -525,6 +551,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     if (!fabric || !doc || !((doc.canvas as { objects?: unknown[] }).objects?.length || (doc.canvas as { background?: string }).background)) return;
     const sc = new fabric.StaticCanvas(undefined, { width: q.W, height: q.H });
     await sc.loadFromJSON(doc.canvas as Record<string, unknown>);
+    await loadFontsFor(sc.getObjects() as never);
+    sc.getObjects().forEach((o) => { if ("initDimensions" in o && typeof (o as Textbox).initDimensions === "function") { (o as Textbox).set({ objectCaching: false, dirty: true }); (o as Textbox).initDimensions(); } });
     const k = q.scale / doc.pxPerMm;
     if (Math.abs(k - 1) > 1e-3) sc.getObjects().forEach((o) => { o.set({ left: o.left * k, top: o.top * k, scaleX: o.scaleX * k, scaleY: o.scaleY * k }); o.setCoords(); });
     const o0 = docOrigin(doc.canvas);
@@ -729,6 +757,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     const font = FONTS.some((f) => f.v === style.font) ? style.font! : FONTS[0].v;
     const tb = new fabric.Textbox(text, {
       left: g.ax + g.aw * (style.x ?? 0.5), top: g.ay + g.ah * slot.y, originX: "center", originY: "center", width: content ? g.aw * w : Math.min(g.aw * w, fontSize * 6),
+      // 文字不用物件快取：字型晚一點載入時，快取的舊圖（預設字型）會被用在示意圖上
+      objectCaching: false,
       fontSize, fontFamily: font, fontWeight: style.bold ? "bold" : "normal",
       fill: style.color && /^#[0-9a-f]{6}$/i.test(style.color) ? style.color : isDark((typeof canvas.backgroundColor === "string" && canvas.backgroundColor) || bg || stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
     });
@@ -786,7 +816,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           // 設計款的可改文字：每段文字有自己的字型、顏色、位置與大小（存成可編輯的文字物件，客戶可以改字）
           for (const x of f.texts ?? []) {
             if (!x.text?.trim()) continue;
-            await document.fonts.load(`32px "${x.font ?? FONTS[0].v}"`).catch(() => {});
+            await loadFont(x.font ?? FONTS[0].v, x.text);
             addText(x.text.slice(0, 60), { y: x.y ?? 0.5, h: 0.2 }, q, { font: x.font, color: x.color, size: x.size, width: x.width, bold: x.bold, x: x.x });
           }
           canvas.discardActiveObject();
@@ -795,7 +825,13 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         }
         // 回到第一面再存檔（存檔會以目前這一面為準重新擷取）
         if (cur !== 0 && selected.length) { setActive(0); await loadPosition(0); cur = 0; }
-        await new Promise((r) => setTimeout(r, 600));
+        // 等所有字型（含中文分段字檔）下載完、重畫一次再存，示意圖與印刷檔才會是選定的字體
+        await document.fonts.ready;
+        await loadFontsFor(canvasRef.current!.getObjects() as never);
+        canvasRef.current!.getObjects().forEach((o) => { if ("initDimensions" in o) (o as Textbox).set({ dirty: true }); });
+        canvasRef.current!.requestRenderAll();
+        await new Promise((r) => setTimeout(r, 1500));
+        capture(cur);
         setAutoMsg(t.chat.autoDone);
         if (auto.chat) chatPost({ type: "kindmark-layout-stage", stage: "saving" });
         // 線上客服在背景排版（chat）：存好後把設計交回聊天視窗給客戶確認；
@@ -1027,7 +1063,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     if (patch.pt && patch.pt > 0) o.set("fontSize", ((patch.pt / 2.835) * g.scale) / (o.scaleY ?? 1));
     o.setCoords();
     const done = () => { canvas.requestRenderAll(); canvas.fire("object:modified", { target: o } as never); };
-    if (patch.fontFamily) document.fonts.load(`16px "${patch.fontFamily}"`).then(() => { o.initDimensions(); done(); }, done);
+    if (patch.fontFamily || (patch.text !== undefined && o.fontFamily)) loadFont(patch.fontFamily ?? o.fontFamily, o.text || " ").then(() => { o.set({ objectCaching: false, dirty: true }); o.initDimensions(); done(); }, done);
     else done();
   }
 
