@@ -6628,5 +6628,1255 @@
    "/files/uploads/2c6fac3d7ad8c9e7fc2563e2.jpg",
    "/files/uploads/3295bbe462b79f2385431877.jpg"
   ]
+ },
+ {
+  "slug": "moffle-mom-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "fcc06fe601b83ae1d530362a",
+  "title": "Moffle 烘焙保溫杯",
+  "titleEn": "Moffle World's Best Mom Tumbler",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 拿著打蛋器和小碗烤餅乾，上面印「World's Best Mom」和「Love, Noah」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle baking cookies with a little whisk and a mixing bowl, with 'World's Best Mom' and 'Love, Noah' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 130,
+  "occasions": [
+   "mom"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/e1ae92b26287d8a80f1bf9fe.jpg",
+   "/files/uploads/f25a1a6daa1d2c097da949cc.jpg",
+   "/files/uploads/da691d9f1adbc1ee1483cf8a.jpg",
+   "/files/uploads/8114b57eabe1a80ea88f263f.jpg",
+   "/files/uploads/5954bf597716d5039d642a0a.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-mom-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "f613e34ba2508e6d5c05c33c",
+  "title": "Jellie 澆花抱枕套",
+  "titleEn": "Jellie Thanks, Mom Cushion",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 拿著小澆水壺幫粉色花朵澆水，上面印「Thanks, Mom」和「Love, Ivy & Noah」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie watering a pot of pink flowers with a small watering can, with 'Thanks, Mom' and 'Love, Ivy & Noah' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 129,
+  "occasions": [
+   "mom"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/c10ff929e958b0def671be1c.jpg",
+   "/files/uploads/34de7d00306ed65856c635ac.jpg",
+   "/files/uploads/44bb8271c2a5268c960a26b6.jpg",
+   "/files/uploads/18175eff0b7c053558f80e7c.jpg",
+   "/files/uploads/9be068206060745a1e9e7108.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-mom-pouch",
+  "sku": "HC-2G28WO",
+  "designId": "547c5c893b680cf6d208815b",
+  "title": "Peeko 手作卡片化妝包",
+  "titleEn": "Peeko Home Is Mom Pouch",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 拿著一張畫了愛心的手作卡片，上面印「Home Is Mom」和「Love, Ivy」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko holding a handmade card with a heart on it (no writing), with 'Home Is Mom' and 'Love, Ivy' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 128,
+  "occasions": [
+   "mom"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/8026a872b55984d36b16af37.jpg",
+   "/files/uploads/c6813c4477760ae13e552531.jpg",
+   "/files/uploads/6c8c0962e63888214ac92edb.jpg",
+   "/files/uploads/ee5bc332823d874fa1240d97.jpg",
+   "/files/uploads/75d0d181252ba24091e81395.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-mom-flag",
+  "sku": "HC-CJMDOB",
+  "designId": "55cee42342372ec89ee11049",
+  "title": "Nibbo 花冠花園旗",
+  "titleEn": "Nibbo Mom Life Garden Flag",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 戴著花冠、拿著一小束雛菊，上面印「Mom Life」和「Happy Mother's Day」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo wearing a flower crown and holding a small bunch of daisies, with 'Mom Life' and 'Happy Mother's Day' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 127,
+  "occasions": [
+   "mom"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/44f0dda49b7d60647a793494.jpg",
+   "/files/uploads/d8b2abee31265daadd73b6e0.jpg",
+   "/files/uploads/e0d854886a2d97af90ccdb0c.jpg",
+   "/files/uploads/edd7d62d338005d0a2253015.jpg",
+   "/files/uploads/11367cc4c131594d5951568b.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-mom-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "d2aba5989902b984b308ddff",
+  "title": "Moffle 澆花拉鍊帆布袋",
+  "titleEn": "Moffle Home Is Mom Zip Tote",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 拿著小澆水壺幫粉色花朵澆水，上面印「Home Is Mom」和「Love, Ivy」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle watering a pot of pink flowers with a small watering can, with 'Home Is Mom' and 'Love, Ivy' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 126,
+  "occasions": [
+   "mom"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/5d0a1faa7d466a12c6361e93.jpg",
+   "/files/uploads/6dd46cd3ddc34119c8197083.jpg",
+   "/files/uploads/ff94ec588c11521c163144c7.jpg",
+   "/files/uploads/4ce7a5991fa74bf1d3ffdd34.jpg",
+   "/files/uploads/9623afb20b838f264942c8fd.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-dad-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "99d649f3ebae455bfd18cf47",
+  "title": "Jellie 修理達人帆布袋",
+  "titleEn": "Jellie Father Knows Best Tote",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 拿著扳手、旁邊放著小工具箱，上面印「Father Knows Best」和「Love, Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie fixing things with a toy wrench next to a small red toolbox, with 'Father Knows Best' and 'Love, Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 125,
+  "occasions": [
+   "dad"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/8d28318281679d89440d8f33.jpg",
+   "/files/uploads/f9e7f676f658359d7fd97700.jpg",
+   "/files/uploads/a1cb27766e8e9ec016ac2d79.jpg",
+   "/files/uploads/2db7b341309262f4bc481f4d.jpg",
+   "/files/uploads/cda7b35165fcff816b9ca08d.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-dad-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "b0c33903267416bef64a4ebe",
+  "title": "Peeko 單車毛毯",
+  "titleEn": "Peeko Dad, My Hero Blanket",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 騎著復古小單車，上面印「Dad, My Hero」和「Love, Sam」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko riding a tiny retro bicycle, with 'Dad, My Hero' and 'Love, Sam' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 124,
+  "occasions": [
+   "dad"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/01c9bf1f50d89dfb819797dd.jpg",
+   "/files/uploads/2561f51eac5ec7805ce7f947.jpg",
+   "/files/uploads/30d589baaeeaf217e3ba7864.jpg",
+   "/files/uploads/df4abe77126d08696970e6a8.jpg",
+   "/files/uploads/f70ad0b7a6f4ac0db0b6e657.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-dad-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "d172a1a9df2f9e8375a9fbaa",
+  "title": "Nibbo 吉他保溫杯",
+  "titleEn": "Nibbo Happy Father's Day Tumbler",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 彈著一把小吉他，上面印「Happy Father's Day」和「Love, Ben & Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo playing a small acoustic guitar, with 'Happy Father's Day' and 'Love, Ben & Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 123,
+  "occasions": [
+   "dad"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/b620a22c3c0aa502aa3a79c5.jpg",
+   "/files/uploads/2110a27ff540a68b8de3d11b.jpg",
+   "/files/uploads/f0785e18e890d29feefb233c.jpg",
+   "/files/uploads/eeeef09a1886c8b9cbc26a5b.jpg",
+   "/files/uploads/ba47980b5611eb3bbaa4137e.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-dad-mousepad",
+  "sku": "HC-FJLLAF",
+  "designId": "678374b35f12bbf39598cf69",
+  "title": "Moffle 沙發時光滑鼠墊",
+  "titleEn": "Moffle Coolest Dad Mouse Pad",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 穿著拖鞋窩在小沙發喝咖啡，上面印「Coolest Dad」和「Love, Ben」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle relaxing in a small armchair with slippers and a cup of coffee, with 'Coolest Dad' and 'Love, Ben' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 122,
+  "occasions": [
+   "dad"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/4497a1c041a23a0a9cb44aa2.jpg",
+   "/files/uploads/e5bed0a3c9b0dd27cac7e6a4.jpg",
+   "/files/uploads/7ff2b5f513f80033eca2b4bb.jpg",
+   "/files/uploads/e6650c12b45bdf5fea9708f2.jpg",
+   "/files/uploads/a16082a260fd4621561086ed.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-dad-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "147768c731020f51d7acb2a7",
+  "title": "Jellie 單車抱枕套",
+  "titleEn": "Jellie Happy Father's Day Cushion",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 騎著復古小單車，上面印「Happy Father's Day」和「Love, Ben & Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie riding a tiny retro bicycle, with 'Happy Father's Day' and 'Love, Ben & Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 121,
+  "occasions": [
+   "dad"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/713abb238e0f49c490859932.jpg",
+   "/files/uploads/28410e211d0856634bc6816d.jpg",
+   "/files/uploads/42569753579c818b77147564.jpg",
+   "/files/uploads/98a74857c65b269e22227fbc.jpg",
+   "/files/uploads/2b0ac9b85755c833514e92f9.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-teacher-mug",
+  "sku": "HC-XGECBI",
+  "designId": "daa82af05ee24ccd53bcefde",
+  "title": "Peeko 金色星星馬克杯",
+  "titleEn": "Peeko Best Coach Ever Mug",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 拿著金色星星和一疊筆記本，上面印「Best Coach Ever」和「Team Tigers」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko holding a big gold star and a stack of notebooks, with 'Best Coach Ever' and 'Team Tigers' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "橙色",
+  "sort": 120,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/91f0bdbacae684e0b68be243.jpg",
+   "/files/uploads/8f56f7442fe929489f816038.jpg",
+   "/files/uploads/b0651ee1853482f3cb36db9e.jpg",
+   "/files/uploads/fc9367a4cb41d242552bf806.jpg",
+   "/files/uploads/4d948e30a851cd4696b81af5.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-teacher-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "bbf651bc6c438a2b0d5639d4",
+  "title": "Nibbo 地球儀拉鍊帆布袋",
+  "titleEn": "Nibbo Proud Graduate Zip Tote",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 站在小地球儀旁，上面印「Proud Graduate」和「Class of 2026」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo standing next to a small globe on a stand, with 'Proud Graduate' and 'Class of 2026' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 119,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/7cd14121130e6e1ea63613f2.jpg",
+   "/files/uploads/53d39bb7dea8857f3f7eb878.jpg",
+   "/files/uploads/795c03e20b3de297c176c27c.jpg",
+   "/files/uploads/93201e7abcf13b62de7aa9ea.jpg",
+   "/files/uploads/5e235e9a0943b137dae3ab51.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-teacher-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "3072d2761905058c8c67f7a3",
+  "title": "Moffle 繪本帆布袋",
+  "titleEn": "Moffle Thank You Tote",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 捧著一本打開的繪本，上面印「Thank You」和「Mr. Wang」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle reading an open picture book (no readable text), with 'Thank You' and 'Mr. Wang' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 118,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/9992f410978b41e124bc87ae.jpg",
+   "/files/uploads/8da064ae36a262998d730bc3.jpg",
+   "/files/uploads/409dd56ae4c02edc51e36501.jpg",
+   "/files/uploads/f0c7631459862faec67980d8.jpg",
+   "/files/uploads/2b97871814f648976d268dfa.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-teacher-pouch",
+  "sku": "HC-2G28WO",
+  "designId": "8fc49513d0ba2cfc56afb234",
+  "title": "Jellie 小樹苗化妝包",
+  "titleEn": "Jellie You're a Star Pouch",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 在書堆上幫小樹苗澆水，上面印「You're a Star」和「Love, Lily」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie watering a tiny potted sprout on top of a stack of books, with 'You're a Star' and 'Love, Lily' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 117,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/a9ce6107d0b2fbc9b7dbccd2.jpg",
+   "/files/uploads/c754b208c1a2a71e923bc2c0.jpg",
+   "/files/uploads/a52e9475d89800004b96b767.jpg",
+   "/files/uploads/d2d63ba9923f4e84f52e50d9.jpg",
+   "/files/uploads/5b0708b024ada7a1b3180029.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-teacher-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "bf6ea873b3df582a145d1bea",
+  "title": "Peeko 地球儀保溫杯",
+  "titleEn": "Peeko Thank You Tumbler",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 站在小地球儀旁，上面印「Thank You」和「Mr. Wang」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko standing next to a small globe on a stand, with 'Thank You' and 'Mr. Wang' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 116,
+  "occasions": [
+   "teacher"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/324716763dc1eae9f821e5c6.jpg",
+   "/files/uploads/9e4d22568cc32ae956c8b6ce.jpg",
+   "/files/uploads/587ca3aee766778d6bd7a145.jpg",
+   "/files/uploads/d25ad0cb31034fc72d12e0da.jpg",
+   "/files/uploads/d260ef10762a14897686df0b.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-love-puzzle",
+  "sku": "HC-4HL9KN",
+  "designId": "74779ee5f05f3f5ec44159dc",
+  "title": "Nibbo 愛心甜甜圈拼圖",
+  "titleEn": "Nibbo Always & Forever Puzzle",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 捧著粉紅愛心甜甜圈，上面印「Always & Forever」和「Ethan & Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo holding a pink heart-shaped donut, with 'Always & Forever' and 'Ethan & Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 115,
+  "occasions": [
+   "love"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/49ddf5a706bf58ad0ecb119b.jpg",
+   "/files/uploads/4f872f7eac4c83c4827e6136.jpg",
+   "/files/uploads/e60a4ecf1886b6936eb423da.jpg",
+   "/files/uploads/01fc964029ecab1850e7114c.jpg",
+   "/files/uploads/acece9931302c3e7408e6371.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-love-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "206d01c4d1399288b1cd05f1",
+  "title": "Moffle 求婚戒指毛毯",
+  "titleEn": "Moffle Love You More Blanket",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 拿著打開的小戒指盒，上面印「Love You More」和「Ethan & Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle holding a tiny open ring box with a sparkling ring, with 'Love You More' and 'Ethan & Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 114,
+  "occasions": [
+   "love"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/e7aab3a8199c282ca6a3c844.jpg",
+   "/files/uploads/54deabf237775fa4d912f3b1.jpg",
+   "/files/uploads/6560027128678899153a88b5.jpg",
+   "/files/uploads/952a35063664ca9dbd99127a.jpg",
+   "/files/uploads/1c443ea9f84e02af349def88.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-love-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "bf7b84e7f598fad7699b738f",
+  "title": "Jellie 愛心雨保溫杯",
+  "titleEn": "Jellie Be Mine Tumbler",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 撐著小傘，愛心像雨一樣落下，上面印「Be Mine」和「Love, Ethan」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie standing under a small umbrella with little hearts falling like rain, with 'Be Mine' and 'Love, Ethan' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 113,
+  "occasions": [
+   "love"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/555cfe7f7fb0ceed4ba8095c.jpg",
+   "/files/uploads/0c7974b4481cf71ab30024fa.jpg",
+   "/files/uploads/dfc7e7bb306390981826b013.jpg",
+   "/files/uploads/8d244c276b70f86a7a46f63e.jpg",
+   "/files/uploads/7ef6e3f1a4d9d83193ce01b2.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-love-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "c9fe0c1c8ff534b20affdf23",
+  "title": "Peeko 愛心棒棒糖直式無框畫",
+  "titleEn": "Peeko My Person Canvas",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 拿著一支大愛心棒棒糖，上面印「My Person」和「Ava · 2026」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko holding a giant swirly heart-shaped lollipop, with 'My Person' and 'Ava · 2026' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 112,
+  "occasions": [
+   "love"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/6e7e54f423e86f0e5e8fb847.jpg",
+   "/files/uploads/4cf20803641b205ade746f34.jpg",
+   "/files/uploads/fa117b60020bc8eb2f5e42ae.jpg",
+   "/files/uploads/8969061ce91ae7e12da6729e.jpg",
+   "/files/uploads/9ef18e46b9d3eea718fc20bf.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-love-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "934487e644b91b887c50e109",
+  "title": "Nibbo 求婚戒指毛毯",
+  "titleEn": "Nibbo Be Mine Blanket",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 拿著打開的小戒指盒，上面印「Be Mine」和「Love, Ethan」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo holding a tiny open ring box with a sparkling ring, with 'Be Mine' and 'Love, Ethan' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 111,
+  "occasions": [
+   "love"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/242e83d4e10099ac1a2aedcc.jpg",
+   "/files/uploads/126590b0a75958dc51a16f53.jpg",
+   "/files/uploads/1327ec23544696891d9d3809.jpg",
+   "/files/uploads/1b9559d242d22c0bc5ef174a.jpg",
+   "/files/uploads/f5c8f9441f2784ee0900891b.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-bestie-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "c7d17d93738f772f5b320982",
+  "title": "Moffle 電影爆米花保溫杯",
+  "titleEn": "Moffle Soul Sisters Tumbler",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 抱著一大桶爆米花，上面印「Soul Sisters」和「Mia & Zoe」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle hugging a big striped bucket of popcorn, with 'Soul Sisters' and 'Mia & Zoe' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 110,
+  "occasions": [
+   "bestie"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/4e996387c25832fc7e14440b.jpg",
+   "/files/uploads/efb270ae468d32da4b871fda.jpg",
+   "/files/uploads/44bf7c9d4ec2ee09a4fb73b5.jpg",
+   "/files/uploads/ad7eaccd280dd87d2a44d502.jpg",
+   "/files/uploads/eacc88bf1dd0b43891483125.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-bestie-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "4016f35a63b58013f2c86dc6",
+  "title": "Jellie 雙球冰淇淋帆布袋",
+  "titleEn": "Jellie Snack Buddies Tote",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 兩手各拿一支冰淇淋，上面印「Snack Buddies」和「Mia & Zoe」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie holding two ice cream cones, with 'Snack Buddies' and 'Mia & Zoe' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 109,
+  "occasions": [
+   "bestie"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/9cae98f04ce304eb8ef33e85.jpg",
+   "/files/uploads/8f85e10cfc7350cf00a1a0ff.jpg",
+   "/files/uploads/aadc33dd5402951e2be7f51d.jpg",
+   "/files/uploads/00079670c1f431f9f9cf576e.jpg",
+   "/files/uploads/31c9c39c1bf894fb69ccbc09.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-bestie-puzzle",
+  "sku": "HC-4HL9KN",
+  "designId": "e556bdab6ece23bda7864c8c",
+  "title": "Peeko 旅行拼圖",
+  "titleEn": "Peeko Travel Buddies Puzzle",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 戴著墨鏡、拉著小行李箱，上面印「Travel Buddies」和「Mia & Zoe · 2026」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko wearing sunglasses next to a small travel suitcase, with 'Travel Buddies' and 'Mia & Zoe · 2026' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 108,
+  "occasions": [
+   "bestie"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/240ce106a3250bdf8c2f189c.jpg",
+   "/files/uploads/507904695b5f3cdda0eba31b.jpg",
+   "/files/uploads/189af6676bc972325b2be9f3.jpg",
+   "/files/uploads/4021274a4b496182f597e957.jpg",
+   "/files/uploads/b97db7b63d82e5b0fffbeac1.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-bestie-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "a9fb7c4bd6b7e454925a45e9",
+  "title": "Nibbo KTV保溫杯",
+  "titleEn": "Nibbo Besties Forever Tumbler",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 拿著麥克風唱歌，上面印「Besties Forever」和「Love, Mia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo singing into a small microphone with music notes around, with 'Besties Forever' and 'Love, Mia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 107,
+  "occasions": [
+   "bestie"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/7ae608be7b40963cdbe0e33f.jpg",
+   "/files/uploads/84ba788a85ed5dcf6ceb6d90.jpg",
+   "/files/uploads/d7582b997c01f07cc2b0d71f.jpg",
+   "/files/uploads/e3d25d5e1eeee2884a009b0a.jpg",
+   "/files/uploads/2c309c16e349ced9c76ec256.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-bestie-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "5341053eaeb06cd703905bc2",
+  "title": "Moffle 雙球冰淇淋帆布袋",
+  "titleEn": "Moffle Travel Buddies Tote",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 兩手各拿一支冰淇淋，上面印「Travel Buddies」和「Mia & Zoe · 2026」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle holding two ice cream cones, with 'Travel Buddies' and 'Mia & Zoe · 2026' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 106,
+  "occasions": [
+   "bestie"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/15c212a8775a83ce620c15ac.jpg",
+   "/files/uploads/7c78314b165eb77c4a9d153a.jpg",
+   "/files/uploads/5c5482da2af5ca36fd494bf3.jpg",
+   "/files/uploads/0030c7b104358b46dbb0fd36.jpg",
+   "/files/uploads/396d43c6db882492949a1aa1.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-office-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "76d1a5411607f954dd493da2",
+  "title": "Jellie 桌上小盆栽保溫杯",
+  "titleEn": "Jellie Desk Buddy Tumbler",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 幫桌上的小盆栽澆水，上面印「Desk Buddy」和「Ryan's desk」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie watering a small desk plant next to a coffee mug, with 'Desk Buddy' and 'Ryan's desk' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 105,
+  "occasions": [
+   "office"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/e4654b8ada928ebbe60052e8.jpg",
+   "/files/uploads/afc5c897256f81f4695f4c46.jpg",
+   "/files/uploads/61bea44267156c819a67d833.jpg",
+   "/files/uploads/a5aa083f808c055127f76cd3.jpg",
+   "/files/uploads/5e3102b4f1631c34c49710a1.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-office-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "7da430ea2a6a344452fc42c9",
+  "title": "Peeko 專注模式帆布袋",
+  "titleEn": "Peeko Great Job Tote",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 戴著耳機專心工作，上面印「Great Job」和「Team 2026」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko wearing big headphones, with 'Great Job' and 'Team 2026' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 104,
+  "occasions": [
+   "office"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/8d515298f8df9a5f013327c0.jpg",
+   "/files/uploads/40d4ae7c485bea34bec868ce.jpg",
+   "/files/uploads/f001e77b612556c610276069.jpg",
+   "/files/uploads/64b6e0b342e047ce2ee75d63.jpg",
+   "/files/uploads/698977dbb339fa7de81fb8df.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-office-mug",
+  "sku": "HC-XGECBI",
+  "designId": "c47f1c464d7a0a4ae4a24b89",
+  "title": "Nibbo 任務完成馬克杯",
+  "titleEn": "Nibbo Happy Retirement Mug",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 舉著打勾的寫字板，上面印「Happy Retirement」和「Love, the Team」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo holding up a clipboard with a big green check mark, with 'Happy Retirement' and 'Love, the Team' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "淺藍",
+  "sort": 103,
+  "occasions": [
+   "office"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/007a4ccae2afdac855d250cf.jpg",
+   "/files/uploads/c12c1798f52a85b8568d7e52.jpg",
+   "/files/uploads/570e20bbc4a6599050b6c667.jpg",
+   "/files/uploads/454163e97df1a86da0470e1d.jpg",
+   "/files/uploads/81d83d6b9a08d573d4e6e799.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-office-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "7aa35362eb052f537a3a15ff",
+  "title": "Moffle 伸懶腰保溫杯",
+  "titleEn": "Moffle Hustle Mode Tumbler",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 在小鬧鐘旁伸懶腰打哈欠，上面印「Hustle Mode」和「Olivia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle stretching with a big yawn next to a small alarm clock, with 'Hustle Mode' and 'Olivia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 102,
+  "occasions": [
+   "office"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/b379b8ee68d0566bc149500b.jpg",
+   "/files/uploads/217ed5809270094d3f614e12.jpg",
+   "/files/uploads/d08149520472e9d81a3c34e8.jpg",
+   "/files/uploads/bf9b035fb6b1c97d66275ee2.jpg",
+   "/files/uploads/afa845967014898cf19f2ce2.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-office-pouch",
+  "sku": "HC-2G28WO",
+  "designId": "b4cbfe462ed03c2721971f17",
+  "title": "Jellie 專注模式化妝包",
+  "titleEn": "Jellie Happy Retirement Pouch",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 戴著耳機專心工作，上面印「Happy Retirement」和「Love, the Team」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie wearing big headphones, with 'Happy Retirement' and 'Love, the Team' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 101,
+  "occasions": [
+   "office"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/3003c44a00f003fdeb9aec93.jpg",
+   "/files/uploads/f0aa16e55bbfe0cba90b29dd.jpg",
+   "/files/uploads/f2651ffd5a55008c02bd0009.jpg",
+   "/files/uploads/462866216491ee3bba72d140.jpg",
+   "/files/uploads/879fff619992ba46b91b0b14.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-birthday-tumbler",
+  "sku": "HC-8EJA7C",
+  "designId": "c9f3ecbfe29d8783de62d4e2",
+  "title": "Peeko 驚喜禮盒保溫杯",
+  "titleEn": "Peeko Birthday Queen Tumbler",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 從大禮物盒裡跳出來，上面印「Birthday Queen」和「Ava · 25」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko popping out of a big gift box with confetti, with 'Birthday Queen' and 'Ava · 25' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 100,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/0f5554eea4521dc63ba6a2b2.jpg",
+   "/files/uploads/21874f8e8cf5a05e854675d5.jpg",
+   "/files/uploads/c8032afd3c2e489013759421.jpg",
+   "/files/uploads/6276ded3189cb635792119b0.jpg",
+   "/files/uploads/c8b6b39c872e5756f15c0f74.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-birthday-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "df8db71629241c20c5aa73bf",
+  "title": "Nibbo 草莓蛋糕毛毯",
+  "titleEn": "Nibbo Party Time Blanket",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 吃著一大塊草莓蛋糕，上面印「Party Time」和「Max · 5」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo eating a big slice of strawberry cake, with 'Party Time' and 'Max · 5' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 99,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/6db275230348a8be06a0ebd2.jpg",
+   "/files/uploads/682b2a157b136e812a831761.jpg",
+   "/files/uploads/292c5ab479eda9cb43b08450.jpg",
+   "/files/uploads/6f49102660333c6d0dfe6f8b.jpg",
+   "/files/uploads/61661ea3bc6b5606ad5fef05.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-birthday-tote",
+  "sku": "HC-FJ4ZO5",
+  "designId": "3beef9a4a387c048f123677c",
+  "title": "Moffle 壽星皇冠拉鍊帆布袋",
+  "titleEn": "Moffle Happy Birthday Zip Tote",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 戴著小金冠、身邊有氣球，上面印「Happy Birthday」和「Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle wearing a tiny gold crown surrounded by a few balloons, with 'Happy Birthday' and 'Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 98,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/1f7062550c1255e56c6fbd22.jpg",
+   "/files/uploads/9d80dc2fb6b8655ad55e2558.jpg",
+   "/files/uploads/85c1ce1be762add4fd24fa37.jpg",
+   "/files/uploads/d069499de9e915c8bcf1075c.jpg",
+   "/files/uploads/402f8c201d2175ec0c265332.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-birthday-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "cfbf5a6456c88ec364e18e1f",
+  "title": "Jellie 杯子蛋糕抱枕套",
+  "titleEn": "Jellie Hello, 40 Cushion",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 拿著插了蠟燭的杯子蛋糕和仙女棒，上面印「Hello, 40」和「Cheers, Ben」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie holding a cupcake with one candle and a sparkler, with 'Hello, 40' and 'Cheers, Ben' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 97,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/71faa6445f183d90f7f1d9da.jpg",
+   "/files/uploads/707a25a6c3b9e88d16fcad20.jpg",
+   "/files/uploads/72c989f0924ff0514376e96e.jpg",
+   "/files/uploads/a9a3234e1badeb297b1c828a.jpg",
+   "/files/uploads/ec3530169093da9d03170e96.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-birthday-canvas",
+  "sku": "HC-TXHYQU",
+  "designId": "3c3153fca274b837f4aa3cd9",
+  "title": "Peeko 草莓蛋糕直式無框畫",
+  "titleEn": "Peeko Happy Birthday Canvas",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 吃著一大塊草莓蛋糕，上面印「Happy Birthday」和「Ava」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko eating a big slice of strawberry cake, with 'Happy Birthday' and 'Ava' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 96,
+  "occasions": [
+   "birthday"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/034ce92c124a1dd2259a76bb.jpg",
+   "/files/uploads/e57830f7c810cdd65e12442b.jpg",
+   "/files/uploads/a62289dcd945d89ce7fb380d.jpg",
+   "/files/uploads/e6416be572df6506e4401042.jpg",
+   "/files/uploads/c5ccfa477d4693b8b219edb2.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-pet-mug",
+  "sku": "HC-XGECBI",
+  "designId": "29944b073ea41891306ba9db",
+  "title": "Nibbo 小貓毛線球馬克杯",
+  "titleEn": "Nibbo Cat Mom Mug",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 和小貓一起玩毛線球，上面印「Cat Mom」和「Luna」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo playing with a fluffy kitten and a ball of yarn, with 'Cat Mom' and 'Luna' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "橙色",
+  "sort": 95,
+  "occasions": [
+   "pet"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/bd69e8a67f307e884caf06cb.jpg",
+   "/files/uploads/e9d271b7970434997f1b9cc4.jpg",
+   "/files/uploads/04a8668f7c3aadea1e8d4c88.jpg",
+   "/files/uploads/e49267604640ca6700f51157.jpg",
+   "/files/uploads/46a592005a85b92450a86335.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-pet-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "cb1a1e1b040870a28ac916df",
+  "title": "Moffle 狗狗洗澎澎抱枕套",
+  "titleEn": "Moffle Dog Dad Cushion",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 幫小狗洗泡泡澡，上面印「Dog Dad」和「Max & Bella」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle giving a puppy a bath in a small tub with bubbles, with 'Dog Dad' and 'Max & Bella' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 94,
+  "occasions": [
+   "pet"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/0867b151e4fb8719269fcf51.jpg",
+   "/files/uploads/17820f2c967bf72f74775351.jpg",
+   "/files/uploads/5ab71df6e36c252fe8a510fc.jpg",
+   "/files/uploads/07990283d5ca49fb9a7885b5.jpg",
+   "/files/uploads/30a8d6f6400023badb7379b9.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-pet-blanket",
+  "sku": "HC-RI94IO",
+  "designId": "a4cda6ef8a5fb84475ae5ec4",
+  "title": "Jellie 臘腸狗毛毯",
+  "titleEn": "Jellie Paws & Love Blanket",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 腿上趴著一隻睡著的臘腸狗，上面印「Paws & Love」和「Mochi · since 2021」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie sitting with a sleepy dachshund on its lap, with 'Paws & Love' and 'Mochi · since 2021' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 93,
+  "occasions": [
+   "pet"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/f778e7bf8266e4daf982682c.jpg",
+   "/files/uploads/ffc1d7e8e7a9492f854604aa.jpg",
+   "/files/uploads/965c9d8bec1530f315f5d8bc.jpg",
+   "/files/uploads/893f60106966641ae78ff8ce.jpg",
+   "/files/uploads/133888e785151bef39ff1162.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-pet-canvasl",
+  "sku": "HC-YBABXG",
+  "designId": "d04aad0e97c4282718c4fec6",
+  "title": "Peeko 小白兔橫式無框畫",
+  "titleEn": "Peeko Bunny Love Landscape Canvas",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 抱著一隻毛茸茸的小白兔，上面印「Bunny Love」和「Coco」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko cuddling a fluffy white bunny, with 'Bunny Love' and 'Coco' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 92,
+  "occasions": [
+   "pet"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/e7cf85eb9c658867b6a7d1c5.jpg",
+   "/files/uploads/94d7aed36631da70c5a16e77.jpg",
+   "/files/uploads/983ccad1fc776959f16f71ee.jpg",
+   "/files/uploads/4af815ba9d4368d5f0683655.jpg",
+   "/files/uploads/26e63f4f564f060f113c615d.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-pet-toteb",
+  "sku": "HC-GZWYDU",
+  "designId": "1a7ed1e5685a4e3729666354",
+  "title": "Nibbo 狗狗洗澎澎帆布袋",
+  "titleEn": "Nibbo Dog Dad Tote",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 幫小狗洗泡泡澡，上面印「Dog Dad」和「Max & Bella」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo giving a puppy a bath in a small tub with bubbles, with 'Dog Dad' and 'Max & Bella' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 91,
+  "occasions": [
+   "pet"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/0c78482dd6cb4b8163e5664b.jpg",
+   "/files/uploads/778ee6a656d8403bd27f068b.jpg",
+   "/files/uploads/7e675290a1d714f05aee23ba.jpg",
+   "/files/uploads/1c03332c7ec8a0d373cad732.jpg",
+   "/files/uploads/8f28c5ed6eedc1961728cd4a.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-festive-mug",
+  "sku": "HC-XGECBI",
+  "designId": "fe960425c60d423442fd3711",
+  "title": "Moffle 堆雪人馬克杯",
+  "titleEn": "Moffle Let It Snow Mug",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 堆一個紅蘿蔔鼻子的小雪人，上面印「Let It Snow」和「The Lin Family」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle building a little snowman with a carrot nose, with 'Let It Snow' and 'The Lin Family' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "紅色",
+  "sort": 90,
+  "occasions": [
+   "festive"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/cb3d4d5c1e5beb764cf0b379.jpg",
+   "/files/uploads/d8d0eef6946affe6aaaa74de.jpg",
+   "/files/uploads/90c259515e770abaf952cc4f.jpg",
+   "/files/uploads/1c41e00cb4eded1e65ae93a8.jpg",
+   "/files/uploads/52cdccaa22a7323b8e46d314.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-festive-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "74eb46b3b21d3abfb9785fb0",
+  "title": "Jellie 薑餅人抱枕套",
+  "titleEn": "Jellie Merry & Bright Cushion",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 拿著一個大薑餅人，上面印「Merry & Bright」和「Love, Mia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie holding a big gingerbread man cookie, with 'Merry & Bright' and 'Love, Mia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 89,
+  "occasions": [
+   "festive"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/a8f8a681d1cbc6e91b55d87d.jpg",
+   "/files/uploads/7e828f91cc9aca92845a8eb8.jpg",
+   "/files/uploads/0e152b309f45a5250d1431a7.jpg",
+   "/files/uploads/c3c3388dfd5fa375e26a1875.jpg",
+   "/files/uploads/fdc7586ca10098bffaea54cc.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-festive-canvasl",
+  "sku": "HC-YBABXG",
+  "designId": "2c6a67ef91dc7bc9e9d17b6a",
+  "title": "Peeko 麋鹿裝橫式無框畫",
+  "titleEn": "Peeko Season's Greetings Landscape Canvas",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 戴著麋鹿角髮箍，上面印「Season's Greetings」和「The Chens」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko wearing a reindeer antler headband and a red nose, with 'Season's Greetings' and 'The Chens' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 88,
+  "occasions": [
+   "festive"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/b13a30000e236aefcc0bf40c.jpg",
+   "/files/uploads/9edfe221bd85d6ac09cf6d17.jpg",
+   "/files/uploads/200a897c590012c19be345b4.jpg",
+   "/files/uploads/e176b343da1cbaa40c653a22.jpg",
+   "/files/uploads/87532a7d06f246c8e0cf96ea.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-festive-mug",
+  "sku": "HC-XGECBI",
+  "designId": "6ee4431efb0772ebf7d2b511",
+  "title": "Nibbo 跨年仙女棒馬克杯",
+  "titleEn": "Nibbo Cheers to 2027 Mug",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 拿著仙女棒迎接新年，上面印「Cheers to 2027」和「Love, Leo」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo holding a sparkler with little gold stars around for New Year, with 'Cheers to 2027' and 'Love, Leo' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "紅色",
+  "sort": 87,
+  "occasions": [
+   "festive"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/0e3b1577d6859e6a3f690c0d.jpg",
+   "/files/uploads/89c052f1ea9dedf8c664232a.jpg",
+   "/files/uploads/b284e717e3d04d3353212b22.jpg",
+   "/files/uploads/b7b2c4012e1a7f5328ca5992.jpg",
+   "/files/uploads/00b206f1070acf9767d2c4d0.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-festive-canvasl",
+  "sku": "HC-YBABXG",
+  "designId": "ac08aa5eb5ca7895f9e8d4d4",
+  "title": "Moffle 薑餅人橫式無框畫",
+  "titleEn": "Moffle Season's Greetings Landscape Canvas",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 拿著一個大薑餅人，上面印「Season's Greetings」和「The Chens」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle holding a big gingerbread man cookie, with 'Season's Greetings' and 'The Chens' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 86,
+  "occasions": [
+   "festive"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/85c45948d2d1e6fc88a071ae.jpg",
+   "/files/uploads/65e1c02955934f23f2b7fdf3.jpg",
+   "/files/uploads/9eabb41f5c15ea1d87223e1e.jpg",
+   "/files/uploads/6997f8ecc5d81a4c25f1e83e.jpg",
+   "/files/uploads/c0c45e7c9c909b5ec3c65349.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-self-pouch",
+  "sku": "HC-2G28WO",
+  "designId": "1fdf6f139c61c9220b1acf82",
+  "title": "Jellie 泡泡浴化妝包",
+  "titleEn": "Jellie Slow Down Pouch",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 泡在小浴缸裡和小鴨玩，上面印「Slow Down」和「Leo」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie relaxing in a small bubble bath tub with a rubber duck, with 'Slow Down' and 'Leo' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 85,
+  "occasions": [
+   "self"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/9afac4d4115a170faf10d1bb.jpg",
+   "/files/uploads/cfb387465df5e008b6da8d83.jpg",
+   "/files/uploads/8ca704ec0e670c489c585cf5.jpg",
+   "/files/uploads/61c9c1916df2e9c3a9cafca7.jpg",
+   "/files/uploads/6fb2b19259b40e2733d1778f.jpg"
+  ]
+ },
+ {
+  "slug": "peeko-self-canvasl",
+  "sku": "HC-YBABXG",
+  "designId": "fa157dc0273ed80519a7236c",
+  "title": "Peeko 畫畫橫式無框畫",
+  "titleEn": "Peeko You Got This Landscape Canvas",
+  "style": "Peeko 送禮款",
+  "styleEn": "Peeko gift",
+  "description": "Peeko 在小畫架前畫畫，上面印「You Got This」和「Zoe」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Peeko painting on a tiny easel with a palette, with 'You Got This' and 'Zoe' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 84,
+  "occasions": [
+   "self"
+  ],
+  "character": "peeko",
+  "gallery": [
+   "/files/uploads/6f0d0487c4234de0886ddcdb.jpg",
+   "/files/uploads/0021f3a61d4593d147be6ec7.jpg",
+   "/files/uploads/8f94a22d218c25265ca76281.jpg",
+   "/files/uploads/99b5da712a630815c52bc471.jpg",
+   "/files/uploads/fc6356b85d60b66b34040415.jpg"
+  ]
+ },
+ {
+  "slug": "nibbo-self-mug",
+  "sku": "HC-XGECBI",
+  "designId": "d1534bb7e0557d48f69bb755",
+  "title": "Nibbo 瑜伽馬克杯",
+  "titleEn": "Nibbo Happy Place Mug",
+  "style": "Nibbo 送禮款",
+  "styleEn": "Nibbo gift",
+  "description": "Nibbo 在瑜伽墊上做伸展，上面印「Happy Place」和「Mia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Nibbo doing a cute yoga pose on a small mat, with 'Happy Place' and 'Mia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "淺藍",
+  "sort": 83,
+  "occasions": [
+   "self"
+  ],
+  "character": "nibbo",
+  "gallery": [
+   "/files/uploads/844f0354ac00eb57d7456878.jpg",
+   "/files/uploads/f045b74e1c1cba4b2154efdb.jpg",
+   "/files/uploads/e6f771e6cb50e913eaa3d96b.jpg",
+   "/files/uploads/9158eb261bf0e804cb147d98.jpg",
+   "/files/uploads/dded3cf588737db31842e90c.jpg"
+  ]
+ },
+ {
+  "slug": "moffle-self-pillow",
+  "sku": "HC-MJQ4LH",
+  "designId": "8e7f3be48d28ad3a56be10f9",
+  "title": "Moffle 懶骨頭冰淇淋抱枕套",
+  "titleEn": "Moffle Self Care Club Cushion",
+  "style": "Moffle 送禮款",
+  "styleEn": "Moffle gift",
+  "description": "Moffle 窩在懶骨頭上吃冰淇淋，上面印「Self Care Club」和「Mia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Moffle eating a big bowl of ice cream on a beanbag, with 'Self Care Club' and 'Mia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 82,
+  "occasions": [
+   "self"
+  ],
+  "character": "moffle",
+  "gallery": [
+   "/files/uploads/3c50adc08676c9460b5517d5.jpg",
+   "/files/uploads/3d5789d4374f13c06aff782b.jpg",
+   "/files/uploads/b2d563830f1bec85859920d6.jpg",
+   "/files/uploads/397d69cfb9934154f37b2b97.jpg",
+   "/files/uploads/af178ecd46456e72f5074ed7.jpg"
+  ]
+ },
+ {
+  "slug": "jellie-self-mug",
+  "sku": "HC-XGECBI",
+  "designId": "b413038db22ef19eb456ac14",
+  "title": "Jellie 畫畫馬克杯",
+  "titleEn": "Jellie Happy Place Mug",
+  "style": "Jellie 送禮款",
+  "styleEn": "Jellie gift",
+  "description": "Jellie 在小畫架前畫畫，上面印「Happy Place」和「Mia」，名字和祝福語都能改成你的。",
+  "descriptionEn": "Jellie painting on a tiny easel with a palette, with 'Happy Place' and 'Mia' — change the words to your own.",
+  "kind": "gift",
+  "colorName": "淺藍",
+  "sort": 81,
+  "occasions": [
+   "self"
+  ],
+  "character": "jellie",
+  "gallery": [
+   "/files/uploads/e7060ffbe7aa56f63920a113.jpg",
+   "/files/uploads/defd84444b87eb17c636ad3b.jpg",
+   "/files/uploads/5a54be40ec0f6a88b6f597c7.jpg",
+   "/files/uploads/f985aee4eceac7291aaecc4a.jpg",
+   "/files/uploads/8855b270428809e092095b56.jpg"
+  ]
  }
 ]
