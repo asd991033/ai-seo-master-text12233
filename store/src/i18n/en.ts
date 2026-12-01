@@ -147,7 +147,7 @@ export default function en(m: Market): Dict {
     designs: {
       art: "Designer collection", artLead: "Original full-wrap artwork: the whole mug, the whole bag is the art. Pick one and order.", gift: "Personalised gifts", giftLead: "Gift designs by recipient. Change the name and message to your own, from 1 piece.",
       editable: "Personalise", editPrimary: "Add my own text", giftHint: "Change the name and message, or order with the sample text.",
-      nav: "Designs", eyebrow: "Kindmark originals", title: "Ready-made designs", lead: "Original artwork made for each product by our designers. Pick a design and order it as is, or open it in the designer to add your own name or tweak details.",
+      find: "Find a design", findEyebrow: "Designs", findLead: "Not sure what to print? Pick a ready-made design and order it, or add your own text.", findLeadAll: "Not sure what to print? Browse our ready-made designs and order in a tap.", nav: "Designs", eyebrow: "Kindmark originals", title: "Ready-made designs", lead: "Original artwork made for each product by our designers. Pick a design and order it as is, or open it in the designer to add your own name or tweak details.",
       all: "All", count: (n: number) => `${n} designs`, by: (p: string) => `Printed on: ${p}`, from: "from", style: "Style",
       qty: "Quantity", size: "Size", color: "Colour", faces: "Print areas", unit: "Unit price", subtotal: "Subtotal (excl. delivery)",
       addCart: "Add to cart", buyNow: "Buy now", edit: "Customise this design", editHint: "Change the text, add a name or move things around before you order.",

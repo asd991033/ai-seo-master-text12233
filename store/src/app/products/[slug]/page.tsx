@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 import { fmtNum } from "@/lib/format";
 import { getProductBySlug, listProducts, listZones } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
-import { Faq, MethodStrip } from "@/components/home/Sections";
+import { Faq } from "@/components/home/Sections";
 import { RichDescription } from "@/components/RichDescription";
 import { fmtMoney } from "@/lib/format";
 import { priceRange } from "@/lib/pricing";
@@ -46,7 +46,7 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   // 圖片順序：印上圖案的成品範例放第一張，接著才是標示可印範圍的商品照
   const gallery = p.sampleImage ? [p.sampleImage, ...p.images] : p.images;
-  const [related, designs] = await Promise.all([p.categorySlug ? listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [], listDesignProducts({ productId: p.id, limit: 24 })]);
+  const [related, designs] = await Promise.all([p.categorySlug ? listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [], listDesignProducts({ productId: p.id, limit: 24 }).then(async (own) => ({ own: own.length > 0, list: own.length ? own : (await listDesignProducts({ limit: 40 })).slice(0, 12) }))]);
   const range = priceRange(p.pricing.tiers);
   // 隱藏評價的站台：星等、評價列表與評價的結構化資料都不輸出
   const reviews = reviewsHidden(mkt.code) ? { count: 0, average: 0, list: [] } : await productReviews(p.id);
@@ -111,14 +111,14 @@ export default async function ProductPage({ params }: Props) {
       </div>
     </div>
 
-    {/* 這件商品的現成設計款：直接挑一款下單 */}
-    {designs.length > 0 && (
+    {/* 找設計：這件商品的設計款；沒有的話列出熱門設計款 */}
+    {designs.list.length > 0 && (
       <section className="container-x pb-14" data-testid="product-designs">
         <div className="mb-5 flex items-end justify-between gap-4">
-          <div><div className="eyebrow">{t.designs.sliderEyebrow}</div><h2 className="mt-2 text-[22px] md:text-[28px]">{t.designs.sliderTitle}</h2></div>
-          <Link href="/designs" className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll}</Link>
+          <div><div className="eyebrow">{t.designs.findEyebrow}</div><h2 className="mt-2 text-[22px] md:text-[28px]">{t.designs.find}</h2><p className="mt-1 text-[12.5px] text-mute">{designs.own ? t.designs.findLead : t.designs.findLeadAll}</p></div>
+          <Link href="/designs" className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll} →</Link>
         </div>
-        <Slider testId="design-slider">{designs.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider>
+        <Slider testId="design-slider">{designs.list.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider>
       </section>
     )}
 
@@ -162,7 +162,6 @@ export default async function ProductPage({ params }: Props) {
 
     <ProductReviews data={reviews} />
 
-    <MethodStrip eyebrow={t.product.methodsEyebrow} title={t.product.methodsTitle} more={t.product.methodsAll} href="/guide#methods" items={t.home.methods} />
 
     {/* 流程 */}
     <section className="bg-sand">

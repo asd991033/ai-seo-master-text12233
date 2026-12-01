@@ -146,7 +146,7 @@ const dict = {
   designs: {
     art: "設計師系列", artLead: "藝術家風格的原創滿版設計，整個杯子、整個袋子都是作品，挑好直接下單。", gift: "送禮客製", giftLead: "依送禮對象挑設計，名字和祝福語都可以改成你的，一件就能做。",
     editable: "可改文字", editPrimary: "改成我的文字", giftHint: "名字、祝福語都能改，也可以直接用範例文字下單。",
-    nav: "設計款", eyebrow: "Kindmark 原創設計", title: "設計款專區", lead: "設計師為每件商品量身打造的原創設計，挑好喜歡的款式直接下單；想改成自己的名字或細節，也可以一鍵進線上排版修改。",
+    find: "找設計", findEyebrow: "設計款", findLead: "不知道放什麼？挑一款現成設計，點進去就能直接下單或改成你的文字。", findLeadAll: "不知道放什麼？看看我們的現成設計，點進去就能下單。", nav: "設計款", eyebrow: "Kindmark 原創設計", title: "設計款專區", lead: "設計師為每件商品量身打造的原創設計，挑好喜歡的款式直接下單；想改成自己的名字或細節，也可以一鍵進線上排版修改。",
     all: "全部", count: (n: number) => `${n} 款設計`, by: (p: string) => `印製商品：${p}`, from: "起", style: "風格",
     qty: "數量", size: "尺寸", color: "顏色", faces: "印刷面", unit: "單價", subtotal: "小計（未含運費）",
     addCart: "加入購物車", buyNow: "直接購買", edit: "我要修改這個設計", editHint: "可以換文字、加名字或調整位置，修改後再下單。",
