@@ -123,6 +123,8 @@ function clipFor(fabric: Fabric, q: { ax: number; ay: number; aw: number; ah: nu
 
 /** 存檔用效果圖的邊長（px） */
 const MOCK_PX = 1600;
+/** 每一面平面設計圖的最長邊（px），貼到 3D 效果圖用 */
+const FLAT_PX = 2400;
 
 export default function Designer({ product }: { product: DesignerProduct }) {
   const t = useT();
@@ -323,9 +325,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   };
   /** 目前印刷面的設計（只裁印刷範圍） */
   const cropCanvas = useCallback(
-    (i: number) => {
+    (i: number, max = 900) => {
       const q = geom(i);
-      return canvasRef.current!.toCanvasElement(Math.min(2, 900 / Math.max(q.aw, q.ah)), { left: q.ax, top: q.ay, width: q.aw, height: q.ah });
+      return canvasRef.current!.toCanvasElement(Math.min(max / 450, max / Math.max(q.aw, q.ah)), { left: q.ax, top: q.ay, width: q.aw, height: q.ah });
     },
     [geom],
   );
@@ -351,7 +353,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       const det = ref.color.details[idx ?? ref.idx] ?? ref.color.details[0];
       if (!det) return null;
       const faces: Record<number, CanvasImageSource> = {};
-      const tex = size >= 1200 ? 2048 : size >= 700 ? 1536 : 640;
+      const tex = size >= 1200 ? 3072 : size >= 700 ? 1536 : 640;
       for (const [pi, pos] of product.positions.entries()) {
         const view = ref.hc.views[pi] ?? ref.hc.views.find((v) => v.name === pos.name);
         if (!view) continue;
@@ -467,7 +469,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         delete flats.current[q.pos.code];
         return;
       }
-      flats.current[q.pos.code] = cropCanvas(i);
+      // 存起來的平面圖用於存檔效果圖（3D 貼圖），解析度要夠，否則整圈印刷的杯子會糊
+      flats.current[q.pos.code] = cropCanvas(i, FLAT_PX);
       // 有供應商指定像素尺寸時照尺寸輸出，否則以 300 dpi 輸出
       const multiplier = q.pos.pxW ? Math.min(q.pos.pxW / q.aw, 8000 / Math.max(q.aw, q.ah)) : Math.min(PX_PER_MM_300DPI / q.scale, MAX_PRINT_PX / Math.max(q.aw, q.ah));
       outputs.current[q.pos.code] = {
@@ -594,7 +597,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         flat: sc.toDataURL({ format: "png", multiplier: Math.min(2, 1000 / Math.max(q.W, q.H)) }),
       };
     }
-    flats.current[q.pos.code] = sc.toCanvasElement(Math.min(2, 900 / Math.max(q.aw, q.ah)), crop);
+    flats.current[q.pos.code] = sc.toCanvasElement(Math.min(FLAT_PX / 450, FLAT_PX / Math.max(q.aw, q.ah)), crop);
     const thumb = sc.toDataURL({ format: "png", ...crop, multiplier: Math.min(2, 520 / Math.max(q.aw, q.ah)) });
     setThumbs((t0) => ({ ...t0, [q.pos.code]: thumb }));
     sc.dispose();
