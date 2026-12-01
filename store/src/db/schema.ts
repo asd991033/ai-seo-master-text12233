@@ -434,6 +434,10 @@ export const designProducts = sqliteTable(
     /** 風格標籤，例如「浮世繪」「3D 黏土」 */
     style: text("style").notNull().default(""),
     styleEn: text("style_en").notNull().default(""),
+    /** art：設計師系列（純設計，直接買）；gift：送禮客製（文字可改，例如名字、祝福語） */
+    kind: text("kind", { enum: ["art", "gift"] }).notNull().default("art"),
+    /** 送禮分區，逗號分隔（見 config/occasions.ts），例如 "mom,self" */
+    occasions: text("occasions").notNull().default(""),
     /** 這款設計固定的商品顏色（例如杯子內彩）；null 表示商品沒有顏色可選 */
     colorName: text("color_name"),
     /** 情境照（選填）放第一張，接著是排版產生的每一面示意圖 */

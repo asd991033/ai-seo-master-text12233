@@ -7,6 +7,7 @@ import { saveDraft, useCart } from "@/lib/cart";
 
 export type DesignBuyProps = {
   title: string;
+  kind: "art" | "gift";
   designId: string;
   previewUrl: string | null;
   colorName: string | null;
@@ -74,12 +75,26 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
           <span className="text-[13px]">{t.designs.subtotal} <b className="text-[18px]" data-testid="design-total">{fmt(quote.total)}</b></span>
         </div>
       ) : error && <div className="mb-4 rounded-[10px] bg-danger/10 p-3 text-[13px] text-danger">{error}</div>}
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[14px]" data-testid="design-add">{t.designs.addCart}</button>
-        <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-primary py-3 text-[14px] font-bold" data-testid="design-buy-now">{t.designs.buyNow}</button>
-      </div>
-      <button type="button" onClick={edit} className="mt-3 w-full rounded-full border border-dashed border-ink/40 py-3 text-[13.5px] hover:border-ink" data-testid="design-edit">✎ {t.designs.edit}</button>
-      <p className="mt-2 text-center text-[11.5px] text-mute">{t.designs.editHint}</p>
+      {d.kind === "gift" ? (
+        // 送禮客製：主要動作是改成自己的名字與祝福語；也能直接用範例文字下單
+        <>
+          <button type="button" onClick={edit} className="btn-primary w-full py-3.5 text-[15px] font-bold" data-testid="design-edit">✎ {t.designs.editPrimary}</button>
+          <p className="mt-2 mb-3 text-center text-[11.5px] text-mute">{t.designs.giftHint}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[13.5px]" data-testid="design-add">{t.designs.addCart}</button>
+            <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-outline py-3 text-[13.5px]" data-testid="design-buy-now">{t.designs.buyNow}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={!quote} onClick={() => buy("/cart")} className="btn-outline py-3 text-[14px]" data-testid="design-add">{t.designs.addCart}</button>
+            <button type="button" disabled={!quote} onClick={() => buy("/checkout")} className="btn-primary py-3 text-[14px] font-bold" data-testid="design-buy-now">{t.designs.buyNow}</button>
+          </div>
+          <button type="button" onClick={edit} className="mt-3 w-full rounded-full border border-dashed border-ink/40 py-3 text-[13.5px] hover:border-ink" data-testid="design-edit">✎ {t.designs.edit}</button>
+          <p className="mt-2 text-center text-[11.5px] text-mute">{t.designs.editHint}</p>
+        </>
+      )}
     </div>
   );
 }

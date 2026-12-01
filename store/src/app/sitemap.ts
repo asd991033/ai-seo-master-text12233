@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { baseUrl } from "@/lib/seo";
 import { localize, marketList, markets } from "@/config/markets";
+import { OCCASIONS } from "@/config/occasions";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.select({ slug: schema.products.slug, images: schema.products.images, sample: schema.products.sampleImage }).from(schema.products).where(eq(schema.products.active, true)),
     db.select({ slug: schema.categories.slug }).from(schema.categories),
     db.select({ slug: schema.posts.slug, updatedAt: schema.posts.updatedAt, market: schema.posts.market }).from(schema.posts).where(eq(schema.posts.published, true)),
-    db.select({ slug: schema.designProducts.slug, cover: schema.designProducts.coverImage }).from(schema.designProducts).where(eq(schema.designProducts.active, true)),
+    db.select({ slug: schema.designProducts.slug, cover: schema.designProducts.coverImage, occ: schema.designProducts.occasions }).from(schema.designProducts).where(eq(schema.designProducts.active, true)),
   ]);
   const img = (u: unknown) => (typeof u === "string" && u ? [u.startsWith("/") ? base + u : u] : undefined);
   const url = (path: string, code: keyof typeof markets) => `${base}${localize(path, markets[code]) || "/"}`.replace(/&/g, "&amp;");
@@ -23,6 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...each("/", { priority: 1, changeFrequency: "weekly" }),
     ...each("/products", { priority: 0.9, changeFrequency: "daily" }),
     ...each("/designs", { priority: 0.8, changeFrequency: "weekly" }),
+    // 只列出有設計款的送禮分區
+    ...OCCASIONS.filter((o) => dps.some((d) => d.occ.split(",").includes(o.key))).map((o) => each(`/designs?for=${o.key}`, { priority: 0.6, changeFrequency: "weekly" })).flat(),
     ...each("/blog", { priority: 0.7, changeFrequency: "weekly" }),
     ...each("/guide", { priority: 0.5, changeFrequency: "monthly" }),
     ...each("/about", { priority: 0.3, changeFrequency: "yearly" }),

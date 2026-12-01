@@ -1,48 +1,158 @@
 import Link from "@/components/Link";
 import type { Metadata } from "next";
-import { initMarket } from "@/market/server";
+import { currentMarket, initMarket } from "@/market/server";
 import { t } from "@/i18n";
 import { alts, breadcrumbLd, itemListLd } from "@/lib/seo";
+import { responsive } from "@/lib/img";
 import { JsonLd } from "@/components/JsonLd";
-import { listDesignProducts } from "@/lib/design-products";
+import { listDesignProducts, type DesignCard as Card } from "@/lib/design-products";
 import { DesignCard } from "@/components/DesignCard";
+import { Slider } from "@/components/Slider";
+import { OCCASIONS, occasionByKey, occasionName, occasionTag } from "@/config/occasions";
 
 export const dynamic = "force-dynamic";
 
-type SP = { product?: string };
+type SP = { product?: string; for?: string; type?: string };
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   await initMarket();
+  const sp = await searchParams, en = currentMarket().locale === "en";
+  const o = occasionByKey(sp.for);
+  if (o) return { title: `${occasionName(o, en)}｜${t.designs.gift}`, description: `${occasionTag(o, en)}。${t.designs.giftLead}`.slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
+  if (sp.type === "gift") return { title: `${t.designs.gift}｜${t.designs.title}`, description: t.designs.giftLead, alternates: alts("/designs?type=gift") };
+  if (sp.type === "art") return { title: `${t.designs.art}｜${t.designs.title}`, description: t.designs.artLead, alternates: alts("/designs?type=art") };
   return { title: t.designs.zoneMetaTitle, description: t.designs.zoneMetaDesc, alternates: alts("/designs") };
 }
 
-/** 設計款專區：所有現成設計，可依商品篩選 */
+const Grid = ({ list }: { list: Card[] }) => (
+  list.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">{list.map((d) => <DesignCard key={d.slug} d={d} />)}</div> : <p className="mt-10 text-sm text-mute">{t.designs.empty}</p>
+);
+
+const Row = ({ title, sub, href, list, testId }: { title: string; sub?: string; href: string; list: Card[]; testId?: string }) => (
+  <section className="mt-10" data-testid={testId}>
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <div><h3 className="text-[20px] md:text-[24px]">{title}</h3>{sub && <p className="mt-1 text-[12.5px] text-mute">{sub}</p>}</div>
+      <Link href={href} className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.home.viewAll}（{list.length}）</Link>
+    </div>
+    <Slider>{list.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider>
+  </section>
+);
+
+/**
+ * 設計款專區，分兩大類：
+ * - 送禮客製（gift）：依送禮對象分區，名字與祝福語可以改
+ * - 設計師系列（art）：純設計的滿版作品，依商品分
+ */
 export default async function DesignsPage({ searchParams }: { searchParams: Promise<SP> }) {
   await initMarket();
+  const en = currentMarket().locale === "en";
   const sp = await searchParams;
   const all = await listDesignProducts();
-  const groups = [...new Map(all.map((d) => [d.productId, d.productName])).entries()];
+  const gifts = all.filter((d) => d.kind === "gift"), arts = all.filter((d) => d.kind === "art");
+  const occ = occasionByKey(sp.for);
+  const sections = OCCASIONS.map((o) => ({ o, list: gifts.filter((d) => d.occasions.includes(o.key)) })).filter((x) => x.list.length > 0);
+  const artGroups = [...new Map(arts.map((d) => [d.productId, d.productName])).entries()];
   const pid = Number(sp.product);
-  const list = groups.some(([id]) => id === pid) ? all.filter((d) => d.productId === pid) : all;
+  const view = occ ? "occasion" : sp.type === "gift" ? "gift" : sp.type === "art" ? "art" : "home";
+
+  const crumbs: [string, string][] = [[t.blog.home, "/"], [t.designs.title, "/designs"]];
+  if (view === "gift" || view === "occasion") crumbs.push([t.designs.gift, "/designs?type=gift"]);
+  if (occ) crumbs.push([occasionName(occ, en), `/designs?for=${occ.key}`]);
+  if (view === "art") crumbs.push([t.designs.art, "/designs?type=art"]);
+  const listed = occ ? gifts.filter((d) => d.occasions.includes(occ.key)) : view === "gift" ? gifts : view === "art" ? (artGroups.some(([id]) => id === pid) ? arts.filter((d) => d.productId === pid) : arts) : all;
+
+  const occasionChips = (
+    <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
+      <Link href="/designs?type=gift" className={`shrink-0 ${occ ? "chip" : "chip-on"}`}>{t.designs.all}</Link>
+      {sections.map(({ o }) => <Link key={o.key} href={`/designs?for=${o.key}`} className={`shrink-0 ${occ?.key === o.key ? "chip-on" : "chip"}`}>{occasionName(o, en)}</Link>)}
+    </div>
+  );
+  const occasionTiles = (
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5" data-testid="occasion-tiles">
+      {sections.map(({ o, list: l }) => (
+        <Link key={o.key} href={`/designs?for=${o.key}`} className="group relative aspect-[4/3] overflow-hidden rounded-[14px] bg-sand">
+          {l[0]?.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img {...responsive(l[0].image, [256, 384], 384)} sizes="(min-width: 1024px) 240px, 45vw" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]" />
+          )}
+          <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+          <span className="absolute inset-x-3 bottom-2.5 text-white">
+            <span className="block text-[15px] leading-tight font-bold">{occasionName(o, en)}</span>
+            <span className="block text-[11px] opacity-85">{t.designs.count(l.length)}</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+
+  const entry = (href: string, title: string, lead: string, img: string | null | undefined, testId: string) => (
+    <Link href={href} className="group relative flex min-h-[190px] overflow-hidden rounded-[18px] bg-ink text-white" data-testid={testId}>
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img {...responsive(img, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
+      )}
+      <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+      <span className="relative mt-auto p-5 md:p-6">
+        <span className="block text-[22px] font-bold md:text-[26px]">{title} →</span>
+        <span className="mt-1 block max-w-md text-[12.5px] leading-relaxed opacity-90">{lead}</span>
+      </span>
+    </Link>
+  );
+
   return (
     <div className="container-x pt-8 pb-20">
-      <JsonLd data={breadcrumbLd([[t.blog.home, "/"], [t.designs.title, "/designs"]])} />
-      <JsonLd data={itemListLd(t.designs.title, list.slice(0, 50).map((d) => ({ name: d.title, path: `/designs/${d.slug}`, image: d.image ?? undefined })))} />
+      <JsonLd data={breadcrumbLd(crumbs)} />
+      <JsonLd data={itemListLd(crumbs[crumbs.length - 1][0], listed.slice(0, 50).map((d) => ({ name: d.title, path: `/designs/${d.slug}`, image: d.image ?? undefined })))} />
+      {crumbs.length > 2 && <nav className="mb-4 text-xs text-mute">{crumbs.slice(1).map(([n, h], i) => <span key={h}>{i > 0 && " / "}<Link href={h} className="hover:text-ink">{n}</Link></span>)}</nav>}
       <div className="eyebrow">{t.designs.eyebrow}</div>
-      <h1 className="mt-3 text-[32px] md:text-[40px]">{t.designs.title}</h1>
-      <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-mute">{t.designs.lead}</p>
-      {groups.length > 1 && (
-        <div className="-mx-4 mt-8 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Link href="/designs" className={`shrink-0 ${list === all ? "chip-on" : "chip"}`}>{t.designs.all}</Link>
-          {groups.map(([id, name]) => <Link key={id} href={`/designs?product=${id}`} className={`shrink-0 ${id === pid ? "chip-on" : "chip"}`}>{name}</Link>)}
-        </div>
+      <h1 className="mt-3 text-[32px] md:text-[40px]">{occ ? occasionName(occ, en) : view === "gift" ? t.designs.gift : view === "art" ? t.designs.art : t.designs.title}</h1>
+      <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-mute">{occ ? occasionTag(occ, en) : view === "gift" ? t.designs.giftLead : view === "art" ? t.designs.artLead : t.designs.lead}</p>
+
+      {view === "home" && (
+        <>
+          <div className="mt-8 grid gap-3 md:grid-cols-2">
+            {gifts.length > 0 && entry("/designs?type=gift", t.designs.gift, t.designs.giftLead, gifts[0]?.image, "entry-gift")}
+            {arts.length > 0 && entry("/designs?type=art", t.designs.art, t.designs.artLead, arts[0]?.image, "entry-art")}
+          </div>
+          {sections.length > 0 && (
+            <>
+              <h2 className="mt-14 text-[24px] md:text-[30px]">{t.designs.gift}</h2>
+              <p className="mt-1 text-[12.5px] text-mute">{t.designs.giftLead}</p>
+              {occasionTiles}
+              {sections.map(({ o, list: l }) => <Row key={o.key} title={occasionName(o, en)} sub={occasionTag(o, en)} href={`/designs?for=${o.key}`} list={l} testId={`occasion-${o.key}`} />)}
+            </>
+          )}
+          {arts.length > 0 && (
+            <>
+              <h2 className="mt-16 text-[24px] md:text-[30px]">{t.designs.art}</h2>
+              <p className="mt-1 text-[12.5px] text-mute">{t.designs.artLead}</p>
+              {artGroups.map(([id, name]) => <Row key={id} title={name} href={`/designs?type=art&product=${id}`} list={arts.filter((d) => d.productId === id)} testId={`art-${id}`} />)}
+            </>
+          )}
+          {!all.length && <p className="mt-10 text-sm text-mute">{t.designs.empty}</p>}
+        </>
       )}
-      <div className="mt-6 text-[12.5px] text-mute">{t.designs.count(list.length)}</div>
-      {list.length ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-          {list.map((d) => <DesignCard key={d.slug} d={d} />)}
-        </div>
-      ) : <p className="mt-10 text-sm text-mute">{t.designs.empty}</p>}
+
+      {(view === "gift" || view === "occasion") && (
+        <>
+          {view === "gift" ? occasionTiles : occasionChips}
+          <div className="mt-8 text-[12.5px] text-mute">{t.designs.count(listed.length)}</div>
+          <Grid list={listed} />
+        </>
+      )}
+
+      {view === "art" && (
+        <>
+          {artGroups.length > 1 && (
+            <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
+              <Link href="/designs?type=art" className={`shrink-0 ${artGroups.some(([id]) => id === pid) ? "chip" : "chip-on"}`}>{t.designs.all}</Link>
+              {artGroups.map(([id, name]) => <Link key={id} href={`/designs?type=art&product=${id}`} className={`shrink-0 ${id === pid ? "chip-on" : "chip"}`}>{name}</Link>)}
+            </div>
+          )}
+          <div className="mt-6 text-[12.5px] text-mute">{t.designs.count(listed.length)}</div>
+          <Grid list={listed} />
+        </>
+      )}
     </div>
   );
 }

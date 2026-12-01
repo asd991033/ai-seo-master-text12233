@@ -116,7 +116,7 @@ export default async function ProductPage({ params }: Props) {
       <section className="container-x pb-14" data-testid="product-designs">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div><div className="eyebrow">{t.designs.sliderEyebrow}</div><h2 className="mt-2 text-[22px] md:text-[28px]">{t.designs.sliderTitle}</h2></div>
-          <Link href={`/designs?product=${p.id}`} className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll}（{designs.length}）</Link>
+          <Link href="/designs" className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll}</Link>
         </div>
         <Slider testId="design-slider">{designs.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider>
       </section>

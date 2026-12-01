@@ -43,6 +43,13 @@ const SAFE_MM = 3;
 const FONTS = [
   { v: "Noto Sans TC", n: "思源黑體" },
   { v: "Noto Serif TC", n: "思源宋體" },
+  { v: "LXGW WenKai TC", n: "霞鶩文楷（手寫感）" },
+  { v: "Great Vibes", n: "Great Vibes（優雅草寫）" },
+  { v: "Pacifico", n: "Pacifico（復古手寫）" },
+  { v: "Caveat", n: "Caveat（隨性手寫）" },
+  { v: "Playfair Display", n: "Playfair Display（典雅襯線）" },
+  { v: "DM Serif Display", n: "DM Serif Display（標題襯線）" },
+  { v: "Montserrat", n: "Montserrat（現代無襯線）" },
   { v: "Arial", n: "Arial" },
   { v: "Georgia", n: "Georgia" },
   { v: "Courier New", n: "Courier New" },
@@ -703,14 +710,19 @@ export default function Designer({ product }: { product: DesignerProduct }) {
 
   // ---------- 動作 ----------
   /** 加一段文字；content 沒給就用預設文字。slot：放在印刷範圍的垂直位置（中心比例 y、高度比例 h） */
-  function addText(content?: string, slot: { y: number; h: number } = { y: 0.5, h: 1 }, geo?: ReturnType<typeof geom>) {
+  function addText(content?: string, slot: { y: number; h: number } = { y: 0.5, h: 1 }, geo?: ReturnType<typeof geom>, style: { font?: string; color?: string; size?: number; width?: number; bold?: boolean; x?: number } = {}) {
     const fabric = fabricRef.current, canvas = canvasRef.current, g = geo ?? gRef.current;
     if (!fabric || !canvas || !g) return;
     const text = content || t.designer.defaultText;
-    const fontSize = Math.max(12, Math.min(g.ah * slot.h * 0.18 * (slot.h < 1 ? 3 : 1), g.aw * 0.14, content ? (g.aw * 0.9) / Math.max(2, text.length * 0.62) : Infinity));
+    const w = style.width ?? 0.9;
+    const auto = Math.max(12, Math.min(g.ah * slot.h * 0.18 * (slot.h < 1 ? 3 : 1), g.aw * 0.14, content ? (g.aw * w) / Math.max(2, text.length * 0.62) : Infinity));
+    // size：字高佔印刷範圍高度的比例（0.02~0.5）；沒指定就依文字長度自動
+    const fontSize = style.size ? Math.max(8, g.ah * style.size) : auto;
+    const font = FONTS.some((f) => f.v === style.font) ? style.font! : FONTS[0].v;
     const tb = new fabric.Textbox(text, {
-      left: g.ax + g.aw / 2, top: g.ay + g.ah * slot.y, originX: "center", originY: "center", width: content ? g.aw * 0.9 : Math.min(g.aw * 0.9, fontSize * 6),
-      fontSize, fontFamily: FONTS[0].v, fill: isDark((typeof canvas.backgroundColor === "string" && canvas.backgroundColor) || bg || stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
+      left: g.ax + g.aw * (style.x ?? 0.5), top: g.ay + g.ah * slot.y, originX: "center", originY: "center", width: content ? g.aw * w : Math.min(g.aw * w, fontSize * 6),
+      fontSize, fontFamily: font, fontWeight: style.bold ? "bold" : "normal",
+      fill: style.color && /^#[0-9a-f]{6}$/i.test(style.color) ? style.color : isDark((typeof canvas.backgroundColor === "string" && canvas.backgroundColor) || bg || stageBg) ? "#ffffff" : "#1f1e1b", textAlign: "center",
     });
     canvas.add(tb);
     canvas.setActiveObject(tb);
@@ -729,7 +741,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
-    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number };
+    type TextSpec = { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean };
+    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number; texts?: TextSpec[] };
     let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[] } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
@@ -762,6 +775,12 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           const band = tall && pos !== "center" ? 0.3 : 1;
           if (okUrl(f.art)) await placeImage(f.art, text ? { y: cy - 0.1 * band, h: 0.68 * band, x: cx, w: size } : { y: cy, h: band * (pos === "center" ? 1 : 0.8), x: cx, w: size }, q, f.fit === "cover" && !text);
           if (text) addText(text, okUrl(f.art) ? { y: cy + 0.37 * band, h: 0.2 * band } : { y: cy, h: band }, q);
+          // 設計款的可改文字：每段文字有自己的字型、顏色、位置與大小（存成可編輯的文字物件，客戶可以改字）
+          for (const x of f.texts ?? []) {
+            if (!x.text?.trim()) continue;
+            await document.fonts.load(`32px "${x.font ?? FONTS[0].v}"`).catch(() => {});
+            addText(x.text.slice(0, 60), { y: x.y ?? 0.5, h: 0.2 }, q, { font: x.font, color: x.color, size: x.size, width: x.width, bold: x.bold, x: x.x });
+          }
           canvas.discardActiveObject();
           canvas.requestRenderAll();
           capture(i);

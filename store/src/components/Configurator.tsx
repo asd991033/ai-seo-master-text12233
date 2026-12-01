@@ -61,7 +61,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setAiArt(true);
     }
     // 多面設計（例如 A面＋B面）：faces=[{code, art, text, bg, fit}]，先把這些面勾起來
-    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number }[] = [];
+    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number; texts?: { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean }[] }[] = [];
     try {
       const raw = JSON.parse(sp.get("faces") ?? "[]");
       if (Array.isArray(raw)) faces = raw.slice(0, 8).filter((f) => f && typeof f.code === "string" && p.positions.some((x) => x.code === f.code)).map((f) => ({
@@ -72,6 +72,16 @@ export function Configurator({ p }: { p: ConfigProduct }) {
         ...(f.fit === "cover" ? { fit: "cover" } : {}),
         ...(["center", "top", "bottom", "left", "right"].includes(f.pos) ? { pos: f.pos } : {}),
         ...(Number.isFinite(f.size) && f.size >= 10 && f.size <= 100 ? { size: Math.round(f.size) } : {}),
+        ...(Array.isArray(f.texts) ? { texts: f.texts.slice(0, 4).filter((x: unknown) => !!x && typeof (x as { text?: unknown }).text === "string").map((x: { text: string; font?: unknown; color?: unknown; x?: unknown; y?: unknown; size?: unknown; width?: unknown; bold?: unknown }) => ({
+          text: x.text.slice(0, 60),
+          ...(typeof x.font === "string" ? { font: x.font.slice(0, 40) } : {}),
+          ...(typeof x.color === "string" && /^#[0-9a-f]{6}$/i.test(x.color) ? { color: x.color } : {}),
+          ...(typeof x.x === "number" && x.x >= 0 && x.x <= 1 ? { x: x.x } : {}),
+          ...(typeof x.y === "number" && x.y >= 0 && x.y <= 1 ? { y: x.y } : {}),
+          ...(typeof x.size === "number" && x.size >= 0.02 && x.size <= 0.5 ? { size: x.size } : {}),
+          ...(typeof x.width === "number" && x.width >= 0.2 && x.width <= 1 ? { width: x.width } : {}),
+          ...(x.bold === true ? { bold: true } : {}),
+        })) } : {}),
       }));
     } catch { /* 格式不對就忽略 */ }
     if (faces.length) setPosState((st) => { const next = { ...st }; for (const f of faces) if (next[f.code]?.methodCode) next[f.code] = { ...next[f.code], on: true }; return next; });

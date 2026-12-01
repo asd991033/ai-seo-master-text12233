@@ -13,7 +13,9 @@ export function DesignCard({ d, compact = false }: { d: Card; compact?: boolean 
           // eslint-disable-next-line @next/next/no-img-element
           <img {...responsive(d.image, [256, 384, 640], 384)} sizes={compact ? "220px" : "(min-width: 1024px) 300px, 50vw"} alt={t.designs.alt(d.title, d.productName)} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
         )}
-        {d.style && <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-medium backdrop-blur">{d.style}</span>}
+        {d.kind === "gift"
+          ? <span className="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-medium text-white">✎ {t.designs.editable}</span>
+          : d.style && <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-medium backdrop-blur">{d.style}</span>}
       </div>
       <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
         <h3 className="line-clamp-1 text-[13.5px] leading-[1.3] font-semibold tracking-normal">{d.title}</h3>

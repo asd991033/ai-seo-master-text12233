@@ -16,6 +16,8 @@ export type DesignCard = {
   productId: number;
   productName: string;
   fromPrice: number | null;
+  occasions: string[];
+  kind: "art" | "gift";
 };
 
 export type DesignFull = DesignCard & {
@@ -86,7 +88,7 @@ async function load(where: ReturnType<typeof and>, limit: number, m: Market) {
 
 function card(r: Row, p: ProductFull, d: DesignRow | undefined, en: boolean): DesignCard {
   const l = loc(r, en);
-  return { slug: r.slug, title: l.title, style: l.style, image: r.coverImage ?? mockupsOf(d)[0] ?? null, productId: p.id, productName: p.name, fromPrice: fromPrice(p, r.colorName) };
+  return { slug: r.slug, title: l.title, style: l.style, image: r.coverImage ?? mockupsOf(d)[0] ?? null, productId: p.id, productName: p.name, fromPrice: fromPrice(p, r.colorName), occasions: r.occasions.split(",").filter(Boolean), kind: r.kind };
 }
 
 /** 設計款列表；可只列某一件商品的設計款 */

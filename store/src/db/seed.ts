@@ -25,7 +25,7 @@ const QTYS = [50, 100, 300, 500, 1000];
 const FACTOR = [1, 0.86, 0.72, 0.62, 0.54];
 const ladder = (base: number, qtys = QTYS) => qtys.map((q, i) => ({ minQty: q, unitPrice: Math.round(base * FACTOR[i] * 10) / 10 }));
 
-type DesignProductSeed = { slug: string; sku: string; designId: string; title: string; titleEn?: string; description?: string; descriptionEn?: string; style?: string; styleEn?: string; colorName?: string | null; coverImage?: string | null; sort?: number; active?: boolean };
+type DesignProductSeed = { slug: string; sku: string; designId: string; title: string; titleEn?: string; description?: string; descriptionEn?: string; style?: string; styleEn?: string; kind?: "art" | "gift"; occasions?: string[]; colorName?: string | null; coverImage?: string | null; sort?: number; active?: boolean };
 
 /**
  * 設計款：src/lib/design-products.json 列出的每一款（以 slug upsert）。
@@ -39,7 +39,7 @@ async function seedDesignProducts() {
     if (!p || !des || des.productId !== p.id) continue;
     const v = {
       productId: p.id, designId: d.designId, title: d.title, titleEn: d.titleEn ?? "", description: d.description ?? "", descriptionEn: d.descriptionEn ?? "",
-      style: d.style ?? "", styleEn: d.styleEn ?? "", colorName: d.colorName ?? null, coverImage: d.coverImage ?? null, sort: d.sort ?? 0, active: d.active ?? true,
+      style: d.style ?? "", styleEn: d.styleEn ?? "", kind: d.kind ?? "art", occasions: (d.occasions ?? []).join(","), colorName: d.colorName ?? null, coverImage: d.coverImage ?? null, sort: d.sort ?? 0, active: d.active ?? true,
     };
     await db.insert(schema.designProducts).values({ slug: d.slug, ...v }).onConflictDoUpdate({ target: schema.designProducts.slug, set: v });
     n++;
