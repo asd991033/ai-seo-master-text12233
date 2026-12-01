@@ -2802,5 +2802,245 @@
    "/files/uploads/74046450fa07ed0a14a16659.jpg",
    "/files/uploads/f114d2e853a9f42cdaf1615b.jpg"
   ]
+ },
+ {
+  "slug": "gift-bottle-office",
+  "sku": "HC-PZLYDW",
+  "designId": "2558e6e5e61fbefb873456d3",
+  "title": "辦公室：喝水提醒運動水壺",
+  "titleEn": "Stay Hydrated Water Bottle",
+  "style": "孔版印刷風",
+  "styleEn": "Risograph",
+  "description": "龜背芋、咖啡、球鞋和瑜珈墊，寫上同事名字和打氣的話，上班、運動都帶著。",
+  "descriptionEn": "Monstera, coffee, sneakers and a yoga mat with a coworker's name and a pep talk.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 215,
+  "occasions": [
+   "office"
+  ],
+  "gallery": [
+   "/files/uploads/296f1c2959d70cec8dd86c99.jpg",
+   "/files/uploads/e01ad8805a8a6735310e90c1.jpg",
+   "/files/uploads/d0917ac4fc0b894022bfca6b.jpg",
+   "/files/uploads/363aea59f73e51f81acb474e.jpg"
+  ]
+ },
+ {
+  "slug": "gift-bottle-dad",
+  "sku": "HC-PZLYDW",
+  "designId": "7ba53fedd2a808600b271079",
+  "title": "給爸爸：老爸能量水壺",
+  "titleEn": "Dad Fuel Water Bottle",
+  "style": "國家公園海報風",
+  "styleEn": "National-park poster",
+  "description": "松林山徑和營火，寫上「Dad Fuel」，送愛爬山、愛運動的爸爸。",
+  "descriptionEn": "A pine trail and campfire with 'Dad Fuel' for the outdoorsy dad.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 216,
+  "occasions": [
+   "dad"
+  ],
+  "gallery": [
+   "/files/uploads/77bc80e1f153b0caa062b671.jpg",
+   "/files/uploads/6bc0231371ad43c386b94727.jpg",
+   "/files/uploads/692f9f06afc9de8eac1f5731.jpg",
+   "/files/uploads/0372c7e63c413082068b4965.jpg"
+  ]
+ },
+ {
+  "slug": "gift-bottle-teacher",
+  "sku": "HC-PZLYDW",
+  "designId": "5e3de1d8a6b69b62045512ae",
+  "title": "謝師：教學補水水壺",
+  "titleEn": "Teach Sip Repeat Water Bottle",
+  "style": "水粉插畫",
+  "styleEn": "Gouache",
+  "description": "彩色鉛筆、蘋果、書本和小盆栽，寫上老師名字，上課講話多也要多喝水。",
+  "descriptionEn": "Pencils, an apple, books and plants with 'Teach. Sip. Repeat.' and the teacher's name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 217,
+  "occasions": [
+   "teacher"
+  ],
+  "gallery": [
+   "/files/uploads/61a89a482e1e7937fd06c260.jpg",
+   "/files/uploads/28c968df4f47e188f816c77f.jpg",
+   "/files/uploads/07fb77d0a15fca3cd8cb59c3.jpg",
+   "/files/uploads/177e6e676caee838bc64ab36.jpg"
+  ]
+ },
+ {
+  "slug": "gift-clock-family",
+  "sku": "HC-4MV9P4",
+  "designId": "09f76bd089668487e07f3b96",
+  "title": "家人：我們家的時鐘",
+  "titleEn": "Family Name Wall Clock",
+  "style": "水彩花環",
+  "styleEn": "Watercolor wreath",
+  "description": "尤加利、橄欖枝和小鳥的花環掛鐘，寫上家族姓氏和成家年份，新居、結婚紀念都適合。",
+  "descriptionEn": "A eucalyptus and olive wreath clock with your family name and the year you began.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 218,
+  "occasions": [
+   "mom",
+   "dad",
+   "love"
+  ],
+  "gallery": [
+   "/files/uploads/81c35e6349a9b97d11f6538a.jpg",
+   "/files/uploads/38c4125a9f8845af72875c8c.jpg",
+   "/files/uploads/29b7ed80d66d7ffcd592c04e.jpg",
+   "/files/uploads/d98339713df4bc4ee37b97ff.jpg",
+   "/files/uploads/c03a5579b316ea821ce2431b.jpg"
+  ]
+ },
+ {
+  "slug": "gift-clock-teacher",
+  "sku": "HC-4MV9P4",
+  "designId": "b899901bd47f74a7a87b95f8",
+  "title": "謝師：教室時鐘",
+  "titleEn": "Classroom Wall Clock",
+  "style": "歡樂水粉",
+  "styleEn": "Cheerful gouache",
+  "description": "鉛筆、蠟筆、蘋果和地球儀圍成一圈，寫上老師名字和班級，掛在教室最實用。",
+  "descriptionEn": "Pencils, crayons, an apple and a globe around a clock with the teacher's name and class.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 219,
+  "occasions": [
+   "teacher"
+  ],
+  "gallery": [
+   "/files/uploads/b81eddd18460555e1061d31f.jpg",
+   "/files/uploads/ab649151753b5db888476220.jpg",
+   "/files/uploads/cb3066d05df68c2af518e4db.jpg",
+   "/files/uploads/3cf33e2434c49693b5563111.jpg",
+   "/files/uploads/72f46f83ed308258e819a62f.jpg"
+  ]
+ },
+ {
+  "slug": "gift-mugsq-love",
+  "sku": "HC-6FZJRF",
+  "designId": "c444ff2cd27001215a5ac268",
+  "title": "給另一半：星空下的我們",
+  "titleEn": "Written in the Stars Mug",
+  "style": "夢幻水粉",
+  "styleEn": "Dreamy gouache",
+  "description": "星空、彎月、流星和山丘上的兩個人，寫上你們的名字，紀念日送一個、自己留一個。",
+  "descriptionEn": "Constellations, a crescent moon and a couple on a hill, with your names.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 220,
+  "occasions": [
+   "love"
+  ],
+  "gallery": [
+   "/files/uploads/24954ea405708cd8fbdab4fb.jpg",
+   "/files/uploads/e8342ce216d1e804b264371a.jpg",
+   "/files/uploads/f90ce3a6817023b8659cb9d5.jpg",
+   "/files/uploads/020d208a62e54f22ec3ee770.jpg",
+   "/files/uploads/b9fbf90d2a94489f2d513269.jpg"
+  ]
+ },
+ {
+  "slug": "gift-mugsq-birthday",
+  "sku": "HC-6FZJRF",
+  "designId": "5099614fcc11704be25cf2c6",
+  "title": "生日：氣球蛋糕馬克杯",
+  "titleEn": "Birthday Balloons Mug",
+  "style": "典雅水粉",
+  "styleEn": "Elegant gouache",
+  "description": "粉彩氣球、生日蛋糕和禮物盒，寫上生日祝福和壽星名字。",
+  "descriptionEn": "Pastel balloons, a birthday cake and gifts with a wish and the birthday name.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 221,
+  "occasions": [
+   "birthday",
+   "bestie"
+  ],
+  "gallery": [
+   "/files/uploads/62367bf52ed7701fd604482d.jpg",
+   "/files/uploads/ea28f6a05db3532fdf63ba18.jpg",
+   "/files/uploads/efb7984253629fccd2159ff8.jpg",
+   "/files/uploads/8ae4c674490ae2413eecb349.jpg",
+   "/files/uploads/322e66488af9b04abaa75511.jpg"
+  ]
+ },
+ {
+  "slug": "gift-canvasl-bestie",
+  "sku": "HC-YBABXG",
+  "designId": "e61cd4cb99e70bf011d46f31",
+  "title": "閨蜜：一起去冒險掛畫",
+  "titleEn": "Adventure Awaits Canvas",
+  "style": "復古水粉",
+  "styleEn": "Retro gouache",
+  "description": "兩個好朋友牽著腳踏車走在海邊懸崖步道，寫上你們的名字和旅行年份。",
+  "descriptionEn": "Two friends with bicycles on a seaside cliff path, plus your names and trip year.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 222,
+  "occasions": [
+   "bestie"
+  ],
+  "gallery": [
+   "/files/uploads/eb5fa38ae07a4fd1c40de23d.jpg",
+   "/files/uploads/fe782683ac02993dd868b687.jpg",
+   "/files/uploads/f2bcaf109c7d74addc87f304.jpg",
+   "/files/uploads/50344d6a0045dcd2d601144b.jpg",
+   "/files/uploads/72d4f8aebfcce9b75f5428be.jpg"
+  ]
+ },
+ {
+  "slug": "gift-canvasl-class",
+  "sku": "HC-YBABXG",
+  "designId": "b769ed6bfe9a5eea5b3fa036",
+  "title": "謝師：畢業班掛畫",
+  "titleEn": "Class of 2026 Canvas",
+  "style": "繪本水粉",
+  "styleEn": "Picture-book gouache",
+  "description": "校園大樹、紙飛機和拋向天空的學士帽，寫上畢業年份和謝謝老師的話，全班合送。",
+  "descriptionEn": "A schoolyard with paper planes and flying caps, the class year and a thank-you.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 223,
+  "occasions": [
+   "teacher"
+  ],
+  "gallery": [
+   "/files/uploads/762fb894ff7bc18407bcca2c.jpg",
+   "/files/uploads/84191445505d9b58921fc0c7.jpg",
+   "/files/uploads/021e08b86be7c0a4ba69b49a.jpg",
+   "/files/uploads/81b6ec4c75acda17c7bacfb5.jpg",
+   "/files/uploads/e2c2a0d49c1d6475f154ab4a.jpg"
+  ]
+ },
+ {
+  "slug": "gift-canvasl-team",
+  "sku": "HC-YBABXG",
+  "designId": "ce5d9ba27b9158fb2ad31856",
+  "title": "辦公室：團隊掛畫",
+  "titleEn": "Better Together Team Canvas",
+  "style": "孔版印刷風",
+  "styleEn": "Risograph",
+  "description": "溫暖的共享辦公桌、咖啡和植物，寫上團隊名稱，掛在辦公室或送離職同事。",
+  "descriptionEn": "A cozy shared office table with coffee and plants, plus your team name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 224,
+  "occasions": [
+   "office"
+  ],
+  "gallery": [
+   "/files/uploads/c10393b8de3c8fefbd0a0cde.jpg",
+   "/files/uploads/e255b69bb4e9c73182e0a5ee.jpg",
+   "/files/uploads/e3e5f16680b24c6077f8c78a.jpg",
+   "/files/uploads/5dd59df33ab63897a2da548d.jpg",
+   "/files/uploads/223a09398c56f03cb96cc0a5.jpg"
+  ]
  }
 ]
