@@ -2561,7 +2561,7 @@
  {
   "slug": "gift-tumbler-teacher",
   "sku": "HC-8EJA7C",
-  "designId": "cf6b4af65ff893d6bee7963d",
+  "designId": "66b40f5f6658cc6b5579a67c",
   "title": "謝師：教學愛與啟發保溫杯",
   "titleEn": "Teach Love Inspire Tumbler",
   "style": "水粉插畫",
@@ -2575,17 +2575,17 @@
    "teacher"
   ],
   "gallery": [
-   "/files/uploads/300ab8b41d217d2bcc146739.jpg",
-   "/files/uploads/b0617e663478c46300983114.jpg",
-   "/files/uploads/3282fcc7f6fc5c9b7ab1fe03.jpg",
-   "/files/uploads/79dff1462708963d9387a64c.jpg",
-   "/files/uploads/7fb058c1215abb190193ca7b.jpg"
+   "/files/uploads/61c46b2aa1ff725247c88c6c.jpg",
+   "/files/uploads/1d669a841068312e30697775.jpg",
+   "/files/uploads/30d285812c621aeb4283ebad.jpg",
+   "/files/uploads/26473ff336c7e99549b39f72.jpg",
+   "/files/uploads/977cea6d3bcf84edab69f1fb.jpg"
   ]
  },
  {
   "slug": "gift-tumbler-mom",
   "sku": "HC-8EJA7C",
-  "designId": "0a78903eee3f6017ab5b05b0",
+  "designId": "6944438aed1b963a2acb0e50",
   "title": "給媽媽：媽咪保溫杯",
   "titleEn": "Mama Tumbler",
   "style": "水彩花卉",
@@ -2599,17 +2599,17 @@
    "mom"
   ],
   "gallery": [
-   "/files/uploads/5a79323dfbb62eefebc58e59.jpg",
-   "/files/uploads/c3d810e650ef6208cb7678b7.jpg",
-   "/files/uploads/ef9f4b362c9878a36e0a7523.jpg",
-   "/files/uploads/305524686e7a353b2b17aa08.jpg",
-   "/files/uploads/4d7dc0171c9dad038f2bbb35.jpg"
+   "/files/uploads/64ff894caae5930cd9750981.jpg",
+   "/files/uploads/fff69ba770ed1c7dc1f54a8a.jpg",
+   "/files/uploads/69b0a8f584a45fa3c819bba3.jpg",
+   "/files/uploads/3817f227f9e531e1e3735ac5.jpg",
+   "/files/uploads/db7f1d15e3a1a96ef92f7fc1.jpg"
   ]
  },
  {
   "slug": "gift-tumbler-dad",
   "sku": "HC-8EJA7C",
-  "designId": "6cf2ca71cb8827ea13fcfa14",
+  "designId": "6eb6f0453ad4c417ff31d173",
   "title": "給爸爸：冒險老爸保溫杯",
   "titleEn": "Adventure Dad Tumbler",
   "style": "國家公園海報風",
@@ -2623,11 +2623,11 @@
    "dad"
   ],
   "gallery": [
-   "/files/uploads/788838a254eeabbc696a201b.jpg",
-   "/files/uploads/d0d7464510b13f51c8e915be.jpg",
-   "/files/uploads/c0879320c135c3878e5180df.jpg",
-   "/files/uploads/abbf6505280433e6972898cd.jpg",
-   "/files/uploads/d15c4c94770e3b4fccdf78fd.jpg"
+   "/files/uploads/e45f667988140eb29ae28806.jpg",
+   "/files/uploads/20a1e8551ce946017a39eb5f.jpg",
+   "/files/uploads/60c76ec27fb3c312fec0f566.jpg",
+   "/files/uploads/7234c39534f117a30a15ae84.jpg",
+   "/files/uploads/c681db9d3de315d1b23e8c13.jpg"
   ]
  },
  {
@@ -3443,23 +3443,23 @@
  {
   "slug": "moffle-tumbler",
   "sku": "HC-8EJA7C",
-  "designId": "03e0bb7b639d9ece6080df67",
+  "designId": "2839946ffcd72623f43d6d23",
   "title": "Moffle 珍奶時光保溫杯",
   "titleEn": "Moffle Bubble Tea Tumbler",
   "style": "Moffle 系列",
   "styleEn": "Moffle collection",
-  "description": "Moffle 閉著眼享受一大杯珍奶，另一邊抓著鬆餅氣球飄起來，杯身整圈滿版印刷。",
-  "descriptionEn": "Moffle sipping bubble tea and floating away on waffle balloons, printed all the way around.",
+  "description": "Moffle 閉著眼享受一大杯珍奶，站在杯子正面；杯身其他地方是鬆餅氣球、蜂蜜滴和小星星，整圈滿版印刷。",
+  "descriptionEn": "Moffle sipping bubble tea on the front, with waffle balloons, honey drops and sparkles all the way around.",
   "kind": "art",
   "colorName": null,
   "sort": 121,
   "character": "moffle",
   "gallery": [
-   "/files/uploads/481efa85e612dd6d92759c08.jpg",
-   "/files/uploads/967f6fe0461d6e06594025be.jpg",
-   "/files/uploads/38f969cb4f63c21a4fea8b1d.jpg",
-   "/files/uploads/aa770801950b485429399f3f.jpg",
-   "/files/uploads/eb437552d4c791b50e903787.jpg"
+   "/files/uploads/2d73357122f10e32778c598a.jpg",
+   "/files/uploads/f80487a251708b2ca7bc42f3.jpg",
+   "/files/uploads/bb729ac024e2671829d551c0.jpg",
+   "/files/uploads/40b0f705747044468bacb06c.jpg",
+   "/files/uploads/0c212337a024f847d57af1cb.jpg"
   ]
  },
  {
@@ -3509,23 +3509,23 @@
  {
   "slug": "jellie-tumbler",
   "sku": "HC-8EJA7C",
-  "designId": "12c6d255cb1c3fea952479e2",
-  "title": "Jellie 泡泡午睡保溫杯",
-  "titleEn": "Jellie Bubble Nap Tumbler",
+  "designId": "745056b71df9a4a9d3d94f50",
+  "title": "Jellie 泡泡漂浮保溫杯",
+  "titleEn": "Jellie Bubble Float Tumbler",
   "style": "Jellie 系列",
   "styleEn": "Jellie collection",
-  "description": "Jellie 伸懶腰打哈欠，另一邊漂在一圈肥皂泡泡裡，杯身整圈滿版印刷。",
-  "descriptionEn": "Jellie mid-yawn and drifting in a ring of soap bubbles, printed all the way around.",
+  "description": "Jellie 開心地漂在一顆大泡泡裡，杯身其他地方是小泡泡、雲朵和星星，整圈滿版印刷。",
+  "descriptionEn": "Jellie floating in a big soap bubble on the front, with little bubbles, clouds and stars all the way around.",
   "kind": "art",
   "colorName": null,
   "sort": 124,
   "character": "jellie",
   "gallery": [
-   "/files/uploads/ab6499f3d4409e6eddb13444.jpg",
-   "/files/uploads/c2569b2284973e1b28c7fa3d.jpg",
-   "/files/uploads/f644cb933466f23cca954e02.jpg",
-   "/files/uploads/5f79b3b84a8de0d5e3addda9.jpg",
-   "/files/uploads/5b0f988606971da5288a513e.jpg"
+   "/files/uploads/f71b0e66f0376156281f2453.jpg",
+   "/files/uploads/9a426e7408bdaff95a740127.jpg",
+   "/files/uploads/6b538cf7024342a7c5a25a55.jpg",
+   "/files/uploads/cc2d53be426a19ccef1f42a8.jpg",
+   "/files/uploads/f476c703e6cd6340c4f5f221.jpg"
   ]
  },
  {
@@ -3575,23 +3575,23 @@
  {
   "slug": "peeko-tumbler",
   "sku": "HC-8EJA7C",
-  "designId": "b992e4f1628b4e2ae86ad1da",
+  "designId": "417ee496382dfe3fafb22967",
   "title": "Peeko 偵探出動保溫杯",
   "titleEn": "Peeko Detective Tumbler",
   "style": "Peeko 系列",
   "styleEn": "Peeko collection",
-  "description": "Peeko 拿放大鏡辦案，另一邊躲在盆栽後只露出發光的眼睛，杯身整圈滿版印刷。",
-  "descriptionEn": "Peeko on the case with a magnifying glass, then hiding behind a plant with only its glowing eyes showing.",
+  "description": "Peeko 拿著放大鏡辦案，杯身其他地方是一路的小腳印和問號，整圈滿版印刷。",
+  "descriptionEn": "Peeko on the case with a magnifying glass, with a trail of footprints and question marks all the way around.",
   "kind": "art",
   "colorName": null,
   "sort": 127,
   "character": "peeko",
   "gallery": [
-   "/files/uploads/bd2c3b091788e5474585bc11.jpg",
-   "/files/uploads/d7adecb37737f721a0b6f09c.jpg",
-   "/files/uploads/35f44bb597c2e1d7ef8c8047.jpg",
-   "/files/uploads/e9b75b9ad20270fb5a54de59.jpg",
-   "/files/uploads/9d12c535d4d99252001b19ab.jpg"
+   "/files/uploads/32f0c1947771eb9608ee0942.jpg",
+   "/files/uploads/05344f5b4c40d5da296b723e.jpg",
+   "/files/uploads/ffa216a776a40d8e6e7190b7.jpg",
+   "/files/uploads/e28dab2c13b63247a12ba86a.jpg",
+   "/files/uploads/e666ec6576b08c922009e885.jpg"
   ]
  },
  {
@@ -3641,23 +3641,23 @@
  {
   "slug": "nibbo-tumbler",
   "sku": "HC-8EJA7C",
-  "designId": "19edc31b57979154b4b84692",
-  "title": "Nibbo 偷吃現行犯保溫杯",
-  "titleEn": "Nibbo Snack Heist Tumbler",
+  "designId": "38d8fa7c8925d59765ad794e",
+  "title": "Nibbo 奶昔偷喝保溫杯",
+  "titleEn": "Nibbo Milkshake Tumbler",
   "style": "Nibbo 系列",
   "styleEn": "Nibbo collection",
-  "description": "Nibbo 鼓著臉頰吸奶昔，另一邊扛著比自己還大的餅乾偷溜，杯身整圈滿版印刷。",
-  "descriptionEn": "Nibbo slurping a giant milkshake, then sneaking off with a cookie bigger than itself.",
+  "description": "Nibbo 鼓著臉頰偷喝巧克力奶昔，杯身其他地方是被咬過的餅乾和彩色糖粒，整圈滿版印刷。",
+  "descriptionEn": "Nibbo slurping a chocolate milkshake with puffed cheeks, surrounded by bitten cookies and sprinkles.",
   "kind": "art",
   "colorName": null,
   "sort": 130,
   "character": "nibbo",
   "gallery": [
-   "/files/uploads/73466d5255df94fb3f57b592.jpg",
-   "/files/uploads/99e9c95f91660b7bc0b8b015.jpg",
-   "/files/uploads/0db23baf3f214793257e55d0.jpg",
-   "/files/uploads/5f50fb75de4fd05a0028ffa2.jpg",
-   "/files/uploads/9672b9a60865eb23d33e0498.jpg"
+   "/files/uploads/21cd8305f49c8a2bbf756985.jpg",
+   "/files/uploads/6ed12b6805e0c532de4a6dbd.jpg",
+   "/files/uploads/cebb1ab4fb2066c0657cfe2a.jpg",
+   "/files/uploads/6b42b083bb971f1323948623.jpg",
+   "/files/uploads/b8a12b649665a981f79852aa.jpg"
   ]
  },
  {
