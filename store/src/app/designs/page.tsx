@@ -89,7 +89,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
     <Link href={href} className="group relative flex min-h-[190px] overflow-hidden rounded-[18px] bg-ink text-white" data-testid={testId}>
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img {...responsive(img, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
+        <img {...responsive(img, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_68%] opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
       )}
       <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
       <span className="relative mt-auto p-5 md:p-6">

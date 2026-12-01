@@ -53,7 +53,7 @@ export default async function Home() {
             {[["/designs?type=gift", t.designs.gift, t.designs.giftLead, SERIES_PHOTO.gift], ["/designs?type=art", t.designs.art, t.designs.artLead, SERIES_PHOTO.art]].filter(([, , , img]) => img).map(([href, title, lead, img]) => (
               <Link key={href} href={href!} className="group relative flex min-h-[150px] overflow-hidden rounded-[18px] bg-ink text-white md:min-h-[180px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...responsive(img!, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
+                <img {...responsive(img!, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_68%] opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                 <span className="relative mt-auto p-5">
                   <span className="block text-[21px] font-bold md:text-[24px]">{title} →</span>
