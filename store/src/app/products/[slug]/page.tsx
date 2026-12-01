@@ -1,3 +1,4 @@
+import { unitFor } from "@/lib/units";
 import Link from "@/components/Link";
 import { currentMarket, initMarket } from "@/market/server";
 import { JsonLd } from "@/components/JsonLd";
@@ -62,13 +63,17 @@ export default async function ProductPage({ params }: Props) {
     } : {}),
   };
   const points = [[IconLayers, t.home.promise[0].t], [IconTag, t.home.promise[1].t], [IconBrush, t.home.promise[2].t], [IconTruck, t.home.promise[3].t]] as const;
+  const imperial = unitFor(mkt.code) === "in";
   const specs: [string, string][] = [
     [t.product.sku, p.sku],
     [t.product.material, p.material],
     [t.product.size, p.sizeText],
     [t.product.leadDays, `${p.leadDays} ${t.product.days}`],
-    [t.product.weight, p.unitWeightG ? `${fmtNum(p.unitWeightG)} g` : ""],
-    [t.product.packing, p.cartonQty ? t.product.packingValue(p.cartonQty, p.cartonLengthCm, p.cartonWidthCm, p.cartonHeightCm, p.cartonWeightKg) : ""],
+    [t.product.weight, p.unitWeightG ? (imperial ? `${fmtNum(Math.round((p.unitWeightG / 28.35) * 10) / 10)} oz` : `${fmtNum(p.unitWeightG)} g`) : ""],
+    [t.product.packing, p.cartonQty ? (imperial
+      // 美國站：外箱尺寸換英吋、重量換磅
+      ? t.product.packingValue(p.cartonQty, ...([p.cartonLengthCm, p.cartonWidthCm, p.cartonHeightCm].map((v) => Math.round((v / 2.54) * 10) / 10) as [number, number, number]), Math.round(p.cartonWeightKg * 2.2046 * 10) / 10).replace(" cm,", " in,").replace(" kg", " lb")
+      : t.product.packingValue(p.cartonQty, p.cartonLengthCm, p.cartonWidthCm, p.cartonHeightCm, p.cartonWeightKg)) : ""],
   ];
   return (
     <>

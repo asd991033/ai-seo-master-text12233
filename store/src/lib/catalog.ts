@@ -1,4 +1,5 @@
 import "server-only";
+import { convertDims, unitFor } from "./units";
 import { and, asc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { ProductPricing, Tier } from "./pricing";
@@ -113,7 +114,8 @@ async function hydrate(rows: (Product & { categoryName: string | null; categoryS
     const loc = (x: string) => term(x, m.locale);
     return {
       ...localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), sampleAlt: coverAlt(r.sku, m.locale) }, m),
-      positions: myPositions.filter((p) => p.areas.length > 0).map((p) => (m.locale === "en" ? { ...p, name: loc(p.name), areas: p.areas.map((a) => ({ ...a, name: loc(a.name) })) } : p)),
+      // 印刷位置與面積名稱翻成該語系，面積尺寸（「滿版 28 × 30 cm」）換成該市場的單位
+      positions: myPositions.filter((p) => p.areas.length > 0).map((p) => ({ ...p, name: loc(p.name), areas: p.areas.map((a) => ({ ...a, name: convertDims(loc(a.name), unitFor(m.code)) })) })),
       methods: m.locale === "en" ? usedMethods.map((x) => ({ ...x, name: loc(x.name) })) : usedMethods,
       pricing: pricingFor({
         moq: r.moq,
