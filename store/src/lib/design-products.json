@@ -1748,5 +1748,211 @@
    "mom",
    "birthday"
   ]
+ },
+ {
+  "slug": "gift-tumbler-teacher",
+  "sku": "HC-8EJA7C",
+  "designId": "cf6b4af65ff893d6bee7963d",
+  "title": "謝師：教學愛與啟發保溫杯",
+  "titleEn": "Teach Love Inspire Tumbler",
+  "style": "水粉插畫",
+  "styleEn": "Gouache",
+  "description": "彩色鉛筆、蘋果、地球儀和小花束，寫上「Teach. Love. Inspire.」和老師名字，上課帶著喝水剛剛好。",
+  "descriptionEn": "Pencils, an apple, a globe and wildflowers with 'Teach. Love. Inspire.' and your teacher's name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 203,
+  "occasions": [
+   "teacher"
+  ]
+ },
+ {
+  "slug": "gift-tumbler-mom",
+  "sku": "HC-8EJA7C",
+  "designId": "0a78903eee3f6017ab5b05b0",
+  "title": "給媽媽：媽咪保溫杯",
+  "titleEn": "Mama Tumbler",
+  "style": "水彩花卉",
+  "styleEn": "Watercolor florals",
+  "description": "牡丹、玫瑰與尤加利環繞，寫上「Mama」和孩子們的名字，出門也帶著你的心意。",
+  "descriptionEn": "Peonies, roses and eucalyptus around 'Mama' and the kids' names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 204,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-tumbler-dad",
+  "sku": "HC-8EJA7C",
+  "designId": "6cf2ca71cb8827ea13fcfa14",
+  "title": "給爸爸：冒險老爸保溫杯",
+  "titleEn": "Adventure Dad Tumbler",
+  "style": "國家公園海報風",
+  "styleEn": "National-park poster",
+  "description": "山林小屋、湖上獨木舟和老鷹，寫上「Adventure Dad」和年份，送愛戶外的爸爸。",
+  "descriptionEn": "Mountains, a cabin, a canoe and an eagle with 'Adventure Dad' and a year.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 205,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-canvas-family",
+  "sku": "HC-TXHYQU",
+  "designId": "291adad7229ee801de9d41e2",
+  "title": "家人：我們的家掛畫",
+  "titleEn": "Our Family Home Canvas",
+  "style": "繪本水粉",
+  "styleEn": "Storybook gouache",
+  "description": "山丘上的溫暖小屋、大樹鞦韆和狗狗，寫上家族姓氏與一句話，新居、搬家、送爸媽都適合。",
+  "descriptionEn": "A cozy home on a hill with an oak swing and a dog, plus your family name and a line.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 206,
+  "occasions": [
+   "mom",
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-canvas-love",
+  "sku": "HC-TXHYQU",
+  "designId": "4ab785e6b04b5d555e0d3ca8",
+  "title": "給另一半：同一個月亮掛畫",
+  "titleEn": "Under the Same Moon Canvas",
+  "style": "夢幻水粉",
+  "styleEn": "Dreamy gouache",
+  "description": "滿月下山丘上的兩個人，寫上你們的名字和紀念日，紀念日、求婚、新婚的牆上回憶。",
+  "descriptionEn": "A couple on a hill under a full moon with your names and special date.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 207,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-canvas-pet",
+  "sku": "HC-TXHYQU",
+  "designId": "67d17196e7105c8e37818003",
+  "title": "毛孩：最好的朋友掛畫",
+  "titleEn": "Best Friends Pet Canvas",
+  "style": "溫暖水粉",
+  "styleEn": "Warm gouache",
+  "description": "黃金獵犬和虎斑貓窩在絨布扶手椅上，寫上毛孩們的名字，掛在家裡最療癒。",
+  "descriptionEn": "A golden retriever and tabby cat on a velvet armchair with your pets' names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 208,
+  "occasions": [
+   "pet"
+  ]
+ },
+ {
+  "slug": "gift-puzzle-love",
+  "sku": "HC-4HL9KN",
+  "designId": "0a490a95b67ec1660e98eff2",
+  "title": "給另一半：熱氣球拼圖",
+  "titleEn": "You & Me Always Puzzle",
+  "style": "夢幻水粉",
+  "styleEn": "Dreamy gouache",
+  "description": "彩色熱氣球飄過山谷，寫上你們的名字，一起拼完的 300 片木質拼圖，約會、紀念日都好玩。",
+  "descriptionEn": "Hot-air balloons over a valley with your names — a 300-piece wooden puzzle to build together.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 209,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-puzzle-birthday",
+  "sku": "HC-4HL9KN",
+  "designId": "d4f064e2a6918fca1bb6245d",
+  "title": "生日：動物派對拼圖",
+  "titleEn": "Animal Party Birthday Puzzle",
+  "style": "繪本水粉",
+  "styleEn": "Picture-book gouache",
+  "description": "小熊、狐狸、兔子和長頸鹿的生日派對，寫上孩子的名字和歲數，生日禮物又能玩。",
+  "descriptionEn": "A bear, fox, bunny and giraffe birthday party with the child's name and age.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 210,
+  "occasions": [
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-pouch-bestie",
+  "sku": "HC-2G28WO",
+  "designId": "6567b34a40c93d40aa3dca02",
+  "title": "閨蜜：發光女孩化妝包",
+  "titleEn": "Glow Getter Makeup Bag",
+  "style": "熱帶水粉",
+  "styleEn": "Tropical gouache",
+  "description": "粉紅雞尾酒、扶桑花和棕櫚葉，寫上「Glow Getter」和她的名字，送閨蜜的生日小禮。",
+  "descriptionEn": "Pink cocktails, hibiscus and palm leaves with 'Glow Getter' and her name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 211,
+  "occasions": [
+   "bestie",
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-pouch-mom",
+  "sku": "HC-2G28WO",
+  "designId": "d81a05cbdb1e38677a751779",
+  "title": "給媽媽：小物收納化妝包",
+  "titleEn": "Mom's Little Things Pouch",
+  "style": "水彩花卉",
+  "styleEn": "Watercolor florals",
+  "description": "薰衣草、玫瑰和小雛菊花束，寫上給媽媽的話，收納化妝品、小物都好用。",
+  "descriptionEn": "A lavender, rose and daisy bouquet with a message for Mom.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 212,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-mousepad-office",
+  "sku": "HC-FJLLAF",
+  "designId": "c76ddc1b0281fad27e476bfc",
+  "title": "辦公室：咖啡續命滑鼠墊",
+  "titleEn": "Powered by Coffee Mouse Pad",
+  "style": "孔版印刷風",
+  "styleEn": "Risograph",
+  "description": "咖啡、黃金葛和筆記本的辦公桌，寫上同事的名字，交換禮物、新人到職都實用。",
+  "descriptionEn": "A desk with coffee, pothos and a notebook plus a coworker's name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 213,
+  "occasions": [
+   "office"
+  ]
+ },
+ {
+  "slug": "gift-mousepad-dad",
+  "sku": "HC-FJLLAF",
+  "designId": "a4add5d8811b2956b732ea3f",
+  "title": "給爸爸：老爸的辦公桌滑鼠墊",
+  "titleEn": "Dad's Desk Mouse Pad",
+  "style": "復古海報風",
+  "styleEn": "Retro poster",
+  "description": "湖邊的復古小貨車、山林和釣竿，寫上「Dad's Desk」，送上班族爸爸。",
+  "descriptionEn": "A vintage pickup by a lake with mountains and a fishing rod — 'Dad's Desk'.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 214,
+  "occasions": [
+   "dad"
+  ]
  }
 ]
