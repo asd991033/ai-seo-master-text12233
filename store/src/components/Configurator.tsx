@@ -61,7 +61,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setAiArt(true);
     }
     // 多面設計（例如 A面＋B面）：faces=[{code, art, text, bg, fit}]，先把這些面勾起來
-    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string }[] = [];
+    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number }[] = [];
     try {
       const raw = JSON.parse(sp.get("faces") ?? "[]");
       if (Array.isArray(raw)) faces = raw.slice(0, 8).filter((f) => f && typeof f.code === "string" && p.positions.some((x) => x.code === f.code)).map((f) => ({
@@ -70,6 +70,8 @@ export function Configurator({ p }: { p: ConfigProduct }) {
         ...(typeof f.text === "string" && f.text.trim() ? { text: f.text.slice(0, 40) } : {}),
         ...(typeof f.bg === "string" && /^#[0-9a-f]{6}$/i.test(f.bg) ? { bg: f.bg } : {}),
         ...(f.fit === "cover" ? { fit: "cover" } : {}),
+        ...(["center", "top", "bottom", "left", "right"].includes(f.pos) ? { pos: f.pos } : {}),
+        ...(Number.isFinite(f.size) && f.size >= 10 && f.size <= 100 ? { size: Math.round(f.size) } : {}),
       }));
     } catch { /* 格式不對就忽略 */ }
     if (faces.length) setPosState((st) => { const next = { ...st }; for (const f of faces) if (next[f.code]?.methodCode) next[f.code] = { ...next[f.code], on: true }; return next; });

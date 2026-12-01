@@ -729,7 +729,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   useEffect(() => {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
-    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null };
+    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number };
     let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[] } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
@@ -752,8 +752,16 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           const q = geom(i);
           if (f.bg && /^#[0-9a-f]{6}$/i.test(f.bg)) { canvas.backgroundColor = f.bg; setBg(f.bg); }
           const text = f.text?.trim().slice(0, 40) ?? "";
-          if (okUrl(f.art)) await placeImage(f.art, text ? { y: 0.4, h: 0.68 } : undefined, q, f.fit === "cover" && !text);
-          if (text) addText(text, okUrl(f.art) ? { y: 0.87, h: 0.2 } : { y: 0.5, h: 1 }, q);
+          // 放的位置與大小：可指定 top / bottom / left / right；細長的印刷範圍（例如圍巾）預設放在下段，
+          // 戴起來垂在前面才看得到（正中間會在脖子後面）
+          const tall = !!q && q.ah / q.aw > 1.8;
+          const pos = f.pos ?? (tall ? "bottom" : "center");
+          const size = f.size && f.size >= 10 && f.size <= 100 ? f.size / 100 : 0.8;
+          const cy = pos === "top" ? (tall ? 0.2 : 0.3) : pos === "bottom" ? (tall ? 0.8 : 0.7) : 0.5;
+          const cx = pos === "left" ? 0.3 : pos === "right" ? 0.7 : 0.5;
+          const band = tall && pos !== "center" ? 0.3 : 1;
+          if (okUrl(f.art)) await placeImage(f.art, text ? { y: cy - 0.1 * band, h: 0.68 * band, x: cx, w: size } : { y: cy, h: band * (pos === "center" ? 1 : 0.8), x: cx, w: size }, q, f.fit === "cover" && !text);
+          if (text) addText(text, okUrl(f.art) ? { y: cy + 0.37 * band, h: 0.2 * band } : { y: cy, h: band }, q);
           canvas.discardActiveObject();
           canvas.requestRenderAll();
           capture(i);
@@ -775,14 +783,14 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   }, [ready, !!g, product.slug]);
 
   /** 把一張圖（上傳的或 AI 生成的）放到目前印刷面的正中間 */
-  async function placeImage(url: string, slot: { y: number; h: number } = { y: 0.5, h: 0.8 }, geo?: ReturnType<typeof geom>, cover = false) {
+  async function placeImage(url: string, slot: { y: number; h: number; x?: number; w?: number } = { y: 0.5, h: 0.8 }, geo?: ReturnType<typeof geom>, cover = false) {
     const fabric = fabricRef.current, canvas = canvasRef.current, g = geo ?? gRef.current;
     if (!fabric || !canvas || !g) return;
     const img = await fabric.FabricImage.fromURL(url);
     const w = img.width || 300, h = img.height || 300;
     // cover：鋪滿整個印刷範圍；否則放在範圍內 80%
-    const s = cover ? Math.max(g.aw / w, g.ah / h) : Math.min((g.aw * 0.8) / w, (g.ah * slot.h) / h);
-    img.set({ left: g.ax + g.aw / 2, top: g.ay + (cover ? g.ah / 2 : g.ah * slot.y), originX: "center", originY: "center", scaleX: s, scaleY: s });
+    const s = cover ? Math.max(g.aw / w, g.ah / h) : Math.min((g.aw * (slot.w ?? 0.8)) / w, (g.ah * slot.h) / h);
+    img.set({ left: g.ax + g.aw * (cover ? 0.5 : slot.x ?? 0.5), top: g.ay + (cover ? g.ah / 2 : g.ah * slot.y), originX: "center", originY: "center", scaleX: s, scaleY: s });
     canvas.add(img);
     canvas.setActiveObject(img);
     canvas.requestRenderAll();

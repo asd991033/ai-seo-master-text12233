@@ -82,9 +82,12 @@ export const TOOL_DECLARATIONS = [
     background: { type: "STRING", description: "Background / base colour of the print area as a hex code, e.g. #FF8C00 for orange, when the customer wants a coloured background (full-print products like mats, blankets, cases). Omit for none." },
     fit: { type: "STRING", description: "'cover' = the image fills the whole print area (full-bleed); 'contain' (default) = the whole image is visible, centred." },
     position: { type: "STRING", description: "Which print position (face) the top-level artwork/text goes on, by name from get_product_details print_positions (default: the first one)." },
+    placement: { type: "STRING", description: "Where on the print area the artwork sits: center, top, bottom, left or right. Default: center (long items such as scarves default to bottom so it hangs in front). Change it when the customer says the logo is not visible or wants it elsewhere." },
+    scale: { type: "NUMBER", description: "Artwork width as a percent of the print area width (10-100, default 80). Use larger for small-looking logos." },
     faces: { type: "ARRAY", description: "Designs for OTHER faces of the same product (e.g. the back / B面). Each face is laid out directly on that face, never put in notes.", items: { type: "OBJECT", properties: {
       position: { type: "STRING", description: "Print position name from print_positions, e.g. B面." },
       artwork_url: { type: "STRING" }, text: { type: "STRING", description: "Only words to print." }, background: { type: "STRING", description: "Hex colour." }, fit: { type: "STRING" },
+      placement: { type: "STRING", description: "center, top, bottom, left or right." }, scale: { type: "NUMBER", description: "Percent of print width, 10-100." },
     }, required: ["position"] } },
     color: { type: "STRING", description: "Product colour/style option name from get_product_details (not the background)." }, size: { type: "STRING" }, qty: { type: "NUMBER" },
   }, required: ["sku"] } },
@@ -254,8 +257,8 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       // 每一面各自的設計（主設計＋其他面），位置要是這個商品真的有的面
       const posOf = (name: string) => { const n = name.trim().toLowerCase(); return n ? p.positions.find((x) => x.name.toLowerCase() === n || x.code.toLowerCase() === n || x.name.toLowerCase().includes(n) || n.includes(x.name.toLowerCase())) ?? null : p.positions[0]; };
       const okUrl = (u: string) => /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(u);
-      const rawFaces = [{ position: S(args.position, 40), artwork_url: args.artwork_url, text: args.text, background: args.background, fit: args.fit }, ...(Array.isArray(args.faces) ? (args.faces as Args[]).slice(0, 8) : [])];
-      const faces: { code: string; art?: string; text?: string; bg?: string; fit?: string }[] = [];
+      const rawFaces = [{ position: S(args.position, 40), artwork_url: args.artwork_url, text: args.text, background: args.background, fit: args.fit, placement: args.placement, scale: args.scale }, ...(Array.isArray(args.faces) ? (args.faces as Args[]).slice(0, 8) : [])];
+      const faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number }[] = [];
       for (const f of rawFaces) {
         const art = S(f.artwork_url, 200), text = S(f.text, 40), bgc = S(f.background, 20).toLowerCase(), fit = S(f.fit, 10);
         if (!art && !text && !bgc) continue;
@@ -264,7 +267,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         if (art && !(okUrl(art) && (await uploadOk(art)))) return { error: `${pos.name}: ${MISSING_IMAGE}` };
         if (bgc && !/^#[0-9a-f]{6}$/.test(bgc)) return { error: "background must be a hex colour like #FF8C00" };
         if (faces.some((x) => x.code === pos.code)) return { error: `Two designs were given for ${pos.name}; combine them into one face.` };
-        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgc ? { bg: bgc } : {}), ...(fit === "cover" ? { fit } : {}) });
+        const place = S(f.placement, 10).toLowerCase(), scale = Number(f.scale);
+        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgc ? { bg: bgc } : {}), ...(fit === "cover" ? { fit } : {}),
+          ...(["center", "top", "bottom", "left", "right"].includes(place) ? { pos: place } : {}), ...(Number.isFinite(scale) && scale >= 10 && scale <= 100 ? { size: Math.round(scale) } : {}) });
       }
       if (!faces.length) return { error: "Need artwork_url and/or text for at least one face." };
       const q = new URLSearchParams({ auto: "1", chat: "1", faces: JSON.stringify(faces) });
