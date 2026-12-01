@@ -28,7 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return {};
   const ch = characterByKey(d.character), en = currentMarket().locale === "en";
   // 角色 IP 周邊不開放修改，說明不寫「可線上修改」
-  const description = (ch
+  const description = (ch && d.kind === "gift"
+    ? (en ? `${d.title}: a ${ch.name} gift by Kindmark${d.fromPrice != null ? `, ${fmtMoney(d.fromPrice)}` : ""}. Add your own names and message; the original character artwork stays as is.` : `${d.title}：Kindmark 原創角色 ${ch.name} 送禮款${d.fromPrice != null ? `，${fmtMoney(d.fromPrice)}` : ""}。名字和祝福語都能改成你的，角色圖案為原創不可修改。`)
+    : ch
     ? (en ? `${d.title}: official ${ch.name} merch by Kindmark${d.fromPrice != null ? `, ${fmtMoney(d.fromPrice)}` : ""}. An original designer-toy character, printed to order.` : `${d.title}：Kindmark 原創角色 ${ch.name} 官方周邊${d.fromPrice != null ? `，${fmtMoney(d.fromPrice)}` : ""}。潮玩風原創角色，下單後印製。`)
     : t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null)).slice(0, 155);
   return { title: t.designs.metaTitle(d.title, d.productName), description, alternates: alts(`/designs/${d.slug}`), openGraph: { title: d.title, description, type: "website", images: d.images.slice(0, 1) } };
