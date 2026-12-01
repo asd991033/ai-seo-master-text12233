@@ -219,7 +219,7 @@ const dict = {
       failed: "生成失敗，請稍後再試一次。", off: "AI 設計目前沒有開放。",
       terms: "請勿上傳或生成他人擁有著作權、商標或肖像權的內容。你需要對送印的圖案負責。",
     },
-    textContent: "文字內容", addText: "加入文字", addImage: "上傳圖片", defaultText: "輸入文字", undo: "復原", redo: "重做", delete: "刪除", duplicate: "複製",
+    textContent: "文字內容", addText: "加入文字", addImage: "上傳圖片", defaultText: "Your Text", undo: "復原", redo: "重做", delete: "刪除", duplicate: "複製",
     forward: "上移一層", backward: "下移一層", centerH: "水平置中", centerV: "垂直置中", fit: "等比放入",
     showDieline: "顯示刀模", font: "字體", fontSize: "字級", fill: "顏色", bold: "粗體", italic: "斜體", align: "對齊",
     printArea: "印刷範圍", printPx: "印刷檔",  safeLine: "安全線", legendCut: "裁切線", legendFold: "摺線", legendArea: "印刷範圍", legendSafe: "安全線（重要內容請放在內側）",
