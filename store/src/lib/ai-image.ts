@@ -86,7 +86,7 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
     // 手機照片很大，縮到 1536px 再送（省費用，也比較快）
     const jpeg = await sharp(req.image!, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer().catch(() => { throw new AiError("input", "unreadable image"); });
     const text = style
-      ? `Transform this photo into ${style.prompt}. Keep the same subjects and make them clearly recognisable: same identity, facial features, markings, hairstyle or fur colours, pose and overall composition — fully reinterpreted in this art style, not a filter over the photo.${userText ? ` Also apply this change requested by the customer: ${userText}.` : " Replace the photo background with a clean, simple backdrop that suits the style (plain off-white or one soft complementary colour), so the subject stands out as a finished artwork."} ${AI_QUALITY}`
+      ? `Transform this photo into ${style.prompt}. Keep the same subjects and make them clearly recognisable: same identity, facial features, markings, hairstyle or fur colours, pose and overall composition — fully reinterpreted in this art style, not a filter over the photo.${userText ? ` Also apply this change requested by the customer: ${userText}.` : " Show only the main subject(s): leave out bystanders, stray hands or arms, and objects cut off by the photo edge. Replace the photo background with a clean, simple backdrop that suits the style (plain off-white or one soft complementary colour), so the subject stands out as a finished artwork."} ${AI_QUALITY}`
       : `Edit this photo exactly as the customer asks: ${userText}. Keep the subjects' identity and everything the request does not mention unchanged, and keep the photo's original style. Make the result look natural and high quality.`;
     parts.push({ text: `${text} ${tail}` });
     parts.push({ inlineData: { mimeType: "image/jpeg", data: jpeg.toString("base64") } });
@@ -119,7 +119,8 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
   } catch { /* 下面當成沒有圖處理 */ }
   // 模型沒有回傳圖片，多半是內容被安全機制擋下
   if (!data) throw new AiError("refused", `no image in response: ${text.slice(0, 200)}`);
-  let png: Buffer = await sharp(Buffer.from(data, "base64")).png().toBuffer().catch(() => { throw new AiError("provider", "invalid image data"); });
+  // 最長邊 2048px（印刷夠用，檔案也不會太大，手機載入比較快）
+  let png: Buffer = await sharp(Buffer.from(data, "base64")).resize(2048, 2048, { fit: "inside", withoutEnlargement: true }).png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer().catch(() => { throw new AiError("provider", "invalid image data"); });
   if (req.mode === "cutout") png = await greenToAlpha(png);
   await bump(who);
   return png;
