@@ -1,7 +1,7 @@
 import { desc, eq, gte, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { chatLogs, chatSessions } from "@/db/schema";
+import { chatLogs, chatSessions, designs } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { setMode, staffReply } from "@/lib/chat-session";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
@@ -53,6 +53,25 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
       db.select().from(chatLogs).where(eq(chatLogs.sessionId, id)).orderBy(chatLogs.createdAt, chatLogs.id),
       db.select().from(chatSessions).where(eq(chatSessions.id, id)),
     ]);
+    type Meta = { tools?: string[]; images?: string[]; actions?: string[]; layouts?: { designId?: string; sku?: string; failed?: string }[] };
+    const metaOf = (m: string | null): Meta => { try { return JSON.parse(m ?? "{}"); } catch { return {}; } };
+    // AI 排版的設計稿：從設計資料讀示意圖（每一面）
+    const ids = [...new Set(rows.flatMap((r) => [...(metaOf(r.meta).layouts ?? []).map((l) => l.designId), DESIGN.exec(r.text)?.[1]]).filter((x): x is string => !!x))];
+    const dRows = ids.length ? await db.select({ id: designs.id, previewUrl: designs.previewUrl, data: designs.data }).from(designs).where(inArray(designs.id, ids.slice(0, 200))) : [];
+    const shots = new Map(dRows.map((d) => {
+      const faces = Object.values(d.data ?? {}).map((x) => x.mockupUrl).filter((u): u is string => !!u);
+      return [d.id, faces.length ? faces : d.previewUrl ? [d.previewUrl] : []];
+    }));
+    const DesignShots = ({ id: did, label }: { id: string; label: string }) => (
+      <div className="mb-2">
+        <div className="mb-1 text-xs font-bold">{label}（設計 {did}）</div>
+        <div className="flex flex-wrap gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {(shots.get(did) ?? []).map((u) => <a key={u} href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt="" className="h-40 rounded-lg border border-line bg-white object-contain" /></a>)}
+          {!shots.get(did)?.length && <span className="text-xs text-mute">（找不到示意圖）</span>}
+        </div>
+      </div>
+    );
     return (
       <>
         <AutoRefresh seconds={6} />
@@ -72,8 +91,7 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
 
         <div className="max-w-3xl space-y-3">
           {rows.map((r) => {
-            let meta: { tools?: string[]; images?: string[]; actions?: string[] } = {};
-            try { meta = JSON.parse(r.meta ?? "{}"); } catch { /* 舊資料 */ }
+            const meta = metaOf(r.meta);
             const photo = PHOTO.exec(r.text)?.[1];
             const design = DESIGN.exec(r.text)?.[1];
             const text = r.text.replace(PHOTO, "").replace(DESIGN, "").trim();
@@ -84,7 +102,10 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
                 <div className={`mb-1 text-xs ${r.role === "staff" ? "text-white/70" : "text-mute"}`}>{who}・{fmt(r.createdAt)}{r.page ? `・${r.page}` : ""}{meta.tools?.length ? `・工具：${meta.tools.join(", ")}` : ""}</div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {photo && <a href={photo} target="_blank" rel="noopener noreferrer"><img src={photo} alt="" className="mb-2 max-h-48 rounded-lg border border-line" /></a>}
-                {design && <div className="mb-1 text-xs font-bold">✓ 已確認排版（設計 {design}）</div>}
+                {meta.layouts?.map((l, k) => l.designId
+                  ? <DesignShots key={k} id={l.designId} label={`AI 排版示意圖${l.sku ? `・${l.sku}` : ""}`} />
+                  : <div key={k} className="mb-2 text-xs text-danger">排版失敗{l.sku ? `（${l.sku}）` : ""}：{l.failed}</div>)}
+                {design && <DesignShots id={design} label="✓ 客戶已確認排版" />}
                 <div className="whitespace-pre-wrap">{text}</div>
                 {!!meta.images?.length && (
                   <div className="mt-2 flex flex-wrap gap-2">

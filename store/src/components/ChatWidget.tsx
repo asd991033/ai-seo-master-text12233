@@ -211,6 +211,8 @@ export function ChatWidget() {
       clearTimeout(timer);
       setTimeout(() => { f.remove(); if (frameRef.current === f) frameRef.current = null; }, 500);
       setLayout(job.url, patch);
+      // 記到後台的對話紀錄（看得到 AI 排好的圖）
+      fetch("/api/chat/layout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: state.sessionId, sku: job.sku, designId: patch.designId, reason: patch.reason }) }).catch(() => { /* 只是紀錄 */ });
     };
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== f.contentWindow) return;
