@@ -12,6 +12,10 @@ import { categoryCounts, listProducts } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
 import { Faq, MethodStrip } from "@/components/home/Sections";
 import { IconBrush, IconLayers, IconTag, IconTruck } from "@/components/Icons";
+import { listDesignProducts } from "@/lib/design-products";
+import { DesignCard } from "@/components/DesignCard";
+import { Slider } from "@/components/Slider";
+import { responsive } from "@/lib/img";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +29,42 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const m = await initMarket();
-  const [featured, cats, posts] = await Promise.all([listProducts({ limit: 8 }), categoryCounts(), listPosts(3)]);
+  const [featured, cats, posts, designs] = await Promise.all([listProducts({ limit: 8 }), categoryCounts(), listPosts(3), listDesignProducts({ limit: 60 })]);
+  const gifts = designs.filter((d) => d.kind === "gift"), arts = designs.filter((d) => d.kind === "art");
+  // 首頁滑塊：送禮款與設計師系列交錯排，兩種都看得到
+  const mixed = Array.from({ length: Math.max(gifts.length, arts.length) }, (_, i) => [gifts[i], arts[i]]).flat().filter((x): x is (typeof designs)[number] => !!x).slice(0, 16);
   const slugOf = (name: string) => cats.find((c) => c.key === name)?.slug;
   const catHref = (name: string) => (slugOf(name) ? `/products?category=${encodeURIComponent(slugOf(name)!)}` : "/products");
   return (
     <div className="-mt-[70px]">
+      {/* 設計款專區：放在首頁最上面 */}
+      {designs.length > 0 && (
+        <section className="container-x pt-[96px] pb-12" data-testid="home-designs">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">{t.designs.eyebrow}</div>
+              <h2 className="mt-2 text-[28px] leading-tight md:text-[38px]">{t.designs.title}</h2>
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-mute">{t.designs.lead}</p>
+            </div>
+            <Link href="/designs" className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll} →</Link>
+          </div>
+          <div className="mt-6 grid gap-3 md:grid-cols-2">
+            {[["/designs?type=gift", t.designs.gift, t.designs.giftLead, gifts[0]?.image], ["/designs?type=art", t.designs.art, t.designs.artLead, arts[0]?.image]].filter(([, , , img]) => img).map(([href, title, lead, img]) => (
+              <Link key={href} href={href!} className="group relative flex min-h-[150px] overflow-hidden rounded-[18px] bg-ink text-white md:min-h-[180px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...responsive(img!, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                <span className="relative mt-auto p-5">
+                  <span className="block text-[21px] font-bold md:text-[24px]">{title} →</span>
+                  <span className="mt-1 block max-w-md text-[12px] leading-relaxed opacity-90">{lead}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-6"><Slider testId="home-design-slider">{mixed.map((d) => <DesignCard key={d.slug} d={d} compact />)}</Slider></div>
+        </section>
+      )}
+
       {/* 主視覺 */}
       <section className="relative overflow-hidden rounded-b-[22px] bg-sand">
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -22,6 +22,7 @@ export async function Header() {
         <MobileMenu categories={list} loggedIn={!!user} admin={user?.role === "admin"} />
         <Link href="/" className="text-[22px] leading-none font-extrabold tracking-[-0.03em] uppercase">{site.brand}</Link>
         <nav className="ml-6 hidden h-full items-center gap-5 text-[15px] whitespace-nowrap lg:flex xl:gap-7">
+          <Link href="/designs" className="font-semibold hover:opacity-60" data-testid="nav-designs">{t.nav.designs}</Link>
           <div className="group flex h-full items-center">
             <Link href="/products" className="flex items-center gap-2 hover:opacity-60">
               <span className="grid grid-cols-2 gap-[3px]">{[0, 1, 2, 3].map((i) => <i key={i} className="h-[4px] w-[4px] rounded-[1px] bg-ink" />)}</span>
@@ -43,7 +44,6 @@ export async function Header() {
               </div>
             </div>
           </div>
-          <Link href="/designs" className="font-semibold hover:opacity-60" data-testid="nav-designs">{t.nav.designs}</Link>
           <Link href="/guide" className="hover:opacity-60">{t.nav.guide}</Link>
           <Link href="/guide#methods" className="hover:opacity-60">{t.nav.methods}</Link>
           <Link href="/guide#faq" className="hover:opacity-60">{t.nav.faq}</Link>

@@ -31,13 +31,13 @@ export function MobileMenu({ categories, loggedIn, admin }: { categories: { slug
             <form action={href("/products")} className="mt-4"><input name="q" placeholder={t.nav.search} aria-label={t.nav.search} className="input rounded-full" /></form>
             {/* 點任何連結就收起選單（同一頁只換分類時路徑不變，不能只靠路徑變化判斷） */}
             <nav className="mt-6 space-y-1 text-[15px]" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
+              <Link href="/designs" className="block rounded-lg bg-sand px-3 py-2.5 font-semibold">✦ {t.nav.designs}</Link>
               <Link href="/products" className="block rounded-lg px-3 py-2.5 font-medium hover:bg-sand">{t.nav.products}</Link>
               <div className="px-3 pt-4 pb-1 text-xs tracking-widest text-gold">{t.nav.categories}</div>
               {categories.map((c) => (
                 <Link key={c.slug} href={`/products?category=${encodeURIComponent(c.slug)}`} className="block rounded-lg px-3 py-2 hover:bg-sand">{c.name}</Link>
               ))}
               <div className="my-3 border-t border-line" />
-              <Link href="/designs" className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-sand">{t.nav.designs}</Link>
               <Link href="/guide" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.guide}</Link>
               <Link href="/guide#methods" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.methods}</Link>
               <Link href="/guide#faq" className="block rounded-lg px-3 py-2.5 hover:bg-sand">{t.nav.faq}</Link>
