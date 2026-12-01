@@ -218,6 +218,8 @@ export const designs = sqliteTable("designs", {
     .$type<Record<string, { areaCode: string; json: unknown; printUrl: string | null; svgUrl: string | null; mockupUrl: string | null }>>()
     .notNull(),
   previewUrl: text("preview_url"),
+  /** 從哪裡存的：null 本站；shopify 從 Shopify 商店嵌入的排版器（訂單在 Shopify，不會自動清理） */
+  source: text("source"),
   createdAt: integer("created_at").notNull().default(now),
 });
 

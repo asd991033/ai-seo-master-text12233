@@ -12,6 +12,7 @@ const MAX_BODY = 80 * 1024 * 1024;
 type Incoming = {
   productId: number;
   preview?: string | null;
+  source?: string;
   positions: Record<string, { areaCode: string; json: unknown; pxPerMm: number; print: string; svg: string; mockup: string }>;
 };
 
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   const previewUrl = preview ? await saveRandom("designs", preview.ext, preview.data) : Object.values(data)[0].mockupUrl;
   const id = randomBytes(12).toString("hex");
   const user = await getUser();
-  await db.insert(schema.designs).values({ id, productId: product.id, userId: user?.id ?? null, data, previewUrl });
+  await db.insert(schema.designs).values({ id, productId: product.id, userId: user?.id ?? null, data, previewUrl, source: body.source === "shopify" ? "shopify" : null });
   // 每一面的示意圖（線上客服的排版預覽會全部顯示）
   const mockups = Object.values(data).map((d) => d.mockupUrl).filter((u): u is string => !!u);
   return NextResponse.json({ id, previewUrl, mockups });

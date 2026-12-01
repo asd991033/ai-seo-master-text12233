@@ -44,4 +44,20 @@ export function start() {
   }, 15 * 1000);
   g.__supplierTimer = setInterval(run, 30 * 60 * 1000);
   setTimeout(run, 60 * 1000);
+
+  // 每天自動清理磁碟：先刪超過 10 天沒下單的設計稿，再刪沒有被任何資料用到的舊上傳圖
+  // （設計稿刪掉後，只被它用到的上傳圖也會變成沒用到，同一輪一起清掉）
+  const cleanup = async () => {
+    try {
+      const { cleanupOldDesigns } = await import("@/lib/cleanup-designs");
+      const { cleanupOrphanUploads } = await import("@/lib/cleanup-uploads");
+      const d = await cleanupOldDesigns();
+      const u = await cleanupOrphanUploads();
+      if (d.deleted || u.deleted) console.log(`[cleanup] designs ${d.deleted} (${d.freedMb} MB), uploads ${u.deleted} (${u.freedMb} MB)`);
+    } catch (e) {
+      console.error("[cleanup] failed", e);
+    }
+  };
+  setTimeout(cleanup, 10 * 60 * 1000);
+  setInterval(cleanup, 24 * 60 * 60 * 1000);
 }

@@ -1132,7 +1132,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         previewImg ??= mockup;
         positions[s.pos.code] = { ...rest, mockup };
       }
-      const res = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id, positions, preview: previewImg }) });
+      const res = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id, positions, preview: previewImg, ...(shopify.current ? { source: "shopify" } : {}) }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
       if (next === "chat") {

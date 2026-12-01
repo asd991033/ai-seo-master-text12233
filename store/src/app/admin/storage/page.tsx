@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { UPLOAD_KEEP_DAYS, cleanupOrphanUploads, diskUsage } from "@/lib/cleanup-uploads";
+import { DESIGN_KEEP_DAYS } from "@/lib/cleanup-designs";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,8 @@ export default async function AdminStorage({ searchParams }: { searchParams: Pro
   return (
     <>
       <h1 className="mb-2 text-2xl font-bold">儲存空間</h1>
-      <p className="mb-6 text-sm text-mute">資料磁碟存放資料庫、客戶上傳的圖片與設計檔。空間滿了客戶就無法上傳圖片，下單也可能失敗。</p>
+      <p className="mb-2 text-sm text-mute">資料磁碟存放資料庫、客戶上傳的圖片與設計檔。空間滿了客戶就無法上傳圖片，下單也可能失敗。</p>
+      <p className="mb-6 rounded-lg bg-sand p-3 text-sm">網站每天會自動清理一次：刪除超過 {DESIGN_KEEP_DAYS} 天、沒有下單的設計稿（有訂單、設計款、Shopify 用到的一律保留），以及超過 {UPLOAD_KEEP_DAYS} 天、沒有被任何資料用到的上傳圖。下方按鈕可以立即清理上傳圖。</p>
       {sp.msg && <p className="mb-6 rounded-lg bg-sand p-3 text-sm" role="status">{sp.msg}</p>}
 
       <section className="card mb-6 p-6 text-sm">
