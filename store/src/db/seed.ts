@@ -11,6 +11,8 @@ import { db, schema } from "./index";
 import { importCatalog, type ImportData } from "../lib/importer";
 import { sampleAssets } from "./sample-assets";
 import DESIGN_PRODUCTS from "../lib/design-products.json";
+import CLEANUP_DESIGNS from "../lib/cleanup-designs.json";
+import { stat, unlink } from "node:fs/promises";
 
 const STORAGE = path.resolve(process.env.STORAGE_DIR ?? "./data/files");
 
@@ -46,6 +48,31 @@ async function swapOrderDesigns() {
       console.log(`[seed] order ${order?.orderNo ?? item.orderId}: design ${from} → ${to}`);
     }
   }
+}
+
+/**
+ * 刪除建立設計款時測試排版留下、沒有被任何訂單或設計款使用的設計稿與檔案（釋放磁碟空間，2026-12-01 經店主同意）。
+ * 清單只含測試時產生的編號；有被訂單明細或設計款引用的一律保留
+ */
+async function cleanupTestDesigns() {
+  const ids = (CLEANUP_DESIGNS as string[]).filter((x) => /^[0-9a-f]{24}$/.test(x));
+  const fileOf = (url: string | null | undefined) => {
+    const m = /^\/files\/(designs|uploads)\/([A-Za-z0-9._-]+)$/.exec(url ?? "");
+    return m ? path.join(STORAGE, m[1], m[2]) : null;
+  };
+  let removed = 0, freed = 0;
+  for (const id of ids) {
+    const [d] = await db.select().from(schema.designs).where(eq(schema.designs.id, id));
+    if (!d) continue;
+    const [usedOrder] = await db.select({ id: schema.orderItems.id }).from(schema.orderItems).where(eq(schema.orderItems.designId, id)).limit(1);
+    const [usedProduct] = await db.select({ id: schema.designProducts.id }).from(schema.designProducts).where(eq(schema.designProducts.designId, id)).limit(1);
+    if (usedOrder || usedProduct) continue;
+    const files = [d.previewUrl, ...Object.values(d.data ?? {}).flatMap((x) => [x.printUrl, x.svgUrl, x.mockupUrl])].map(fileOf).filter((x): x is string => !!x);
+    for (const f of files) { try { freed += (await stat(f)).size; await unlink(f); } catch { /* 已不存在 */ } }
+    await db.delete(schema.designs).where(eq(schema.designs.id, id));
+    removed++;
+  }
+  if (removed) console.log(`[seed] removed ${removed} unused test designs, freed ${Math.round(freed / 1048576)} MB`);
 }
 
 type DesignProductSeed = { slug: string; sku: string; designId: string; title: string; titleEn?: string; description?: string; descriptionEn?: string; style?: string; styleEn?: string; kind?: "art" | "gift"; occasions?: string[]; colorName?: string | null; coverImage?: string | null; sort?: number; active?: boolean };
@@ -135,6 +162,7 @@ async function main() {
   await cancelQaOrders();
   await seedDesignProducts();
   await swapOrderDesigns();
+  await cleanupTestDesigns();
   if (!demo) return seedAdmin();
 
   // ---- 示範商品 ----
