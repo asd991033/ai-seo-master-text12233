@@ -60,9 +60,4 @@ export async function storedExists(relParts: string[]): Promise<boolean> {
   try { return (await stat(resolveSafe(path.join(...relParts)))).isFile(); } catch { return false; }
 }
 
-/** 解析 data URL（僅接受白名單內的型別） */
-export function parseDataUrl(dataUrl: string, allowed: Record<string, string>): { ext: string; data: Buffer } | null {
-  const m = /^data:([\w/+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-  if (!m || !allowed[m[1]]) return null;
-  return { ext: allowed[m[1]], data: Buffer.from(m[2], "base64") };
-}
+export { parseDataUrl } from "./data-url";
