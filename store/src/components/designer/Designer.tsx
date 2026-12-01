@@ -1114,19 +1114,19 @@ export default function Designer({ product }: { product: DesignerProduct }) {
         if (out) return out.toDataURL("image/jpeg", 0.9);
       }
     }
-    if (auto && drawMock(c, false)) return c.toDataURL("image/jpeg", 0.88);
+    if (auto && drawMock(c, false, MOCK_PX)) return c.toDataURL("image/jpeg", 0.88);
     const ctx = c.getContext("2d")!;
     const design = await loadImg(flat);
     if (pos.mockupUrl) {
       const base = await loadImg(pos.mockupUrl);
       const ratio = (base.naturalHeight || 800) / (base.naturalWidth || 800);
-      c.width = 800;
-      c.height = Math.round(800 * ratio);
+      c.width = MOCK_PX;
+      c.height = Math.round(MOCK_PX * ratio);
       ctx.drawImage(base, 0, 0, c.width, c.height);
       ctx.drawImage(design, pos.mockupX * c.width, pos.mockupY * c.height, pos.mockupW * c.width, pos.mockupH * c.height);
     } else {
-      c.width = 800;
-      c.height = Math.round((800 * pos.heightMm) / pos.widthMm);
+      c.width = MOCK_PX;
+      c.height = Math.round((MOCK_PX * pos.heightMm) / pos.widthMm);
       ctx.fillStyle = stageBg;
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(design, 0, 0, c.width, c.height);
