@@ -608,5 +608,612 @@
   "occasions": [
    "bestie"
   ]
+ },
+ {
+  "slug": "gift-blanket-moon",
+  "sku": "HC-RI94IO",
+  "designId": "50bb1c851ae40d301f5c0f2b",
+  "title": "寶貝：愛你到月亮",
+  "titleEn": "Moon Lullaby Blanket",
+  "style": "夢幻夜空",
+  "styleEn": "Dreamy night",
+  "description": "月亮、雲朵與睡著的小兔，寫上「Love you to the moon and back」和名字，送新生兒、送媽媽都適合。",
+  "descriptionEn": "A dreamy moon and sleepy bunny with your own words and name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 150,
+  "occasions": [
+   "mom",
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-blanket-baby",
+  "sku": "HC-RI94IO",
+  "designId": "cfde835a4ee602b1f32639f4",
+  "title": "新生兒：甜甜美夢",
+  "titleEn": "Sweet Dreams Baby Blanket",
+  "style": "粉彩水彩",
+  "styleEn": "Pastel watercolour",
+  "description": "小熊、長頸鹿和小兔在雲朵間玩耍，寫上寶寶的名字和出生年份，彌月禮最貼心。",
+  "descriptionEn": "Pastel animals and clouds with the baby's name and year.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 149,
+  "occasions": [
+   "birthday",
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-blanket-home",
+  "sku": "HC-RI94IO",
+  "designId": "b2f033dd2b351137d45b1504",
+  "title": "家人：有你就是家",
+  "titleEn": "Our Home Blanket",
+  "style": "繪本水粉",
+  "styleEn": "Storybook gouache",
+  "description": "溫暖的小屋、狗狗和貓咪，寫上「Home is wherever we are」和家的名字，入厝、結婚都適合。",
+  "descriptionEn": "A cosy cottage with pets and your family name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 148,
+  "occasions": [
+   "love",
+   "festive"
+  ]
+ },
+ {
+  "slug": "blanket-wildflower",
+  "sku": "HC-RI94IO",
+  "designId": "1943875411f4c70d5a681072",
+  "title": "野花草原",
+  "titleEn": "Wildflower Meadow",
+  "style": "印象派",
+  "styleEn": "Impressionist",
+  "description": "金黃光線下的罌粟、矢車菊和小雛菊草原，蓋在身上就像躺在花海裡。",
+  "descriptionEn": "A golden-hour wildflower meadow in painterly style.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 47
+ },
+ {
+  "slug": "blanket-ocean",
+  "sku": "HC-RI94IO",
+  "designId": "a902bd8d7378ae9dd921ebf5",
+  "title": "海浪俯瞰",
+  "titleEn": "Aerial Ocean",
+  "style": "空拍寫實",
+  "styleEn": "Aerial realism",
+  "description": "從空中俯瞰的碧綠海浪拍上沙灘，一蓋上就像在海邊度假。",
+  "descriptionEn": "Aerial turquoise waves rolling onto sand.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 46
+ },
+ {
+  "slug": "blanket-mountain-lake",
+  "sku": "HC-RI94IO",
+  "designId": "aa5c1ec3fce71c74e8f72eb6",
+  "title": "晨光山湖",
+  "titleEn": "Alpine Dawn",
+  "style": "風景油畫",
+  "styleEn": "Landscape painting",
+  "description": "晨霧中倒映雪山與松林的湖泊，安靜療癒的風景毯。",
+  "descriptionEn": "A misty alpine lake reflecting snowy peaks at dawn.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 45
+ },
+ {
+  "slug": "gift-pillow-dog",
+  "sku": "HC-MJQ4LH",
+  "designId": "878f2e4fc98e3888c4c9816e",
+  "title": "毛孩：有狗的地方就是家",
+  "titleEn": "Dog Home Pillow",
+  "style": "可愛插畫",
+  "styleEn": "Cute illustration",
+  "description": "柯基、黃金、柴犬和臘腸圍成花圈，中間寫「Home is where my dog is」，可以改成自家狗狗的名字。",
+  "descriptionEn": "A wreath of dogs around 'Home is where my dog is'.",
+  "kind": "gift",
+  "colorName": "彩色",
+  "sort": 144,
+  "occasions": [
+   "pet"
+  ]
+ },
+ {
+  "slug": "gift-pillow-grandma",
+  "sku": "HC-MJQ4LH",
+  "designId": "25418ad5328ee93c666344e7",
+  "title": "給阿嬤：最棒的奶奶",
+  "titleEn": "Best Grandma Pillow",
+  "style": "水彩花圈",
+  "styleEn": "Watercolour wreath",
+  "description": "玫瑰、薰衣草和小雛菊花圈，中間寫上給奶奶的話和孫子們的名字。",
+  "descriptionEn": "A watercolour flower wreath around a message for Grandma.",
+  "kind": "gift",
+  "colorName": "彩色",
+  "sort": 143,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-pillow-love",
+  "sku": "HC-MJQ4LH",
+  "designId": "d39d263ab0b70d3f9eec4801",
+  "title": "給另一半：我們的名字",
+  "titleEn": "Our Names Pillow",
+  "style": "玫瑰花圈",
+  "styleEn": "Rose wreath",
+  "description": "紅粉玫瑰與小愛心花圈，中間寫上兩人的名字和在一起的年份。",
+  "descriptionEn": "A rose wreath around your names and the year you met.",
+  "kind": "gift",
+  "colorName": "彩色",
+  "sort": 142,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "pillow-matisse-face",
+  "sku": "HC-MJQ4LH",
+  "designId": "b50847c7d2eadce6710aa723",
+  "title": "剪紙側臉",
+  "titleEn": "Cut-out Face",
+  "style": "剪紙拼貼",
+  "styleEn": "Paper cut-out",
+  "description": "單線側臉搭配鈷藍、珊瑚色剪紙葉片，沙發上的藝術品。",
+  "descriptionEn": "A one-line face with bold cut-out leaves.",
+  "kind": "art",
+  "colorName": "彩色",
+  "sort": 41
+ },
+ {
+  "slug": "pillow-monstera",
+  "sku": "HC-MJQ4LH",
+  "designId": "cb181e642c1ca38133d9ef7d",
+  "title": "龜背芋葉",
+  "titleEn": "Monstera",
+  "style": "植物水粉",
+  "styleEn": "Botanical gouache",
+  "description": "層層疊疊的龜背芋與芭蕉葉，讓客廳多一點綠意。",
+  "descriptionEn": "Lush monstera and banana leaves.",
+  "kind": "art",
+  "colorName": "彩色",
+  "sort": 40
+ },
+ {
+  "slug": "pillow-sunset-arch",
+  "sku": "HC-MJQ4LH",
+  "designId": "89b1b8ff17f9ac1ef25c53e9",
+  "title": "拱門夕陽",
+  "titleEn": "Sunset Arch",
+  "style": "中世紀極簡",
+  "styleEn": "Mid-century minimal",
+  "description": "拱門裡的大夕陽與沙丘，暖色調的現代極簡。",
+  "descriptionEn": "A big sunset inside arches over layered hills.",
+  "kind": "art",
+  "colorName": "彩色",
+  "sort": 39
+ },
+ {
+  "slug": "gift-apron-mom",
+  "sku": "HC-7RB8IO",
+  "designId": "96b1b9be270edd9c431703ac",
+  "title": "給媽媽：媽媽的廚房",
+  "titleEn": "Mom's Kitchen Apron",
+  "style": "水彩廚房",
+  "styleEn": "Watercolour kitchen",
+  "description": "香草、檸檬和番茄的水彩插畫，寫上「Mom's Kitchen」，下廚時穿最有愛。",
+  "descriptionEn": "Herbs, lemons and tomatoes with 'Mom's Kitchen'.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 138,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-apron-dad",
+  "sku": "HC-7RB8IO",
+  "designId": "98973d956f816c7cdfd26265",
+  "title": "給老爸：烤肉大師",
+  "titleEn": "Grill Master Apron",
+  "style": "復古徽章",
+  "styleEn": "Retro badge",
+  "description": "滋滋作響的烤肉爐插畫，寫上「Grill Master」，中秋烤肉老爸最帥。",
+  "descriptionEn": "A sizzling grill with 'Grill Master' and the year.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 137,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-apron-bake",
+  "sku": "HC-7RB8IO",
+  "designId": "8e3d94dbe6902a016c9df5db",
+  "title": "烘焙：用愛烤的",
+  "titleEn": "Baked with Love Apron",
+  "style": "甜點插畫",
+  "styleEn": "Pastry illustration",
+  "description": "可頌、杯子蛋糕和馬卡龍的粉嫩插畫，寫上自己的烘焙店名，愛烘焙的朋友必收。",
+  "descriptionEn": "Pastel pastries with your own bakery name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 136,
+  "occasions": [
+   "bestie",
+   "mom"
+  ]
+ },
+ {
+  "slug": "apron-herbs",
+  "sku": "HC-7RB8IO",
+  "designId": "b40b6c2912ad54d2384f6936",
+  "title": "香草圖鑑",
+  "titleEn": "Herb Botanicals",
+  "style": "古典植物圖鑑",
+  "styleEn": "Vintage botanical",
+  "description": "羅勒、迷迭香、百里香的古典植物圖鑑風，廚房裡的優雅。",
+  "descriptionEn": "Vintage engraved culinary herbs.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 35
+ },
+ {
+  "slug": "apron-lemons",
+  "sku": "HC-7RB8IO",
+  "designId": "f4d9b9d76466786723cb4b5d",
+  "title": "地中海檸檬",
+  "titleEn": "Amalfi Lemons",
+  "style": "地中海油彩",
+  "styleEn": "Mediterranean",
+  "description": "鈷藍底上的檸檬與葉片，穿上就像在義大利海岸做菜。",
+  "descriptionEn": "Juicy lemons and leaves on cobalt blue.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 34
+ },
+ {
+  "slug": "apron-coffee",
+  "sku": "HC-7RB8IO",
+  "designId": "0bb35f7a38ec641cd85016bb",
+  "title": "復古咖啡",
+  "titleEn": "Retro Coffee",
+  "style": "60s 廣告風",
+  "styleEn": "60s advertising",
+  "description": "摩卡壺、濃縮咖啡杯與咖啡豆的復古插畫，咖啡師的日常。",
+  "descriptionEn": "Retro moka pot, espresso cups and beans.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 33
+ },
+ {
+  "slug": "gift-flag-welcome",
+  "sku": "HC-CJMDOB",
+  "designId": "467b7261a2cca4a5d1b8fad5",
+  "title": "入厝：歡迎光臨",
+  "titleEn": "Welcome Garden Flag",
+  "style": "春日花園",
+  "styleEn": "Spring garden",
+  "description": "白籬笆與繡球花的春日花園，寫上「Welcome」和你家的姓氏。",
+  "descriptionEn": "A spring garden with 'Welcome' and your family name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 132,
+  "occasions": [
+   "festive",
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-flag-xmas",
+  "sku": "HC-CJMDOB",
+  "designId": "7de257dd6362d7d9e926a7c5",
+  "title": "聖誕：雪夜庭院",
+  "titleEn": "Christmas Yard Flag",
+  "style": "繪本風",
+  "styleEn": "Storybook",
+  "description": "雪夜裡的聖誕樹、雪人與禮物，寫上「Merry Christmas」和家人的名字。",
+  "descriptionEn": "A snowy Christmas yard with your family greeting.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 131,
+  "occasions": [
+   "festive"
+  ]
+ },
+ {
+  "slug": "gift-flag-pet",
+  "sku": "HC-CJMDOB",
+  "designId": "62459f7879feafe229c602fe",
+  "title": "毛孩：毛孩住這裡",
+  "titleEn": "Pets Live Here Flag",
+  "style": "溫暖插畫",
+  "styleEn": "Warm illustration",
+  "description": "向日葵裡的黃金獵犬和貓咪，寫上毛孩的名字掛在門口。",
+  "descriptionEn": "A dog and cat among sunflowers with your pets' names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 130,
+  "occasions": [
+   "pet"
+  ]
+ },
+ {
+  "slug": "flag-sunflowers",
+  "sku": "HC-CJMDOB",
+  "designId": "b7e8d12fe9f16495e466bca2",
+  "title": "向日葵",
+  "titleEn": "Sunflowers",
+  "style": "明亮油彩",
+  "styleEn": "Bright oil",
+  "description": "藍天下的高大向日葵，讓門口一整個夏天。",
+  "descriptionEn": "Tall sunflowers against a blue summer sky.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 29
+ },
+ {
+  "slug": "flag-hydrangea",
+  "sku": "HC-CJMDOB",
+  "designId": "0374fa393e1958161b78d3e6",
+  "title": "繡球花",
+  "titleEn": "Hydrangeas",
+  "style": "水彩花卉",
+  "styleEn": "Watercolour",
+  "description": "藍紫色繡球花的水彩畫，溫柔又有氣質。",
+  "descriptionEn": "Blue and lilac hydrangeas in watercolour.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 28
+ },
+ {
+  "slug": "flag-birds",
+  "sku": "HC-CJMDOB",
+  "designId": "be7b733727199358b394d2a3",
+  "title": "花枝藍鳥",
+  "titleEn": "Bluebirds",
+  "style": "日式花鳥",
+  "styleEn": "Japanese bird & flower",
+  "description": "櫻花枝上的兩隻藍鳥，日式花鳥畫的優雅。",
+  "descriptionEn": "Two bluebirds on a blossoming branch.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 27
+ },
+ {
+  "slug": "gift-mat-welcome",
+  "sku": "HC-FX5VOF",
+  "designId": "ed87ace44d26c606099f03d7",
+  "title": "入厝：歡迎回家",
+  "titleEn": "Welcome Home Mat",
+  "style": "溫暖插畫",
+  "styleEn": "Warm illustration",
+  "description": "盆栽、澆水壺和睡著的貓咪，寫上「Welcome Home」和你家的名字，入厝禮首選。",
+  "descriptionEn": "Cosy entryway illustration with your family name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 126,
+  "occasions": [
+   "love",
+   "festive"
+  ]
+ },
+ {
+  "slug": "gift-mat-pet",
+  "sku": "HC-FX5VOF",
+  "designId": "2a8080db9654b943a1040d74",
+  "title": "毛孩：小心有狗",
+  "titleEn": "Mind the Dogs Mat",
+  "style": "可愛卡通",
+  "styleEn": "Cute cartoon",
+  "description": "柯基和柴犬守門口，寫上自家狗狗的名字。",
+  "descriptionEn": "A corgi and a shiba guarding your door, with their names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 125,
+  "occasions": [
+   "pet"
+  ]
+ },
+ {
+  "slug": "gift-mat-cny",
+  "sku": "HC-FX5VOF",
+  "designId": "12f6a430761a9e7baff9a1e4",
+  "title": "新年：出入平安",
+  "titleEn": "Lunar New Year Mat",
+  "style": "新年插畫",
+  "styleEn": "Lunar New Year",
+  "description": "燈籠、梅花和招財貓，寫上「出入平安」和你家的名字，過年換新地墊。",
+  "descriptionEn": "Lanterns, plum blossoms and a lucky cat with your greeting.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 124,
+  "occasions": [
+   "festive"
+  ]
+ },
+ {
+  "slug": "mat-terrazzo-arch",
+  "sku": "HC-FX5VOF",
+  "designId": "44fe4fbf2ffb3b2ae2ddd0d5",
+  "title": "波西米亞拱門",
+  "titleEn": "Boho Arches",
+  "style": "現代極簡",
+  "styleEn": "Modern minimal",
+  "description": "幾個大大的拱門與太陽，大地色系的現代極簡地墊。",
+  "descriptionEn": "A few large boho arches and a sun in earthy tones.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 23
+ },
+ {
+  "slug": "mat-moss-stones",
+  "sku": "HC-FX5VOF",
+  "designId": "e1a2f8e09793bc53b63bb4b8",
+  "title": "禪意庭園",
+  "titleEn": "Zen Garden",
+  "style": "寫實插畫",
+  "styleEn": "Realistic",
+  "description": "俯瞰的枯山水與青苔石頭，門口就有一方禪意。",
+  "descriptionEn": "A zen garden of raked sand and mossy stones.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 22
+ },
+ {
+  "slug": "mat-autumn-leaves",
+  "sku": "HC-FX5VOF",
+  "designId": "c53d657b02c0fc343b01f0d1",
+  "title": "秋日落葉",
+  "titleEn": "Autumn Leaves",
+  "style": "自然寫實",
+  "styleEn": "Natural",
+  "description": "楓葉與銀杏散落在深色木板上，秋天的溫度。",
+  "descriptionEn": "Maple and ginkgo leaves on dark wood.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 21
+ },
+ {
+  "slug": "gift-mug-mom-zh",
+  "sku": "HC-XGECBI",
+  "designId": "98e868487625b45ab14a9d02",
+  "title": "給媽媽：媽媽我愛妳",
+  "titleEn": "Love You Mom (Chinese)",
+  "style": "水彩康乃馨",
+  "styleEn": "Watercolour carnations",
+  "description": "康乃馨與滿天星的水彩，中文寫上「媽媽我愛妳」和你的名字，母親節最溫暖。",
+  "descriptionEn": "Watercolour carnations with a Chinese message for Mom.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 120,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-mug-dad-zh",
+  "sku": "HC-XGECBI",
+  "designId": "ef7f1f982f4dffb42ea65b23",
+  "title": "給老爸：爸爸辛苦了",
+  "titleEn": "Thank You Dad (Chinese)",
+  "style": "復古絹印",
+  "styleEn": "Retro screen print",
+  "description": "湖上小船與山林，中文寫上「爸爸辛苦了」，父親節說出口的感謝。",
+  "descriptionEn": "A quiet lake and mountains with a Chinese thank-you for Dad.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 119,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-mug-teacher-zh",
+  "sku": "HC-XGECBI",
+  "designId": "0b46c7882b81c09c17d2db9f",
+  "title": "謝謝老師：中文版",
+  "titleEn": "Thank You Teacher (Chinese)",
+  "style": "水彩插畫",
+  "styleEn": "Watercolour",
+  "description": "書本、紅蘋果和小盆栽，中文寫上「謝謝老師」和班級，謝師禮首選。",
+  "descriptionEn": "Books, an apple and plants with a Chinese thank-you to a teacher.",
+  "kind": "gift",
+  "colorName": "綠色",
+  "sort": 118,
+  "occasions": [
+   "teacher"
+  ]
+ },
+ {
+  "slug": "gift-mug-bday-zh",
+  "sku": "HC-XGECBI",
+  "designId": "d2b3b09105246b25f6597b8f",
+  "title": "生日快樂：中文版",
+  "titleEn": "Happy Birthday (Chinese)",
+  "style": "粉彩派對",
+  "styleEn": "Pastel party",
+  "description": "蛋糕和氣球的派對插畫，中文寫上「生日快樂」和壽星的名字。",
+  "descriptionEn": "A party mug with a Chinese birthday greeting.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 117,
+  "occasions": [
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-tote-mom-zh",
+  "sku": "HC-GZWYDU",
+  "designId": "d594354271171b55d89eb734",
+  "title": "給媽媽：謝謝妳（中文）",
+  "titleEn": "Thank You Mom Tote (Chinese)",
+  "style": "水粉花束",
+  "styleEn": "Gouache bouquet",
+  "description": "一大束康乃馨，中文寫上「媽媽，謝謝妳」和你的名字，買菜出門都帶著。",
+  "descriptionEn": "A carnation bouquet with a Chinese thank-you for Mom.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 116,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-tote-teacher-zh",
+  "sku": "HC-FJ4ZO5",
+  "designId": "0974c64a031221be85e3bc1a",
+  "title": "謝謝老師：陪我們長大",
+  "titleEn": "Thank You Teacher Tote (Chinese)",
+  "style": "水粉插畫",
+  "styleEn": "Gouache",
+  "description": "書堆上長出小芽，中文寫上「謝謝老師，陪我們長大」，畢業謝師的心意。",
+  "descriptionEn": "Books with a growing sprout and a Chinese thank-you to a teacher.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 115,
+  "occasions": [
+   "teacher"
+  ]
+ },
+ {
+  "slug": "gift-tote-love-zh",
+  "sku": "HC-GZWYDU",
+  "designId": "4a127c1ff4eac8570b1f52bb",
+  "title": "給另一半：有你真好",
+  "titleEn": "Glad I Have You Tote (Chinese)",
+  "style": "浪漫插畫",
+  "styleEn": "Romantic illustration",
+  "description": "雨中共撐一把傘的兩隻貓，中文寫上「有你真好」和兩人的名字。",
+  "descriptionEn": "Two cats under an umbrella with a Chinese love note.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 114,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-tote-bestie-zh",
+  "sku": "HC-FJ4ZO5",
+  "designId": "095aa4f7a5f4effee786d78f",
+  "title": "閨蜜：一輩子的好姊妹",
+  "titleEn": "Besties Forever Tote (Chinese)",
+  "style": "現代插畫",
+  "styleEn": "Modern illustration",
+  "description": "一起喝珍奶的兩個好姊妹，中文寫上「一輩子的好姊妹」和你們的名字。",
+  "descriptionEn": "Two friends with bubble tea and a Chinese besties message.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 113,
+  "occasions": [
+   "bestie"
+  ]
  }
 ]
