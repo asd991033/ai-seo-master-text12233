@@ -14,7 +14,7 @@ import { OCCASIONS, SERIES_PHOTO, occasionByKey, occasionName, occasionTag } fro
 
 export const dynamic = "force-dynamic";
 
-type SP = { product?: string; for?: string; type?: string };
+type SP = { product?: string; for?: string; type?: string; character?: string };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   await initMarket();
@@ -56,8 +56,9 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
   const gifts = all.filter((d) => d.kind === "gift"), arts = all.filter((d) => d.kind === "art");
   const occ = occasionByKey(sp.for);
   const sections = OCCASIONS.map((o) => ({ o, list: gifts.filter((d) => d.occasions.includes(o.key)) })).filter((x) => x.list.length > 0);
-  const artGroups = [...new Map(arts.map((d) => [d.productId, d.productName])).entries()];
-  const pid = Number(sp.product);
+  // 原創角色周邊依角色分組
+  const artGroups = CHARACTERS.filter((c) => arts.some((d) => d.character === c.key)).map((c) => [c.key, c.name] as const);
+  const pid = sp.character ?? "";
   const guide = occ ? OCCASION_GUIDES[occ.key]?.[en ? "en" : "zh"] ?? null : null;
   const view = occ ? "occasion" : sp.type === "gift" ? "gift" : sp.type === "art" ? "art" : "home";
 
@@ -65,7 +66,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
   if (view === "gift" || view === "occasion") crumbs.push([t.designs.gift, "/designs?type=gift"]);
   if (occ) crumbs.push([occasionName(occ, en), `/designs?for=${occ.key}`]);
   if (view === "art") crumbs.push([t.designs.art, "/designs?type=art"]);
-  const listed = occ ? gifts.filter((d) => d.occasions.includes(occ.key)) : view === "gift" ? gifts : view === "art" ? (artGroups.some(([id]) => id === pid) ? arts.filter((d) => d.productId === pid) : arts) : all;
+  const listed = occ ? gifts.filter((d) => d.occasions.includes(occ.key)) : view === "gift" ? gifts : view === "art" ? (artGroups.some(([id]) => id === pid) ? arts.filter((d) => d.character === pid) : arts) : all;
 
   const occasionChips = (
     <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -151,9 +152,8 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
           )}
           {arts.length > 0 && (
             <>
-              <h2 className="mt-16 text-[24px] md:text-[30px]">{t.designs.art}</h2>
-              <p className="mt-1 text-[12.5px] text-mute">{t.designs.artLead}</p>
-              {artGroups.map(([id, name]) => <Row key={id} title={name} href={`/designs?type=art&product=${id}`} list={arts.filter((d) => d.productId === id)} testId={`art-${id}`} />)}
+              <h2 className="mt-16 text-[24px] md:text-[30px]">{en ? "Character merch" : "角色周邊"}</h2>
+              {artGroups.map(([id, name]) => <Row key={id} title={en ? `${name} merch` : `${name} 周邊`} href={`/characters/${id}`} list={arts.filter((d) => d.character === id)} testId={`art-${id}`} />)}
             </>
           )}
           {!all.length && <p className="mt-10 text-sm text-mute">{t.designs.empty}</p>}
@@ -197,7 +197,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
           {artGroups.length > 1 && (
             <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
               <Link href="/designs?type=art" className={`shrink-0 ${artGroups.some(([id]) => id === pid) ? "chip" : "chip-on"}`}>{t.designs.all}</Link>
-              {artGroups.map(([id, name]) => <Link key={id} href={`/designs?type=art&product=${id}`} className={`shrink-0 ${id === pid ? "chip-on" : "chip"}`}>{name}</Link>)}
+              {artGroups.map(([id, name]) => <Link key={id} href={`/designs?type=art&character=${id}`} className={`shrink-0 ${id === pid ? "chip-on" : "chip"}`}>{name}</Link>)}
             </div>
           )}
           <div className="mt-6 text-[12.5px] text-mute">{t.designs.count(listed.length)}</div>

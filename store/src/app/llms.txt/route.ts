@@ -8,6 +8,7 @@ import { listPosts } from "@/lib/blog";
 import { categoryCounts } from "@/lib/catalog";
 import { listDesignProducts } from "@/lib/design-products";
 import { OCCASIONS } from "@/config/occasions";
+import { CHARACTERS } from "@/config/characters";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,8 @@ export async function GET() {
 [設計款專區](${base}/designs)：設計師為各商品量身打造的 ${designs.length} 款原創設計，一件起訂、挑好直接買，也能一鍵進線上排版修改。
 - [送禮客製](${base}/designs?type=gift)：${gifts.length} 款，依送禮對象分區，名字與祝福語可改成自己的
 ${occ.map(({ o, list }) => `  - [${o.zh}](${base}/designs?for=${o.key})：${o.tagZh}（${list.length} 款，例如${list.slice(0, 3).map((d) => `「${d.title}」`).join("、")}）`).join("\n")}
-- [設計師系列](${base}/designs?type=art)：${arts.length} 款藝術風格滿版設計（${[...new Set(arts.map((d) => d.style).filter(Boolean))].slice(0, 10).join("、")}等）
+- [原創角色](${base}/designs?type=art)：Kindmark 原創潮玩角色的周邊，共 ${arts.length} 款
+${CHARACTERS.map((c) => `  - [${c.name} ${c.nick.zh}](${base}/characters/${c.key})：${c.tagline.zh}`).join("\n")}
 
 ## International stores (English)
 ${site.brand} also sells to these countries in English, with prices in local currency, card payment via Stripe and flat-rate delivery:
