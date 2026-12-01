@@ -26,7 +26,8 @@ export type ChatUi = { handoff?: string | null; choices?: ChatChoice[]; products
 
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
-type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string };
+/** tracking：客戶瀏覽器的 GA／廣告點擊／Meta 追蹤資料，客服下單時跟著訂單存，轉換才歸因得到廣告來源 */
+type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string; tracking?: Record<string, unknown> };
 
 /** 未登入查訂單每天最多試幾次（防止亂猜訂單編號） */
 const GUEST_LOOKUPS = 5;
@@ -353,7 +354,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if ((u?.n ?? 0) >= CHAT_ORDERS) return { ok: false, error: "Order limit in chat reached for today; ask the customer to order on the product page or contact us." };
       const note = [design ? "" : text ? `${en ? "Text to print" : "印刷文字"}：${text}` : "", S(args.note, 1500), design ? (en ? "(Ordered via online chat; layout confirmed by the customer)" : "（線上客服下單，客戶已確認排版）") : en ? "(Ordered via online chat; please lay out the attached artwork)" : "（線上客服下單，請依附件設計檔排版）"].filter(Boolean).join("\n");
       const phone = c0.phone.startsWith("+") ? c0.phone.replace(/[^\d+ ]/g, "") : intlPhone(m.dial, c0.phone);
-      const r = await placeOrder({ items: [{ ...line, designId: design?.id ?? null, artworkUrl: !design && okArt ? art : null }], contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, {});
+      const r = await placeOrder({ items: [{ ...line, designId: design?.id ?? null, artworkUrl: !design && okArt ? art : null }], contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, c.tracking ?? {});
       if (!("orderNo" in r.body)) return { ok: false, error: r.body.error };
       await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
       const payTotal = money2(r.body.total);

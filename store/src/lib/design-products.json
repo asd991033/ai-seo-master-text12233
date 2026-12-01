@@ -1215,5 +1215,262 @@
   "occasions": [
    "bestie"
   ]
+ },
+ {
+  "slug": "gift-mug-boss",
+  "sku": "HC-XGECBI",
+  "designId": "ca17a49b77e230a32cfd1613",
+  "title": "給主管：最棒的老闆",
+  "titleEn": "Best Boss Ever Mug",
+  "style": "水彩橄欖枝",
+  "styleEn": "Watercolor olive",
+  "description": "橄欖枝與尤加利葉環繞兩側，中間寫上「Best Boss Ever」和團隊名稱，送主管大方又得體。",
+  "descriptionEn": "Olive and eucalyptus sprigs framing 'Best Boss Ever' and your team name.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 177,
+  "occasions": [
+   "office"
+  ]
+ },
+ {
+  "slug": "gift-mug-bestie",
+  "sku": "HC-XGECBI",
+  "designId": "4f5006d19737c5d996677454",
+  "title": "閨蜜：一起喝珍奶",
+  "titleEn": "Besties Forever Mug",
+  "style": "可愛水粉",
+  "styleEn": "Kawaii gouache",
+  "description": "兩隻貓咪分著喝珍奶、抱著氣球，寫上「Besties Forever」和你們的名字。",
+  "descriptionEn": "Two cats sharing bubble tea and balloons, with 'Besties Forever' and your names.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 178,
+  "occasions": [
+   "bestie",
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-mug-grandpa",
+  "sku": "HC-XGECBI",
+  "designId": "b4ba0237e03d7c5292c37b8f",
+  "title": "給爺爺：釣魚好夥伴",
+  "titleEn": "Grandpa Fishing Buddy Mug",
+  "style": "復古水粉",
+  "styleEn": "Vintage gouache",
+  "description": "湖邊小船、釣竿和小木屋，寫上「Grandpa」，送給愛釣魚、愛大自然的爺爺或爸爸。",
+  "descriptionEn": "A lakeside boat, fishing rod and cabin with 'Grandpa' — for the outdoorsy grandpa or dad.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 179,
+  "occasions": [
+   "dad"
+  ]
+ },
+ {
+  "slug": "gift-mug-grad",
+  "sku": "HC-XGECBI",
+  "designId": "53702aca0956c9e71ad4e757",
+  "title": "畢業：為你驕傲",
+  "titleEn": "Class of 2026 Mug",
+  "style": "典雅水粉",
+  "styleEn": "Classic gouache",
+  "description": "書本、學士帽和桂冠，寫上畢業年份與祝福，送畢業生或謝師都適合。",
+  "descriptionEn": "Books, a mortarboard and a laurel wreath with the class year and a proud note.",
+  "kind": "gift",
+  "colorName": "藏青",
+  "sort": 180,
+  "occasions": [
+   "teacher",
+   "birthday"
+  ]
+ },
+ {
+  "slug": "gift-mug-wedding",
+  "sku": "HC-XGECBI",
+  "designId": "4727c401108e4101503b6c3b",
+  "title": "新婚：Mr & Mrs",
+  "titleEn": "Mr & Mrs Mug",
+  "style": "水彩花卉",
+  "styleEn": "Watercolor florals",
+  "description": "白玫瑰、牡丹與尤加利的婚禮花卉，寫上「Mr & Mrs」和結婚年份，新婚、週年都適合。",
+  "descriptionEn": "Wedding roses, peonies and eucalyptus with 'Mr & Mrs' and your year.",
+  "kind": "gift",
+  "colorName": "粉色",
+  "sort": 181,
+  "occasions": [
+   "love"
+  ]
+ },
+ {
+  "slug": "gift-mug-cat",
+  "sku": "HC-XGECBI",
+  "designId": "c3e77e76a5db17ff814f0c6d",
+  "title": "貓奴：貓咪媽媽",
+  "titleEn": "Cat Mom Mug",
+  "style": "療癒水粉",
+  "styleEn": "Cozy gouache",
+  "description": "睡在坐墊上的橘貓、玩逗貓棒的賓士貓和灰貓，寫上「Cat Mom」和毛孩名字。",
+  "descriptionEn": "A napping ginger cat and two playful cats with 'Cat Mom' and your cat's name.",
+  "kind": "gift",
+  "colorName": "橙色",
+  "sort": 182,
+  "occasions": [
+   "pet",
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-tote-office",
+  "sku": "HC-GZWYDU",
+  "designId": "ae7de3e817a0c971a02f1f0b",
+  "title": "辦公室：認真工作也要溫柔",
+  "titleEn": "Work Hard, Stay Kind Tote",
+  "style": "孔版印刷風",
+  "styleEn": "Risograph",
+  "description": "咖啡、筆記本、檯燈和黃金葛的復古桌面，寫上團隊精神標語，送同事、團隊禮物都適合。",
+  "descriptionEn": "A retro desk with coffee, notebook and pothos under 'Work Hard, Stay Kind'.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 183,
+  "occasions": [
+   "office"
+  ]
+ },
+ {
+  "slug": "gift-tote-grandma",
+  "sku": "HC-FJ4ZO5",
+  "designId": "6d23073c92ed661405c704d8",
+  "title": "給奶奶：奶奶的花園",
+  "titleEn": "Grandma's Garden Tote",
+  "style": "水粉花園",
+  "styleEn": "Gouache garden",
+  "description": "蜀葵、玫瑰、薰衣草和澆水壺的鄉村花園，寫上「Grandma's Garden」與孫子們的名字。",
+  "descriptionEn": "A cottage garden of hollyhocks, roses and lavender for Grandma, signed by the grandkids.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 184,
+  "occasions": [
+   "mom"
+  ]
+ },
+ {
+  "slug": "gift-tote-xmas",
+  "sku": "HC-FJ4ZO5",
+  "designId": "2399af6192c0e6762cb843b5",
+  "title": "聖誕：Merry & Bright",
+  "titleEn": "Merry & Bright Tote",
+  "style": "懷舊水粉",
+  "styleEn": "Nostalgic gouache",
+  "description": "雪夜小鎮、聖誕樹和雪地裡的小狐狸，寫上節日祝福和家族名稱，交換禮物很討喜。",
+  "descriptionEn": "A snowy village, Christmas tree and a little fox under 'Merry & Bright' and your family name.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 185,
+  "occasions": [
+   "festive"
+  ]
+ },
+ {
+  "slug": "gift-tote-cat",
+  "sku": "HC-GZWYDU",
+  "designId": "8e471d985dbed0b6cb68ebb5",
+  "title": "貓奴：貓咪媽媽帆布袋",
+  "titleEn": "Cat Mom Tote",
+  "style": "療癒水粉",
+  "styleEn": "Cozy gouache",
+  "description": "兩隻貓咪窩在植物和熱茶旁，寫上「Cat Mom」和毛孩的名字，出門也帶著主子。",
+  "descriptionEn": "Two cats curled up among plants and tea, with 'Cat Mom' and your cats' names.",
+  "kind": "gift",
+  "colorName": null,
+  "sort": 186,
+  "occasions": [
+   "pet"
+  ]
+ },
+ {
+  "slug": "mug-koi",
+  "sku": "HC-XGECBI",
+  "designId": "f264d7848c613a52d2c4f7ac",
+  "title": "錦鯉蓮池",
+  "titleEn": "Koi Pond",
+  "style": "水彩",
+  "styleEn": "Watercolor",
+  "description": "從上往下看的錦鯉池，橘白黑三色錦鯉穿梭在睡蓮之間，整圈滿版印刷。",
+  "descriptionEn": "Koi gliding among water lilies, painted in watercolor all the way around the mug.",
+  "kind": "art",
+  "colorName": "綠色",
+  "sort": 101
+ },
+ {
+  "slug": "mug-retro-space",
+  "sku": "HC-XGECBI",
+  "designId": "9795305365f3936e8b62ad69",
+  "title": "復古太空",
+  "titleEn": "Retro Space Age",
+  "style": "絹印復古風",
+  "styleEn": "Retro screen print",
+  "description": "1960 年代太空時代風格的火箭、土星和月球基地，青綠配橘黃，整圈滿版。",
+  "descriptionEn": "1960s space-age rockets, ringed planets and a moon base in teal and tangerine.",
+  "kind": "art",
+  "colorName": "橙色",
+  "sort": 102
+ },
+ {
+  "slug": "mug-tea-mountain",
+  "sku": "HC-XGECBI",
+  "designId": "0c6f6c90af41d6eeef1fab78",
+  "title": "晨霧茶園",
+  "titleEn": "Misty Tea Hills",
+  "style": "水粉風景",
+  "styleEn": "Gouache landscape",
+  "description": "清晨薄霧裡層層茶園、採茶人與遠山，清新的綠色調，整圈環繞杯身。",
+  "descriptionEn": "Terraced tea hills, tea pickers and misty mountains wrapping around the mug.",
+  "kind": "art",
+  "colorName": "綠色",
+  "sort": 103
+ },
+ {
+  "slug": "mug-art-nouveau",
+  "sku": "HC-XGECBI",
+  "designId": "077029a1d5b5059652e1a03c",
+  "title": "新藝術鳶尾",
+  "titleEn": "Art Nouveau Iris",
+  "style": "新藝術風格",
+  "styleEn": "Art Nouveau",
+  "description": "流動曲線的鳶尾花與百合，搭配金色線條裝飾，典雅的新藝術風格。",
+  "descriptionEn": "Flowing irises and lilies with gold linework in an elegant Art Nouveau style.",
+  "kind": "art",
+  "colorName": "墨綠",
+  "sort": 104
+ },
+ {
+  "slug": "tote-cat-cafe",
+  "sku": "HC-FJ4ZO5",
+  "designId": "c9c2b323a219266b82fce4ef",
+  "title": "貓咪書店咖啡館",
+  "titleEn": "Cat Café",
+  "style": "繪本水粉",
+  "styleEn": "Storybook gouache",
+  "description": "書架上、沙發上、壁爐前到處都是貓咪的咖啡館，前後兩面滿版印刷。",
+  "descriptionEn": "A storybook café full of napping cats, books and plants, printed all over.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 105
+ },
+ {
+  "slug": "tote-camp-riso",
+  "sku": "HC-GZWYDU",
+  "designId": "13ebd7df1bca4bc65093e52d",
+  "title": "星空露營",
+  "titleEn": "Starry Camp",
+  "style": "孔版印刷風",
+  "styleEn": "Risograph",
+  "description": "帳篷、營火、松林和粉紅月亮的夜晚露營，螢光粉與青綠的孔版印刷質感。",
+  "descriptionEn": "A tent, campfire, pines and a pink moon in fluorescent risograph colours.",
+  "kind": "art",
+  "colorName": null,
+  "sort": 106
  }
 ]
