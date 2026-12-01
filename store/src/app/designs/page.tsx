@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { listDesignProducts, type DesignCard as Card } from "@/lib/design-products";
 import { DesignCard } from "@/components/DesignCard";
 import { Slider } from "@/components/Slider";
-import { OCCASIONS, occasionByKey, occasionName, occasionTag } from "@/config/occasions";
+import { OCCASIONS, SERIES_PHOTO, occasionByKey, occasionName, occasionTag } from "@/config/occasions";
 
 export const dynamic = "force-dynamic";
 
@@ -71,9 +71,9 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5" data-testid="occasion-tiles">
       {sections.map(({ o, list: l }) => (
         <Link key={o.key} href={`/designs?for=${o.key}`} className="group relative aspect-[4/3] overflow-hidden rounded-[14px] bg-sand">
-          {l[0]?.image && (
+          {(SERIES_PHOTO[o.key] ?? l[0]?.image) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img {...responsive(l[0].image, [256, 384], 384)} sizes="(min-width: 1024px) 240px, 45vw" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]" />
+            <img {...responsive(SERIES_PHOTO[o.key] ?? l[0].image!, [256, 384], 384)} sizes="(min-width: 1024px) 240px, 45vw" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]" />
           )}
           <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
           <span className="absolute inset-x-3 bottom-2.5 text-white">
@@ -111,8 +111,8 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
       {view === "home" && (
         <>
           <div className="mt-8 grid gap-3 md:grid-cols-2">
-            {gifts.length > 0 && entry("/designs?type=gift", t.designs.gift, t.designs.giftLead, gifts[0]?.image, "entry-gift")}
-            {arts.length > 0 && entry("/designs?type=art", t.designs.art, t.designs.artLead, arts[0]?.image, "entry-art")}
+            {gifts.length > 0 && entry("/designs?type=gift", t.designs.gift, t.designs.giftLead, SERIES_PHOTO.gift, "entry-gift")}
+            {arts.length > 0 && entry("/designs?type=art", t.designs.art, t.designs.artLead, SERIES_PHOTO.art, "entry-art")}
           </div>
           {sections.length > 0 && (
             <>

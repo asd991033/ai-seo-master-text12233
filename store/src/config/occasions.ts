@@ -17,3 +17,8 @@ export const OCCASIONS: Occasion[] = [
 export const occasionByKey = (k: string | null | undefined) => OCCASIONS.find((o) => o.key === k) ?? null;
 export const occasionName = (o: Occasion, en: boolean) => (en ? o.en : o.zh);
 export const occasionTag = (o: Occasion, en: boolean) => (en ? o.tagEn : o.tagZh);
+
+/** 系列入口用的情境照（送禮對象分區、送禮客製／設計師系列入口）；商品卡片仍用各自的示意圖 */
+export const SERIES_PHOTO: Record<string, string> = Object.fromEntries(
+  ["mom", "dad", "teacher", "love", "bestie", "office", "birthday", "pet", "festive", "gift", "art"].map((k) => [k, `/lifestyle/series/${k}.webp`]),
+);

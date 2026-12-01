@@ -1,3 +1,4 @@
+import { SERIES_PHOTO } from "@/config/occasions";
 import Link from "@/components/Link";
 import { term } from "@/i18n/terms";
 import { initMarket } from "@/market/server";
@@ -49,7 +50,7 @@ export default async function Home() {
             <Link href="/designs" className="shrink-0 text-xs font-semibold underline underline-offset-4">{t.designs.sliderAll} →</Link>
           </div>
           <div className="mt-6 grid gap-3 md:grid-cols-2">
-            {[["/designs?type=gift", t.designs.gift, t.designs.giftLead, gifts[0]?.image], ["/designs?type=art", t.designs.art, t.designs.artLead, arts[0]?.image]].filter(([, , , img]) => img).map(([href, title, lead, img]) => (
+            {[["/designs?type=gift", t.designs.gift, t.designs.giftLead, SERIES_PHOTO.gift], ["/designs?type=art", t.designs.art, t.designs.artLead, SERIES_PHOTO.art]].filter(([, , , img]) => img).map(([href, title, lead, img]) => (
               <Link key={href} href={href!} className="group relative flex min-h-[150px] overflow-hidden rounded-[18px] bg-ink text-white md:min-h-[180px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...responsive(img!, [384, 640], 640)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-60" />
