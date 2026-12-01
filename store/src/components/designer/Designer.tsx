@@ -115,6 +115,9 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  // 從商品頁下方的按鈕進來時，手機會停在原本捲動的位置（頁面最底部）：開啟時與排版器準備好時都回到最上面
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => { if (ready) window.scrollTo(0, 0); }, [ready]);
   const [model, setModel] = useState<MockupModel | null>(null);
   const [mockState, setMockState] = useState<"idle" | "loading" | "ready" | "none">("idle");
   const [guides, setGuides] = useState({ v: false, h: false });
