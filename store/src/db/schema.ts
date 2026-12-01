@@ -440,6 +440,8 @@ export const designProducts = sqliteTable(
     kind: text("kind", { enum: ["art", "gift"] }).notNull().default("art"),
     /** 送禮分區，逗號分隔（見 config/occasions.ts），例如 "mom,self" */
     occasions: text("occasions").notNull().default(""),
+    /** 角色系列（見 config/characters.ts），例如 "moffle"；一般設計款為 null */
+    character: text("character"),
     /** 這款設計固定的商品顏色（例如杯子內彩）；null 表示商品沒有顏色可選 */
     colorName: text("color_name"),
     /** 情境照（選填）放第一張，接著是排版產生的每一面示意圖 */

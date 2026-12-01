@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { baseUrl } from "@/lib/seo";
 import { localize, marketList, markets } from "@/config/markets";
 import { OCCASIONS } from "@/config/occasions";
+import { CHARACTERS } from "@/config/characters";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...each("/", { priority: 1, changeFrequency: "weekly" }),
     ...each("/products", { priority: 0.9, changeFrequency: "daily" }),
+    ...CHARACTERS.flatMap((c) => each(`/characters/${c.key}`, { priority: 0.8, changeFrequency: "weekly", images: img(c.images.hero) })),
     ...each("/designs", { priority: 0.8, changeFrequency: "weekly" }),
     // 只列出有設計款的送禮分區
     ...OCCASIONS.filter((o) => dps.some((d) => d.occ.split(",").includes(o.key))).map((o) => each(`/designs?for=${o.key}`, { priority: 0.6, changeFrequency: "weekly" })).flat(),
