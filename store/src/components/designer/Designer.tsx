@@ -171,6 +171,8 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   const planRef = useRef<Placement[]>([]);
   const editItem = useRef<string | null>(null);
   const shopify = useRef<{ shop: string; variant: string; qty: number } | null>(null);
+  /** 自動排版時順便輸出其他角度的效果圖（設計款圖庫用） */
+  const wantAngles = useRef(false);
   const outputs = useRef<Record<string, Output>>({});
   const loading = useRef(false);
   const history = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
@@ -781,13 +783,14 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     artPlaced.current = true;
     type TextSpec = { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean };
     type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number; texts?: TextSpec[] };
-    let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[] } | null = null;
+    let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[]; angles?: boolean } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
       auto = JSON.parse(sessionStorage.getItem(`design-auto:${product.slug}`) ?? "null"); sessionStorage.removeItem(`design-auto:${product.slug}`);
     } catch { /* 沒有暫存 */ }
     const okUrl = (u?: string | null): u is string => !!u && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(u);
     if (!auto) { if (okUrl(art)) placeImage(art).catch(() => {}); return; }
+    wantAngles.current = auto.angles === true;
     // 每一面各自排（例如 A面放 Logo、B面放文字）；舊格式只有一面
     const faces: Face[] = auto.faces?.length ? auto.faces : [{ code: selected[0]?.pos.code ?? "", art: okUrl(art) ? art : undefined, text: auto.text, bg: auto.bg, fit: auto.fit }];
     setAutoMsg(t.chat.autoRunning);
@@ -1137,7 +1140,19 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       if (!res.ok) throw new Error(json.error ?? t.designer.saveFailed);
       if (next === "chat") {
         // 線上客服的排版預覽：不加入購物車，把設計編號和示意圖交回聊天視窗
-        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, previews: json.mockups, faces: Object.keys(positions).map((code) => product.positions.find((x) => x.code === code)?.name ?? code), slug: product.slug, sku: product.sku, draft });
+        // 其他角度：供應商的每張效果圖都畫一次（存檔用過的那幾張除外）
+        const angles: string[] = [];
+        if (wantAngles.current && hcRef.current) {
+          const ref = hcRef.current, { detailViews } = await import("@/lib/hc3d");
+          const usedViews = new Set(selected.map((s0) => ref.hc.views[product.positions.findIndex((x) => x.code === s0.pos.code)]?.id).filter((v): v is number => v != null));
+          const used = new Set(selected.map((s0) => { const v = ref.hc.views[product.positions.findIndex((x) => x.code === s0.pos.code)]; return v ? (detailViews(ref.color.details[ref.idx]).includes(v.id) ? ref.idx : ref.color.details.findIndex((d) => detailViews(d).includes(v.id))) : -1; }));
+          for (const [i, d] of ref.color.details.entries()) {
+            if (used.has(i) || angles.length >= 5 || !detailViews(d).some((v) => usedViews.has(v))) continue;
+            const out = await renderHc(false, 800, i).catch(() => null);
+            if (out) angles.push(out.toDataURL("image/jpeg", 0.86));
+          }
+        }
+        chatPost({ type: "kindmark-layout", ok: true, designId: json.id, previewUrl: json.previewUrl, previews: json.mockups, angles, faces: Object.keys(positions).map((code) => product.positions.find((x) => x.code === code)?.name ?? code), slug: product.slug, sku: product.sku, draft });
         return true;
       }
       if (shopify.current) {

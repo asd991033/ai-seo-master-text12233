@@ -444,6 +444,8 @@ export const designProducts = sqliteTable(
     colorName: text("color_name"),
     /** 情境照（選填）放第一張，接著是排版產生的每一面示意圖 */
     coverImage: text("cover_image"),
+    /** 其他角度的效果圖（例如馬克杯的側面、背面），接在主圖後面 */
+    gallery: text("gallery", { mode: "json" }).$type<string[]>(),
     sort: integer("sort").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     createdAt: integer("created_at").notNull().default(now),

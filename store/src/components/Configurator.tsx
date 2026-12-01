@@ -87,7 +87,7 @@ export function Configurator({ p }: { p: ConfigProduct }) {
     } catch { /* 格式不對就忽略 */ }
     if (faces.length) setPosState((st) => { const next = { ...st }; for (const f of faces) if (next[f.code]?.methodCode) next[f.code] = { ...next[f.code], on: true }; return next; });
     if (sp.get("auto") === "1" && (okArt || sp.get("text") || sp.get("bg") || faces.length)) {
-      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1", bg: /^#[0-9a-f]{6}$/i.test(sp.get("bg") ?? "") ? sp.get("bg") : null, fit: sp.get("fit") === "cover" ? "cover" : null, faces })); } catch { /* 無法暫存就不自動 */ }
+      try { sessionStorage.setItem(`design-auto:${p.slug}`, JSON.stringify({ text: (sp.get("text") ?? "").slice(0, 40), chat: sp.get("chat") === "1", bg: /^#[0-9a-f]{6}$/i.test(sp.get("bg") ?? "") ? sp.get("bg") : null, fit: sp.get("fit") === "cover" ? "cover" : null, faces, angles: sp.get("angles") === "1" })); } catch { /* 無法暫存就不自動 */ }
       setAutoGo(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

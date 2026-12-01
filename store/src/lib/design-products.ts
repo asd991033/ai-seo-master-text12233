@@ -110,6 +110,6 @@ export async function getDesignProduct(slug: string, m: Market = currentMarket()
   return {
     ...card(r, p, d, m.locale === "en"), description: loc(r, m.locale === "en").description, designId: r.designId,
     colorName: r.colorName,
-    images: [...(r.coverImage ? [r.coverImage] : []), ...shots], product: p, prints, faceNames: names,
+    images: [...(r.coverImage ? [r.coverImage] : []), ...shots, ...(r.gallery ?? [])], product: p, prints, faceNames: names,
   };
 }
