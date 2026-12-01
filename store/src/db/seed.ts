@@ -25,6 +25,29 @@ const QTYS = [50, 100, 300, 500, 1000];
 const FACTOR = [1, 0.86, 0.72, 0.62, 0.54];
 const ladder = (base: number, qtys = QTYS) => qtys.map((q, i) => ({ minQty: q, unitPrice: Math.round(base * FACTOR[i] * 10) / 10 }));
 
+/**
+ * 已付款訂單的稿件更正（等同後台「換成這個設計」）：只換仍在用舊設計、同一件商品的訂單明細；
+ * 換過之後就不會再符合，重複部署不會有作用。
+ * 2026-12-01：圓形金屬鑰匙扣，Logo 只放在中間 6 成、四周透明 → 整面藍綠底、Logo 完整
+ */
+const DESIGN_SWAPS: { from: string; to: string }[] = [
+  { from: "254eee5ee429fbd8ee617dfa", to: "e0bf84332dafab81a15efc8c" },
+];
+async function swapOrderDesigns() {
+  for (const { from, to } of DESIGN_SWAPS) {
+    const [design] = await db.select().from(schema.designs).where(eq(schema.designs.id, to));
+    if (!design) continue;
+    const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.designId, from));
+    for (const item of items) {
+      if (item.productId !== design.productId) continue;
+      await db.update(schema.orderItems).set({ designId: design.id, previewUrl: design.previewUrl ?? item.previewUrl, supplierProductCode: null, supplierStockId: null }).where(eq(schema.orderItems.id, item.id));
+      const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, item.orderId));
+      if (order && !order.supplierOrderId) await db.update(schema.orders).set({ supplierNote: null }).where(eq(schema.orders.id, order.id));
+      console.log(`[seed] order ${order?.orderNo ?? item.orderId}: design ${from} → ${to}`);
+    }
+  }
+}
+
 type DesignProductSeed = { slug: string; sku: string; designId: string; title: string; titleEn?: string; description?: string; descriptionEn?: string; style?: string; styleEn?: string; kind?: "art" | "gift"; occasions?: string[]; colorName?: string | null; coverImage?: string | null; sort?: number; active?: boolean };
 
 /**
@@ -111,6 +134,7 @@ async function main() {
   await seedPosts();
   await cancelQaOrders();
   await seedDesignProducts();
+  await swapOrderDesigns();
   if (!demo) return seedAdmin();
 
   // ---- 示範商品 ----
