@@ -5,7 +5,7 @@ const FLAT_SHIP = `每張訂單運費 ${m.symbol}${m.shipping.fee}，商品金�
 
 /** 繁體中文字典。新增語系時複製本檔翻譯，並在 i18n/index.ts 註冊。 */
 const dict = {
-  nav: { bulk: "企業採購／大量訂購", bulkShort: "企業採購", catalogue: "商品目錄", methods: "印刷方式", faq: "常見問題", contact: "聯絡我們", menu: "選單", categories: "商品分類", announce: "一件起訂・數量越多越划算・線上排版即時看示意圖", products: "全部商品", guide: "訂購流程", blog: "部落格", cart: "購物車", login: "登入 / 註冊", account: "會員中心", admin: "後台", search: "搜尋商品、SKU…", logout: "登出" },
+  nav: { bulk: "企業採購／大量訂購", bulkShort: "企業採購", catalogue: "商品目錄", methods: "印刷方式", faq: "常見問題", contact: "聯絡我們", menu: "選單", categories: "商品分類", announce: "一件起訂・數量越多越划算・線上排版即時看示意圖", products: "全部商品", guide: "訂購流程", blog: "部落格", cart: "購物車", login: "登入 / 註冊", account: "會員中心", admin: "後台", search: "搜尋商品、SKU…", searchGo: "搜尋", logout: "登出" },
   alt: {
     hero: "印上品牌圖案的客製化禮品組合", banner: "客製化禮品的印刷與製作過程", occasions: "適合各種送禮場合的客製化禮品", category: "客製化商品分類", collection: "各式客製化禮品商品",
   },

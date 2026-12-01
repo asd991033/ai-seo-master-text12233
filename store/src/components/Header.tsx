@@ -6,6 +6,8 @@ import { MarketSwitcher } from "./MarketSwitcher";
 import { categoryCounts } from "@/lib/catalog";
 import { CartBadge } from "./CartBadge";
 import { MobileMenu } from "./MobileMenu";
+import { SearchButton } from "./SearchButton";
+import { Suspense } from "react";
 import { IconSearch, IconUser } from "./Icons";
 import { bulkUrl } from "@/config/markets";
 import { currentMarket } from "@/market/server";
@@ -51,7 +53,7 @@ export async function Header() {
         <div className="ml-auto flex items-center">
           <MarketSwitcher />
           {user?.role === "admin" && <Link href="/admin" className="hidden px-2 text-sm whitespace-nowrap text-mute hover:text-ink lg:block">{t.nav.admin}</Link>}
-          <Link href="/products" className="p-2 hover:opacity-60" aria-label={t.nav.search} title={t.nav.search}><IconSearch className="h-5 w-5" /></Link>
+          <Suspense fallback={<span className="p-2"><IconSearch className="h-5 w-5" /></span>}><SearchButton /></Suspense>
           <Link href={user ? "/account" : "/login"} className="p-2 hover:opacity-60" aria-label={user ? t.nav.account : t.nav.login} title={user ? t.nav.account : t.nav.login}><IconUser className="h-5 w-5" /></Link>
           <CartBadge label={t.nav.cart} />
         </div>
