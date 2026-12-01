@@ -6,6 +6,8 @@ const config: NextConfig = {
   // 商品圖縮圖（src/lib/img.ts）：只允許站內與供應商 HiCustom 的圖片，縮好的圖快取一天
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.hicustom.com" }],
+    // 站內圖片；情境封面網址帶 ?v=內容雜湊（換圖後快取才會更新）
+    localPatterns: [{ pathname: "/lifestyle/**" }, { pathname: "/eg/**", search: "" }, { pathname: "/brand/**", search: "" }, { pathname: "/showcase/**", search: "" }],
     imageSizes: [128, 256, 384],
     deviceSizes: [640, 828, 1080],
     minimumCacheTTL: 86400,
