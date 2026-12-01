@@ -2,7 +2,8 @@ import Link from "@/components/Link";
 import type { Metadata } from "next";
 import { currentMarket, initMarket } from "@/market/server";
 import { t } from "@/i18n";
-import { alts, breadcrumbLd, itemListLd } from "@/lib/seo";
+import { alts, breadcrumbLd, faqLd, itemListLd } from "@/lib/seo";
+import { OCCASION_GUIDES } from "@/config/occasion-guides";
 import { responsive } from "@/lib/img";
 import { JsonLd } from "@/components/JsonLd";
 import { listDesignProducts, type DesignCard as Card } from "@/lib/design-products";
@@ -18,7 +19,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   await initMarket();
   const sp = await searchParams, en = currentMarket().locale === "en";
   const o = occasionByKey(sp.for);
-  if (o) return { title: `${occasionName(o, en)}｜${t.designs.gift}`, description: `${occasionTag(o, en)}。${t.designs.giftLead}`.slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
+  if (o) {
+    const g = OCCASION_GUIDES[o.key]?.[en ? "en" : "zh"];
+    return { title: g ? `${g.title}｜${occasionName(o, en)}` : `${occasionName(o, en)}｜${t.designs.gift}`, description: (g?.intro[0] ?? `${occasionTag(o, en)}。${t.designs.giftLead}`).slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
+  }
   if (sp.type === "gift") return { title: `${t.designs.gift}｜${t.designs.title}`, description: t.designs.giftLead, alternates: alts("/designs?type=gift") };
   if (sp.type === "art") return { title: `${t.designs.art}｜${t.designs.title}`, description: t.designs.artLead, alternates: alts("/designs?type=art") };
   return { title: t.designs.zoneMetaTitle, description: t.designs.zoneMetaDesc, alternates: alts("/designs") };
@@ -53,6 +57,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
   const sections = OCCASIONS.map((o) => ({ o, list: gifts.filter((d) => d.occasions.includes(o.key)) })).filter((x) => x.list.length > 0);
   const artGroups = [...new Map(arts.map((d) => [d.productId, d.productName])).entries()];
   const pid = Number(sp.product);
+  const guide = occ ? OCCASION_GUIDES[occ.key]?.[en ? "en" : "zh"] ?? null : null;
   const view = occ ? "occasion" : sp.type === "gift" ? "gift" : sp.type === "art" ? "art" : "home";
 
   const crumbs: [string, string][] = [[t.blog.home, "/"], [t.designs.title, "/designs"]];
@@ -102,6 +107,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="container-x pt-8 pb-20">
       <JsonLd data={breadcrumbLd(crumbs)} />
+      {guide && <JsonLd data={faqLd(guide.faq)} />}
       <JsonLd data={itemListLd(crumbs[crumbs.length - 1][0], listed.slice(0, 50).map((d) => ({ name: d.title, path: `/designs/${d.slug}`, image: d.image ?? undefined })))} />
       {crumbs.length > 2 && <nav className="mb-4 text-xs text-mute">{crumbs.slice(1).map(([n, h], i) => <span key={h}>{i > 0 && " / "}<Link href={h} className="hover:text-ink">{n}</Link></span>)}</nav>}
       <div className="eyebrow">{t.designs.eyebrow}</div>
@@ -138,6 +144,30 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
           {view === "gift" ? occasionTiles : occasionChips}
           <div className="mt-8 text-[12.5px] text-mute">{t.designs.count(listed.length)}</div>
           <Grid list={listed} />
+          {guide && (
+            // 送禮建議：怎麼挑、寫什麼字、常見問題（給客人參考，也讓搜尋引擎與 AI 理解這一頁）
+            <section className="mt-16 grid gap-10 border-t border-line pt-10 lg:grid-cols-[1.4fr_1fr]" data-testid="occasion-guide">
+              <div>
+                <h2 className="text-[22px] md:text-[26px]">{guide.title}</h2>
+                {guide.intro.map((p, i) => <p key={i} className="mt-3 text-[14px] leading-[1.9] text-ink/85">{p}</p>)}
+                <h3 className="mt-7 text-[16px] font-semibold">{en ? "Which product to choose" : "怎麼挑商品"}</h3>
+                <ul className="mt-2 space-y-1.5 text-[14px] leading-relaxed">{guide.tips.map((x) => <li key={x} className="flex gap-2"><span className="text-mute">・</span>{x}</li>)}</ul>
+                <h3 className="mt-7 text-[16px] font-semibold">{en ? "What to write" : "可以寫什麼字"}</h3>
+                <div className="mt-3 flex flex-wrap gap-2">{guide.wording.map((x) => <span key={x} className="rounded-full bg-sand px-3 py-1.5 text-[13px]">{x}</span>)}</div>
+              </div>
+              <div>
+                <h3 className="text-[16px] font-semibold">{en ? "FAQ" : "常見問題"}</h3>
+                <div className="mt-3 divide-y divide-line rounded-[14px] border border-line bg-white">
+                  {guide.faq.map((f) => (
+                    <details key={f.q} className="group px-4 py-3.5" open>
+                      <summary className="cursor-pointer list-none text-[14px] font-semibold">{f.q}</summary>
+                      <p className="mt-2 text-[13.5px] leading-relaxed text-mute">{f.a}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
         </>
       )}
 
