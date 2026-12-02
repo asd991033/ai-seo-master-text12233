@@ -27,12 +27,17 @@ export const isProdHost = (host: string | null | undefined, hosts = prodHosts())
 
 export function parseAttribution(raw: string | undefined | null): Attribution | null {
   if (!raw) return null;
-  try {
-    const v = JSON.parse(decodeURIComponent(raw));
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as Attribution) : null;
-  } catch { return null; }
+  // 從 middleware 的 req.cookies 讀到的是已解碼的 JSON；從原始 Cookie 標頭讀到的是編碼過的
+  for (const f of [(x: string) => x, decodeURIComponent]) {
+    try {
+      const v = JSON.parse(f(raw));
+      if (v && typeof v === "object" && !Array.isArray(v)) return v as Attribution;
+    } catch { /* 換下一種讀法 */ }
+  }
+  return null;
 }
-export const serializeAttribution = (a: Attribution) => encodeURIComponent(JSON.stringify(a));
+/** Cookie 值（Next 的 cookies.set 會再做 URL 編碼） */
+export const serializeAttribution = (a: Attribution) => JSON.stringify(a);
 
 /**
  * 依這次進站的網址更新來源資料（last non-direct click：有新的 utm 或廣告點擊代碼才覆蓋）。

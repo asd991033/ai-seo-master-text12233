@@ -30,7 +30,7 @@ test("_fbc 格式與比對", () => {
 
 test("下單時從 Cookie 取出來源欄位與網域；測試網域、測試單不送轉換", () => {
   const a = nextAttribution(new URL("https://www.kindmarkz.com/?utm_source=ig&utm_medium=paid&gbraid=GB"), null, null, T)!;
-  const h = new Headers({ cookie: `x=1; km_attr=${serializeAttribution(a)}`, host: "web-production-fc35b4b0.up.railway.app" });
+  const h = new Headers({ cookie: `x=1; km_attr=${encodeURIComponent(serializeAttribution(a))}`, host: "web-production-fc35b4b0.up.railway.app" });
   const r = attributionFromRequest(h);
   assert.equal(r.utmSource, "ig"); assert.equal(r.utmMedium, "paid"); assert.equal(r.gbraid, "GB"); assert.equal(r.firstSeenAt, T); assert.equal(r.gclid, null);
   assert.equal(r.sourceHost, "web-production-fc35b4b0.up.railway.app");

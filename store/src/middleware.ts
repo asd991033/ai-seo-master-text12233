@@ -20,7 +20,7 @@ export function middleware(req: NextRequest) {
     if (firstVisit) res.cookies.set(GEO_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
     if (attr) res.cookies.set(ATTR_COOKIE, serializeAttribution(attr), { path: "/", maxAge: ATTR_MAX_AGE, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
     // Meta 像素沒來得及寫 _fbc（App 內建瀏覽器、像素被擋）時由伺服器先寫；同一個 fbclid 就沿用
-    if (fbclid && !fbcMatches(req.cookies.get("_fbc")?.value, fbclid)) res.cookies.set("_fbc", fbcFromFbclid(fbclid), { path: "/", maxAge: ATTR_MAX_AGE, sameSite: "lax", secure: req.nextUrl.protocol === "https:", ...(/(^|\.)kindmarkz\.com$/.test(req.nextUrl.hostname) ? { domain: ".kindmarkz.com" } : {}) });
+    if (fbclid && !fbcMatches(req.cookies.get("_fbc")?.value, fbclid)) res.cookies.set("_fbc", fbcFromFbclid(fbclid), { path: "/", maxAge: ATTR_MAX_AGE, sameSite: "lax", secure: req.nextUrl.protocol === "https:", ...(/(^|\.)kindmarkz\.com(:\d+)?$/.test(req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "") ? { domain: ".kindmarkz.com" } : {}) });
     return res;
   };
   if (firstVisit) {
