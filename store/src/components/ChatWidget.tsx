@@ -105,6 +105,8 @@ export function ChatWidget() {
 
   // 在背景排版框裡（iframe）不顯示客服
   useEffect(() => { try { setInFrame(window.self !== window.top); } catch { setInFrame(true); } }, []);
+  // 網址帶 ?chat=1（例如提醒信裡的「線上客服」連結）時直接打開客服視窗
+  useEffect(() => { try { if (new URLSearchParams(location.search).get("chat") === "1") setOpen(true); } catch { /* 忽略 */ } }, []);
   useEffect(() => { fetch("/api/chat").then((r) => r.json()).then((j) => { setEnabled(!!j.enabled); setStyles(Array.isArray(j.styles) ? j.styles : []); }).catch(() => {}); }, []);
   useEffect(() => {
     let saved: Saved | null = null;

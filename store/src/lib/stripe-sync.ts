@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { setSetting } from "@/lib/settings";
 import { sendOrderToSupplier } from "@/lib/supplier";
 import { stripeConfig, toMinor } from "@/lib/stripe";
+import { trackPaid } from "@/lib/on-paid";
 
 const KEY = "stripe_webhook_secret";
 const EVENTS = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
@@ -57,8 +58,8 @@ export async function applySession(s: StripeSession): Promise<boolean> {
     .where(and(eq(schema.orders.id, order.id), eq(schema.orders.paid, false))).returning({ id: schema.orders.id });
   if (done.length) {
     void sendOrderToSupplier(order.id).catch((e) => console.error("[supplier] auto send failed", order.orderNo, e));
-    // Meta 轉換 API 的 Purchase（失敗會由定時工作補送）
-    void import("@/lib/meta-server").then((m) => m.sendMetaPurchase(order.id)).catch(() => {});
+    // 伺服器送出購買轉換（Meta 轉換 API、GA4；失敗會由定時工作補送）
+    trackPaid(order.id);
   }
   return true;
 }

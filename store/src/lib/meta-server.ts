@@ -3,6 +3,7 @@ import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { localize, marketOf } from "@/config/markets";
 import { metaPurchaseEvent } from "./meta-track";
+import { trackable } from "./attribution";
 
 /**
  * Meta 轉換 API（伺服器端）。環境變數：
@@ -24,6 +25,8 @@ export async function sendMetaPurchase(orderId: number, now = Math.floor(Date.no
   // 先搶下這張訂單再送，避免同時送兩次；失敗就還原，下一輪再試
   const [o] = await db.update(orders).set({ metaSentAt: now }).where(and(eq(orders.id, orderId), eq(orders.paid, true), isNull(orders.metaSentAt))).returning();
   if (!o) return false;
+  // 測試單、測試環境的單：記成已處理但不送
+  if (!trackable(o)) return false;
   try {
     const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
     const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");

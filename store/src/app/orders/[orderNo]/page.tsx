@@ -14,6 +14,7 @@ import { PurchaseEvent } from "@/components/PurchaseEvent";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
 import { OrderReviews } from "@/components/Reviews";
 import { orderReviewState } from "@/lib/reviews";
+import { payInfoCopy, payInfoRows } from "@/lib/payinfo-mail";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
       {guest && <p className="mb-6 rounded-2xl border border-line bg-sand px-5 py-4 text-sm" data-testid="guest-note">{t.order.guestNote}</p>}
       {paidBack && <p className="mb-6 rounded-2xl bg-forest px-5 py-4 text-white" data-testid="pay-result">{order.paid ? t.order.paidOk : t.order.paidPending}</p>}
+      {!order.paid && order.payInfo && (() => {
+        // 客人選了 ATM 轉帳／超商代碼：顯示綠界給的繳費資訊
+        const loc = marketOf(order.market).locale, c = payInfoCopy(loc);
+        return (
+          <div className="card mb-8 border-gold bg-gold/5 p-5" data-testid="pay-info">
+            <div className="mb-3 font-bold">{c.title[order.payInfo.kind]}</div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+              {payInfoRows(order.payInfo, order.total, order.currency, loc).map(([k, v]) => <div key={k} className="contents"><dt className="text-mute">{k}</dt><dd className="font-bold tracking-wide">{v}</dd></div>)}
+            </dl>
+            <p className="mt-3 text-xs leading-relaxed text-mute">{c.note[order.payInfo.kind]}</p>
+          </div>
+        );
+      })()}
       {!order.paid && order.status === "pending_payment" && canPay && (
         <div className="card mb-8 flex flex-wrap items-center justify-between gap-4 border-gold bg-gold/5 p-5" data-testid="pay-now">
           <div><div className="font-bold">{t.order.payOnline}</div><p className="mt-1 text-xs text-mute">{t.checkout.onlineHint}</p></div>

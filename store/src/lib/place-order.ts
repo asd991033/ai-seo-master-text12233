@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { getUser } from "@/lib/auth";
 import type { trackingFromCookies } from "@/lib/ga-server";
 import type { metaFromRequest } from "@/lib/meta-track";
+import type { attributionFromRequest } from "@/lib/attribution";
 import { guestUserId, newAccessKey } from "@/lib/order-access";
 import { priceCart, sanitizeLines } from "@/lib/checkout";
 import { computeTotals } from "@/lib/pricing";
@@ -24,7 +25,7 @@ function orderNo() {
 }
 
 export type PlaceResult = { status: number; body: { error: string } | { orderNo: string; payUrl: string | null; orderUrl: string; total: number } };
-type Tracking = Partial<ReturnType<typeof trackingFromCookies> & ReturnType<typeof metaFromRequest>>;
+type Tracking = Partial<ReturnType<typeof trackingFromCookies> & ReturnType<typeof metaFromRequest> & ReturnType<typeof attributionFromRequest>>;
 
 /** 建立訂單（結帳頁與線上客服共用）；金額一律由伺服器重算。source 會記在訂單上方便後台辨識 */
 export async function placeOrder(body: Record<string, unknown> | null, m: Market, tracking: Tracking): Promise<PlaceResult> {

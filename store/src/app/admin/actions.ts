@@ -8,6 +8,7 @@ import { getPricingSettings, setSetting } from "@/lib/settings";
 import { derivePrices } from "@/lib/importer";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
+import { trackPaid } from "@/lib/on-paid";
 
 const num = (v: FormDataEntryValue | null, d = 0) => {
   const n = Number(v);
@@ -20,7 +21,15 @@ export async function updateOrder(fd: FormData) {
   const id = num(fd.get("id"));
   const status = STATUSES.find((s) => s === fd.get("status"));
   if (!id || !status) return;
-  await db.update(schema.orders).set({ status, paid: fd.get("paid") === "on", trackingNo: String(fd.get("trackingNo") ?? "").trim().slice(0, 80) || null }).where(eq(schema.orders.id, id));
+  const paid = fd.get("paid") === "on", isTest = fd.get("isTest") === "on";
+  const [before] = await db.select({ paid: schema.orders.paid, paidAt: schema.orders.paidAt }).from(schema.orders).where(eq(schema.orders.id, id));
+  if (!before) return;
+  await db.update(schema.orders).set({
+    status, paid, isTest, trackingNo: String(fd.get("trackingNo") ?? "").trim().slice(0, 80) || null,
+    // 後台手動標為已收款（例如客人直接匯款）：記下付款時間並送出購買轉換
+    ...(paid && !before.paid && !before.paidAt ? { paidAt: Math.floor(Date.now() / 1000) } : {}),
+  }).where(eq(schema.orders.id, id));
+  if (paid && !before.paid) trackPaid(id);
   revalidatePath(`/admin/orders/${id}`);
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { markets, splitPath } from "@/config/markets";
 import { geoTarget } from "@/lib/geo";
+import { ATTR_COOKIE, ATTR_MAX_AGE, fbcFromFbclid, fbcMatches, nextAttribution, parseAttribution, serializeAttribution } from "@/lib/attribution";
 
 /** 記錄「已經判斷過國家」的 Cookie：只在第一次進站跳轉一次，之後客戶自己切換國家不會再被帶走 */
 const GEO_COOKIE = "geo_done";
@@ -11,8 +12,15 @@ export function middleware(req: NextRequest) {
   const { market, path } = splitPath(req.nextUrl.pathname);
   // 第一次進站：依訪客 IP 所在國家帶到該國家站（只跳一次；搜尋引擎不跳）
   const firstVisit = geoOn() && !req.cookies.has(GEO_COOKIE) && (req.headers.get("accept") ?? "").includes("text/html");
+  // 廣告來源：落地時記下 utm／廣告點擊代碼（只處理網頁請求）
+  const isPage = req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html");
+  const attr = isPage ? nextAttribution(req.nextUrl, req.headers.get("referer"), parseAttribution(req.cookies.get(ATTR_COOKIE)?.value)) : null;
+  const fbclid = isPage ? req.nextUrl.searchParams.get("fbclid")?.trim().slice(0, 300) : undefined;
   const mark = <T extends NextResponse>(res: T): T => {
     if (firstVisit) res.cookies.set(GEO_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
+    if (attr) res.cookies.set(ATTR_COOKIE, serializeAttribution(attr), { path: "/", maxAge: ATTR_MAX_AGE, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+    // Meta 像素沒來得及寫 _fbc（App 內建瀏覽器、像素被擋）時由伺服器先寫；同一個 fbclid 就沿用
+    if (fbclid && !fbcMatches(req.cookies.get("_fbc")?.value, fbclid)) res.cookies.set("_fbc", fbcFromFbclid(fbclid), { path: "/", maxAge: ATTR_MAX_AGE, sameSite: "lax", secure: req.nextUrl.protocol === "https:", ...(/(^|\.)kindmarkz\.com$/.test(req.nextUrl.hostname) ? { domain: ".kindmarkz.com" } : {}) });
     return res;
   };
   if (firstVisit) {
@@ -31,7 +39,7 @@ export function middleware(req: NextRequest) {
   headers.set("x-path", path);
   if (market.code === "tw") return mark(NextResponse.next({ request: { headers } }));
   // 後台不分市場
-  if (/^\/admin(\/|$)/.test(path)) return NextResponse.redirect(new URL(path, req.url));
+  if (/^\/admin(\/|$)/.test(path)) return mark(NextResponse.redirect(new URL(path, req.url)));
   const url = req.nextUrl.clone();
   url.pathname = path;
   return mark(NextResponse.rewrite(url, { request: { headers } }));

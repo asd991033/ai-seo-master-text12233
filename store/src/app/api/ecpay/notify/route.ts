@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendOrderToSupplier } from "@/lib/supplier";
 import { ecpayConfig, orderNoOf, verifyMac } from "@/lib/ecpay";
+import { trackPaid } from "@/lib/on-paid";
 
 export const dynamic = "force-dynamic";
 const text = (s: string, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/plain" } });
@@ -28,8 +29,8 @@ export async function POST(req: Request) {
         .where(eq(schema.orders.id, order.id));
       // 付款成功就自動把訂單送給供應商；不等它做完，先回應綠界（失敗原因會記在訂單上）
       void sendOrderToSupplier(order.id).catch((e) => console.error("[supplier] auto send failed", order.orderNo, e));
-      // Meta 轉換 API 的 Purchase（失敗會由定時工作補送）
-      void import("@/lib/meta-server").then((m) => m.sendMetaPurchase(order.id)).catch(() => {});
+      // 伺服器送出購買轉換（Meta 轉換 API、GA4；失敗會由定時工作補送）
+      trackPaid(order.id);
     }
   }
   return text("1|OK");

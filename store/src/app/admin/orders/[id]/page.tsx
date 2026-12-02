@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { fmtDate } from "@/lib/format";
+import { trackable } from "@/lib/attribution";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
@@ -31,11 +32,24 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         </label>
         <label><span className="label">物流單號</span><input name="trackingNo" defaultValue={order.trackingNo ?? ""} className="input" /></label>
         <label className="flex items-center gap-2 pb-2"><input type="checkbox" name="paid" defaultChecked={order.paid} className="accent-[var(--color-forest)]" />已收款</label>
+        <label className="flex items-center gap-2 pb-2" title="測試單不送 Meta／GA 轉換、不寄提醒信"><input type="checkbox" name="isTest" defaultChecked={order.isTest} />測試單</label>
         <button className="btn-primary">更新訂單</button>
       </form>
-      {!order.paid && (order.remindCount > 0 || order.remindStopped) && (
-        <p className="mb-6 rounded-lg bg-sand px-3 py-2 text-xs text-mute" data-testid="remind-info">未付款提醒信：已寄 {order.remindCount} 封{order.remindAt ? `（上一封 ${fmtDate(order.remindAt)}）` : ""}{order.remindStopped && "・客戶已要求停止提醒"}</p>
+      {!order.paid && (
+        <p className="mb-6 rounded-lg bg-sand px-3 py-2 text-xs text-mute" data-testid="remind-info">未付款提醒信：已寄 {order.remindCount} 封{order.remindAt ? `（上一封 ${fmtDate(order.remindAt)}）` : ""}{order.remindStopped && "・客戶已要求停止提醒"}{order.overdueAt && <span className="text-danger">・{fmtDate(order.overdueAt)} 起逾期未付，不再寄提醒</span>}</p>
       )}
+      <div className="card mb-8 grid gap-x-6 gap-y-1.5 p-4 text-xs sm:grid-cols-2" data-testid="order-source">
+        <div className="font-bold text-sm sm:col-span-2">來源</div>
+        <div><span className="text-mute">utm_source / medium / campaign：</span>{[order.utmSource, order.utmMedium, order.utmCampaign].some(Boolean) ? [order.utmSource ?? "—", order.utmMedium ?? "—", order.utmCampaign ?? "—"].join(" / ") : "（無）"}</div>
+        <div><span className="text-mute">utm_content / term：</span>{[order.utmContent ?? "—", order.utmTerm ?? "—"].join(" / ")}</div>
+        <div className="break-all"><span className="text-mute">fbc：</span>{order.metaFbc ?? "（無）"}</div>
+        <div className="break-all"><span className="text-mute">fbp：</span>{order.metaFbp ?? "（無）"}</div>
+        <div className="break-all"><span className="text-mute">gclid / gbraid / wbraid：</span>{[order.gclid, order.gbraid, order.wbraid].some(Boolean) ? [order.gclid ?? "—", order.gbraid ?? "—", order.wbraid ?? "—"].join(" / ") : "（無）"}</div>
+        <div className="break-all"><span className="text-mute">落地頁：</span>{order.landingPage ?? "（無）"}</div>
+        <div className="break-all"><span className="text-mute">外部來源網址：</span>{order.referrer ?? "（無）"}</div>
+        <div><span className="text-mute">第一次進站：</span>{order.firstSeenAt ? fmtDate(order.firstSeenAt) : "（無）"}<span className="text-mute">　下單網域：</span>{order.sourceHost ?? "（無）"}</div>
+        <div><span className="text-mute">轉換送出：</span>{trackable(order) ? <>Meta {order.metaSentAt ? fmtDate(order.metaSentAt) : "未送"}・GA4 {order.trackedAt ? fmtDate(order.trackedAt) : "未送"}</> : "不送（測試單或測試網域的訂單）"}</div>
+      </div>
       {hicustomEnabled() && (
         <div className="card mb-8 space-y-3 p-4 text-sm" data-testid="supplier-box">
           <div className="flex flex-wrap items-center gap-3">

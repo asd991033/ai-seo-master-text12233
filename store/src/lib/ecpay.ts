@@ -62,6 +62,8 @@ export function checkoutFields(cfg: NonNullable<ReturnType<typeof ecpayConfig>>,
     ItemName: o.itemName.slice(0, 190),
     ReturnURL: `${o.origin}/api/ecpay/notify`,
     OrderResultURL: `${o.origin}/api/ecpay/return`,
+    // ATM 轉帳／超商代碼取號成功時，綠界把繳費資訊送到這裡（存到訂單、寄信給客人）
+    PaymentInfoURL: `${o.origin}/api/ecpay/info`,
     ClientBackURL: `${o.origin}/orders/${o.orderNo}${o.key ? `?key=${o.key}` : ""}`,
     ChoosePayment: "ALL",
     EncryptType: 1,
@@ -78,4 +80,14 @@ export function siteOrigin(req: Request) {
   if (env) return env;
   const h = req.headers, host = h.get("x-forwarded-host") ?? h.get("host");
   return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : new URL(req.url).origin;
+}
+
+import type { PayInfo } from "@/db/schema";
+/** 綠界取號結果（PaymentInfoURL）轉成訂單上的繳費資訊；不是取號成功回傳 null */
+export function payInfoOf(p: Record<string, string>): PayInfo | null {
+  const type = (p.PaymentType ?? "").toUpperCase(), amount = Number(p.TradeAmt) || undefined, expire = (p.ExpireDate ?? "").slice(0, 30) || undefined;
+  if (p.RtnCode === "2" && type.startsWith("ATM") && p.vAccount) return { kind: "atm", bankCode: (p.BankCode ?? "").slice(0, 10), account: p.vAccount.slice(0, 30), expire, amount };
+  if (p.RtnCode === "10100073" && type.startsWith("CVS") && p.PaymentNo) return { kind: "cvs", code: p.PaymentNo.slice(0, 30), expire, amount };
+  if (p.RtnCode === "10100073" && type.startsWith("BARCODE") && p.Barcode1) return { kind: "barcode", barcodes: [p.Barcode1, p.Barcode2, p.Barcode3].filter(Boolean).map((b) => b.slice(0, 30)), expire, amount };
+  return null;
 }

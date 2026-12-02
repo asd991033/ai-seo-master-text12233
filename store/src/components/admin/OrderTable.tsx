@@ -15,6 +15,10 @@ export function OrderTable({ orders, empty = "目前沒有訂單。" }: { orders
           <span>{o.contactName}{o.company && `（${o.company}）`}</span>
           <StatusBadge status={o.status} />
           <span className="text-xs text-mute">{o.zoneName}</span>
+          {o.isTest && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[11px]">測試單</span>}
+          {!o.paid && o.overdueAt && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] text-danger">逾期未付</span>}
+          {!o.paid && <span className="text-[11px] text-mute" data-testid="remind-count">已寄提醒 {o.remindCount} 次{o.remindStopped ? "（客戶已停止）" : ""}</span>}
+          {(o.utmSource || o.metaFbc || o.gclid) && <span className="text-[11px] text-mute">來源：{o.utmSource ? [o.utmSource, o.utmMedium].filter(Boolean).join(" / ") : o.metaFbc ? "Meta 廣告點擊" : "Google 廣告點擊"}</span>}
           <span className={`ml-auto tabular-nums ${o.paid ? "font-bold text-ink" : ""}`}>{fmtMoney(o.total, o.currency)}</span>
         </Link>
       ))}

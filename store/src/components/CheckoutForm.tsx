@@ -1,6 +1,6 @@
 "use client";
 import { convertDims, unitFor } from "@/lib/units";
-import { metaTrack, track } from "@/lib/track";
+import { metaTrack, metaUser, track } from "@/lib/track";
 import { DIAL_CODES, intlPhone } from "@/config/markets";
 import Link from "@/components/Link";
 import { useEffect, useRef, useState } from "react";
@@ -37,7 +37,10 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
   useEffect(() => {
     if (checkoutSent.current || total == null || !q.items.length) return;
     checkoutSent.current = true;
+    // 已登入會員（或客服預填）的 email／電話：讓 InitiateCheckout 也帶上比對資料
+    if (defaults.email || defaults.phone) metaUser({ email: defaults.email, phone: defaults.phone.startsWith("+") ? defaults.phone : "" });
     metaTrack("InitiateCheckout", { content_ids: [...new Set(q.items.map((i) => i.sku))], content_type: "product", contents: q.items.map((i) => ({ id: i.sku, quantity: i.qty })), num_items: q.items.reduce((a, i) => a + i.qty, 0), value: total, currency: market.currency });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total, q.items, market.currency]);
 
   if (!q.hydrated) return <p className="py-20 text-center text-mute">{t.common.loading}</p>;
@@ -57,6 +60,7 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
     const fd = Object.fromEntries(new FormData(e.currentTarget));
     // 電話存成國際格式（國碼 + 號碼）
     const contactPhone = intlPhone(String(fd.phoneCode ?? market.dial), String(fd.phoneNumber ?? ""));
+    metaUser({ email: String(fd.contactEmail ?? ""), phone: contactPhone });
     track("begin_checkout", { currency: market.currency, value: q.totals?.total ?? 0, items: q.items.map((i) => ({ item_id: i.sku, item_name: i.name, quantity: i.qty })) });
     try {
       const res = await fetch("/api/orders", {

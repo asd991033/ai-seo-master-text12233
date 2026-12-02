@@ -9,6 +9,7 @@ import { categoryCounts } from "@/lib/catalog";
 import { systemPrompt } from "@/lib/assistant/knowledge";
 import { chat, type ChatTurn } from "@/lib/assistant/gemini";
 import { trackingFromCookies } from "@/lib/ga-server";
+import { attributionFromRequest } from "@/lib/attribution";
 import { metaFromRequest } from "@/lib/meta-track";
 import { ensureSession, escalate, touchUser } from "@/lib/chat-session";
 
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
 
     try {
       const cats = await categoryCounts(m);
-      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user) + imagesNote, history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null, tracking: { ...trackingFromCookies(req.headers.get("cookie")), ...metaFromRequest(req.headers) } });
+      const out = await chat({ key: cfg.key, base: cfg.base, system: systemPrompt(m, cats, page, !!user) + imagesNote, history, m, who, isMember: !!user, user: user ? { id: user.id, email: user.email } : null, tracking: trackingOf(req.headers) });
       await db.insert(schema.chatLogs).values([
         { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
         { sessionId, market: m.code, role: "assistant", text: out.text, page: page.path, meta: JSON.stringify({ tools: out.tools, model: out.model, products: out.ui.products.map((p) => p.sku), images: out.ui.images, actions: out.ui.actions.map((a) => a.url) }) },
@@ -90,4 +91,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: en ? "Sorry, I could not answer just now. Please try again, or email us." : "抱歉，剛剛沒辦法回覆，請再試一次，或來信讓我們協助。" }, { status: 502 });
     }
   });
+}
+
+/** 客服代下單時跟著訂單存的追蹤資料（和結帳頁相同） */
+function trackingOf(headers: Headers) {
+  const ga = trackingFromCookies(headers.get("cookie")), attr = attributionFromRequest(headers);
+  return { ...attr, ...ga, gclid: ga.gclid ?? attr.gclid ?? null, ...metaFromRequest(headers) };
 }

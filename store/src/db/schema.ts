@@ -225,6 +225,9 @@ export const designs = sqliteTable("designs", {
   createdAt: integer("created_at").notNull().default(now),
 });
 
+/** ATM：銀行代碼＋虛擬帳號；超商代碼：繳費代碼；條碼：三段條碼。expire 為繳費期限（台北時間字串） */
+export type PayInfo = { kind: "atm" | "cvs" | "barcode"; bankCode?: string; account?: string; code?: string; barcodes?: string[]; expire?: string; amount?: number };
+
 export const orders = sqliteTable("orders", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   orderNo: text("order_no").notNull().unique(),
@@ -281,6 +284,24 @@ export const orders = sqliteTable("orders", {
   clientIp: text("client_ip"),
   clientUa: text("client_ua"),
   metaSentAt: integer("meta_sent_at"),
+  /** 廣告來源（落地時的 utm、Google 的 gbraid／wbraid、落地頁、外部來源網址、第一次進站時間）與下單時的網站網域 */
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  utmContent: text("utm_content"),
+  utmTerm: text("utm_term"),
+  gbraid: text("gbraid"),
+  wbraid: text("wbraid"),
+  landingPage: text("landing_page"),
+  referrer: text("referrer"),
+  firstSeenAt: integer("first_seen_at"),
+  sourceHost: text("source_host"),
+  /** 內部測試單：不送 Meta／GA 轉換、不寄提醒信 */
+  isTest: integer("is_test", { mode: "boolean" }).notNull().default(false),
+  /** 下單 72 小時仍未付款：標為「逾期未付」，不再寄提醒信 */
+  overdueAt: integer("overdue_at"),
+  /** ATM 轉帳／超商代碼的繳費資訊（綠界取號結果），顯示在訂單頁並寄信通知 */
+  payInfo: text("pay_info", { mode: "json" }).$type<PayInfo>(),
   /** 下單的市場（tw / sg / my / au / ae / uk）與幣別；金額欄位都是這個幣別 */
   market: text("market").notNull().default("tw"),
   currency: text("currency").notNull().default("TWD"),

@@ -21,3 +21,27 @@ export function metaTrack(event: string, params: Record<string, unknown> = {}, e
   };
   send();
 }
+
+/**
+ * Meta 進階比對：知道客人的 email／電話時（已登入會員、結帳頁填好），重新 init 像素帶上這些資料，
+ * 之後的 AddToCart、InitiateCheckout 等事件都會附上（像素會在瀏覽器先雜湊再送出）。也記在這台裝置上，下次進站沿用。
+ */
+export function metaUser(u: { email?: string; phone?: string }) {
+  const em = u.email?.trim().toLowerCase(), ph = u.phone?.replace(/\D/g, "").replace(/^0+/, "");
+  if (!em && !ph) return;
+  try { localStorage.setItem("km-mu", JSON.stringify({ em, ph })); } catch { /* 無法記錄就只用這一次 */ }
+  initMetaUser({ em, ph });
+}
+function initMetaUser(d: { em?: string; ph?: string }) {
+  let tries = 0;
+  const go = () => {
+    const w = window as unknown as { fbq?: Fbq; __kmPixel?: string };
+    if (typeof w.fbq !== "function" || !w.__kmPixel) { if (++tries < 20) setTimeout(go, 300); return; }
+    try { w.fbq("init", w.__kmPixel, { ...(d.em ? { em: d.em } : {}), ...(d.ph ? { ph: d.ph } : {}) }); } catch { /* 不影響購物 */ }
+  };
+  go();
+}
+/** 進站時帶入這台裝置上次記下的 email／電話（MetaPageView 呼叫） */
+export function restoreMetaUser() {
+  try { const v = JSON.parse(localStorage.getItem("km-mu") ?? "null"); if (v && (v.em || v.ph)) initMetaUser(v); } catch { /* 沒有記錄 */ }
+}
