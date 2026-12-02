@@ -28,7 +28,7 @@ export const isProdHost = (host: string | null | undefined, hosts = prodHosts())
 export function parseAttribution(raw: string | undefined | null): Attribution | null {
   if (!raw) return null;
   // 從 middleware 的 req.cookies 讀到的是已解碼的 JSON；從原始 Cookie 標頭讀到的是編碼過的
-  for (const f of [(x: string) => x, decodeURIComponent]) {
+  for (const f of [(x: string) => x, decodeURIComponent, (x: string) => decodeURIComponent(decodeURIComponent(x))]) {
     try {
       const v = JSON.parse(f(raw));
       if (v && typeof v === "object" && !Array.isArray(v)) return v as Attribution;
