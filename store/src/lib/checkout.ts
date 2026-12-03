@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { flatQuote, quoteLine, QuoteError, variantKey, type LineQuote, type PrintSelection } from "./pricing";
 import { flatShipping, packItems, quoteAllModes, type Pack, type ShipQuote } from "./shipping";
 import { currentMarket } from "@/market/server";
+import { destinationList, isDestination, shippingTo } from "@/config/destinations";
 import { t } from "@/i18n";
 
 export type CartLineInput = { id: string; productId: number; qty: number; prints: PrintSelection[]; colorName?: string | null; sizeName?: string | null; designId?: string | null };
@@ -67,10 +68,12 @@ export async function ipDesignIds(ids: string[]): Promise<Set<string>> {
 /** 伺服器端重新計價：商品、印刷、版費，以及整張訂單的空運 / 海運運費 */
 export async function priceCart(inputs: CartLineInput[], zoneCode: string | null): Promise<PricedCart> {
   const m = currentMarket();
-  // 海外站只送到該國，不用運送地區表
-  const [products, zones] = await Promise.all([getProductsByIds([...new Set(inputs.map((i) => i.productId))], m), m.code === "tw" ? listZones() : [{ code: m.country, name: m.countryName, rates: [] }]]);
-  // 統一運費時每個地區金額都一樣，購物車不再讓客戶選地區，一律用站台所在國家（也蓋掉瀏覽器裡以前存的選擇）
-  if (m.code !== "tw" || (m.shipping.fee >= 0 && zones.some((z) => z.code === m.country))) zoneCode = m.country;
+  // 寄送國家：任何站都能寄到其他國家（zoneCode 就是國家代碼），預設是站台所在國家
+  const dest = isDestination(zoneCode) ? zoneCode : m.country;
+  // 台灣站寄台灣、而且運費設成依重量計價時，沿用後台的運送地區級距
+  const legacy = m.code === "tw" && dest === "TW" && !(m.shipping.fee >= 0);
+  const [products, twZones] = await Promise.all([getProductsByIds([...new Set(inputs.map((i) => i.productId))], m), legacy ? listZones() : Promise.resolve([])]);
+  zoneCode = dest;
   const byId = new Map(products.map((p) => [p.id, p]));
   // 角色 IP 周邊：固定單價（一件售價加 20%），沒有數量折扣
   const ipDesigns = await ipDesignIds(inputs.map((i) => i.designId).filter((x): x is string => !!x));
@@ -87,14 +90,14 @@ export async function priceCart(inputs: CartLineInput[], zoneCode: string | null
     }
   });
   const pack = packItems(lines.flatMap((l) => (l.ok ? [{ ...l.product, qty: l.quote.qty }] : [])));
-  const zone = zones.find((z) => z.code === zoneCode) ?? null;
+  const subtotal = lines.reduce((a, l) => a + (l.ok ? l.quote.goodsTotal + l.quote.printTotal + l.quote.setupTotal : 0), 0);
+  const rule = shippingTo(dest, m);
+  const zone = legacy ? twZones.find((z) => z.code === dest) ?? null : null;
   return {
     lines,
     pack,
-    zones: zones.map((z) => ({ code: z.code, name: z.name })),
-    zoneCode: zone?.code ?? null,
-    shipping: zone && lines.some((l) => l.ok)
-      ? flatShipping(m.shipping, lines.reduce((a, l) => a + (l.ok ? l.quote.goodsTotal + l.quote.printTotal + l.quote.setupTotal : 0), 0)) ?? quoteAllModes(zone.rates, pack)
-      : [],
+    zones: destinationList(m),
+    zoneCode: dest,
+    shipping: !lines.some((l) => l.ok) ? [] : zone ? quoteAllModes(zone.rates, pack) : rule ? flatShipping(rule, subtotal) ?? [] : [],
   };
 }

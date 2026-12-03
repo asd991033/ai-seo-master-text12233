@@ -16,6 +16,9 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
   const fmtMoney = useMoney();
   const market = useMarket();
   const q = useCartQuote();
+  // 寄送國家（可在運送方式那一區改）：台灣用台灣地址格式，其他國家填城市、州／省與郵遞區號
+  const dest = q.data?.zoneCode ?? market.country, destTW = dest === "TW";
+  const destName = q.data?.zones.find((z) => z.code === dest)?.name ?? market.countryName;
   const clear = useCart((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,9 +109,9 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
             </label>
             {field("contactEmail", t.checkout.email, { required: true, def: defaults.email, type: "email", auto: "email" })}
             {field("company", t.checkout.company, { def: defaults.company, auto: "organization" })}
-            {market.code === "tw" && field("taxId", t.checkout.taxId, { def: defaults.taxId })}
+            {market.code === "tw" && destTW && field("taxId", t.checkout.taxId, { def: defaults.taxId })}
           </div>
-          {market.code === "tw" ? (
+          {destTW ? (
             <>
               {field("postcode", t.checkout.postcode, { required: true, auto: "postal-code", def: pre?.postcode })}
               {field("address", t.checkout.address, { required: true, auto: "street-address", def: pre?.address })}
@@ -123,7 +126,7 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
               </div>
               <label className="block">
                 <span className="label">{t.intl.country}</span>
-                <input value={market.countryName} readOnly className="input bg-sand" data-testid="country" />
+                <input value={destName} readOnly className="input bg-sand" data-testid="country" />
               </label>
             </>
           )}
@@ -164,7 +167,7 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <p className="text-xs leading-relaxed text-mute" data-testid="returns-notice">{t.checkout.returnsNotice}<Link href="/returns" target="_blank" className="underline underline-offset-2">{t.returns.title}</Link>{market.locale === "en" ? "." : "。"}</p>
         {/* 巴西：從國外寄出的包裹，收件時可能要另繳進口稅與州稅（ICMS），先講清楚避免到貨拒收 */}
-        {market.code === "br" && <p className="mb-3 rounded-xl border border-gold bg-gold/10 px-4 py-3 text-xs leading-relaxed" data-testid="br-tax-note">Seu pedido é produzido e enviado do exterior. Na entrega, a Receita Federal e os Correios podem cobrar imposto de importação e ICMS do destinatário; esses valores não estão incluídos no preço nem no frete. Ao finalizar a compra, você declara estar ciente dessa possível cobrança.</p>}
+        {dest === "BR" && <p className="mb-3 rounded-xl border border-gold bg-gold/10 px-4 py-3 text-xs leading-relaxed" data-testid="br-tax-note">Seu pedido é produzido e enviado do exterior. Na entrega, a Receita Federal e os Correios podem cobrar imposto de importação e ICMS do destinatário; esses valores não estão incluídos no preço nem no frete. Ao finalizar a compra, você declara estar ciente dessa possível cobrança.</p>}
         <button type="submit" disabled={submitting || !q.allOk || !q.totals} className="btn-primary w-full py-3">{submitting ? t.checkout.submitting : t.checkout.submit}</button>
         <p className="text-xs leading-relaxed text-mute">{t.checkout.agree}</p>
       </aside>

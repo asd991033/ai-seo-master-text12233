@@ -1,0 +1,21 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { markets } from "@/config/markets";
+import { countryName, destinationList, isDestination, shippingTo } from "@/config/destinations";
+
+test("任何站都能選寄到其他國家，運費換算成目前站的幣別", () => {
+  // 自己國家：用站台設定
+  assert.deepEqual(shippingTo("FR", markets.fr), { ...markets.fr.shipping });
+  // 台灣站寄法國：法國站的 €6.99 換成台幣
+  const twFr = shippingTo("FR", markets.tw)!;
+  assert.equal(twFr.fee, Math.round((markets.fr.shipping.fee / markets.fr.rate) * markets.tw.rate));
+  // 法國站寄荷蘭（其他歐盟國家）= 法國站同一套
+  assert.deepEqual(shippingTo("NL", markets.fr), { fee: markets.fr.shipping.fee, freeOver: markets.fr.shipping.freeOver, days: "8–14" });
+  // 法國站寄日本：用亞洲區美元運費換算成歐元
+  const jp = shippingTo("JP", markets.fr)!;
+  assert.ok(jp.fee > 5 && jp.fee < 12 && jp.days === "7–12");
+  assert.equal(shippingTo("XX", markets.fr), null);
+  assert.ok(isDestination("BR") && !isDestination("EU"));
+  assert.equal(countryName("JP", "zh-TW"), "日本");
+  assert.equal(destinationList(markets.de)[0].code, "DE", "目前站的國家排第一");
+});

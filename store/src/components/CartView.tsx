@@ -59,29 +59,44 @@ export function ItemThumb({ item }: { item: Pick<CartItem, "previewUrl" | "image
   );
 }
 
+/** 寄到站台以外國家時的運費說明（金額、免運門檻、天數） */
+function shipNote(locale: string, s: { freeOver?: number; daysMin: number; daysMax: number }, money: (n: number) => string) {
+  const free = s.freeOver ? money(s.freeOver) : "", d = s.daysMin ? `${s.daysMin}–${s.daysMax}` : "";
+  const T: Record<string, [string, string, string]> = {
+    "zh-TW": ["國際運費", `，商品金額滿 ${free} 免運`, `。出貨後約 ${d} 個工作天送達，當地海關若收取進口稅費由收件人支付。`],
+    fr: ["Livraison internationale", `, offerte dès ${free}`, `. Livraison en ${d} jours ouvrés environ après expédition ; d’éventuels droits ou taxes d’importation sont à la charge du destinataire.`],
+    es: ["Envío internacional", `, gratis a partir de ${free}`, `. Entrega en unos ${d} días laborables tras el envío; los posibles aranceles o impuestos de importación corren a cargo del destinatario.`],
+    it: ["Spedizione internazionale", `, gratuita da ${free}`, `. Consegna in circa ${d} giorni lavorativi dalla spedizione; eventuali dazi o tasse di importazione sono a carico del destinatario.`],
+    de: ["Internationaler Versand", `, kostenlos ab ${free}`, `. Lieferung ca. ${d} Werktage nach Versand; eventuelle Einfuhrzölle oder -steuern trägt der Empfänger.`],
+    "pt-BR": ["Frete internacional", `, grátis acima de ${free}`, `. Entrega em cerca de ${d} dias úteis após o envio; eventuais impostos de importação são pagos pelo destinatário.`],
+    en: ["International delivery", `, free on orders over ${free}`, `. Arrives about ${d} working days after dispatch; any import duties or taxes charged by local customs are paid by the recipient.`],
+  };
+  const [a, b, c] = T[locale] ?? T.en;
+  return `${a}${free ? b : ""}${d ? c : "."}`;
+}
+
 export function ShippingPicker({ q }: { q: ReturnType<typeof useCartQuote> }) {
   const t = useT();
+  const market = useMarket();
   const fmtMoney = useMoney();
   const setShipping = useCart((s) => s.setShipping);
   if (!q.data) return null;
   return (
     <div className="space-y-3">
-      {/* 統一運費時每個地區金額都一樣，不需要選運送地區 */}
-      {!q.data.shipping[0]?.flat && (
-        <label className="block">
-          <span className="label">{t.cart.shipTo}</span>
-          <select className="input" value={q.data.zoneCode ?? ""} onChange={(e) => setShipping(e.target.value, q.mode)}>
-            {q.data.zones.map((z) => <option key={z.code} value={z.code}>{z.name}</option>)}
-          </select>
-        </label>
-      )}
+      {/* 寄送國家：任何站都能寄到其他國家，選了就重新計算運費 */}
+      <label className="block">
+        <span className="label">{t.cart.shipTo}</span>
+        <select className="input" value={q.data.zoneCode ?? ""} onChange={(e) => setShipping(e.target.value, q.mode)} data-testid="ship-country">
+          {q.data.zones.map((z) => <option key={z.code} value={z.code}>{z.name}</option>)}
+        </select>
+      </label>
       {q.data.shipping[0]?.flat ? (
         <div className="rounded-xl border border-line bg-white p-3 text-sm" data-testid="flat-ship">
           <div className="flex items-baseline justify-between">
             <span className="font-medium">{t.cart.shipping}</span>
-            <span className="font-bold text-forest">{q.data.shipping[0].fee > 0 ? fmtMoney(q.data.shipping[0].fee) : t.cart.freeShip}</span>
+            <span className="font-bold text-forest" data-testid="ship-fee">{q.data.shipping[0].fee > 0 ? fmtMoney(q.data.shipping[0].fee) : t.cart.freeShip}</span>
           </div>
-          <div className="mt-1 text-xs text-mute">{t.cart.flatShipNote}</div>
+          <div className="mt-1 text-xs text-mute">{q.data.zoneCode === market.country ? t.cart.flatShipNote : shipNote(market.locale, q.data.shipping[0], fmtMoney)}</div>
         </div>
       ) : (<>
       <div>

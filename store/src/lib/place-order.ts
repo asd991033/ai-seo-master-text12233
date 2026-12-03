@@ -13,6 +13,7 @@ import { computeTotals } from "@/lib/pricing";
 import { dictFor } from "@/i18n";
 import { stripeEnabled } from "@/lib/stripe";
 import { localize, type Market } from "@/config/markets";
+import { isDestination } from "@/config/destinations";
 
 const clip = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 /** 只接受本站 /files/ 下的檔案路徑 */
@@ -36,18 +37,21 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
   const lines = sanitizeLines(body?.items);
   if (!body || !lines?.length) return { status: 400, body: { error: E.emptyCart } };
 
+  // 寄送國家（任何站都能寄到其他國家）；台灣用台灣的地址格式，其他國家要填城市與郵遞區號
+  const dest = isDestination(typeof body.zoneCode === "string" ? body.zoneCode : null) ? String(body.zoneCode) : m.country;
+  const tw = dest === "TW";
   const contact = {
     contactName: clip(body.contactName, 80), contactPhone: clip(body.contactPhone, 40), contactEmail: clip(body.contactEmail, 120),
-    address: clip(body.address, 300), postcode: (m.code === "tw" ? clip(body.postcode, 10).replace(/\D/g, "") : clip(body.postcode, 12).toUpperCase()) || null,
-    city: clip(body.city, 80) || null, region: clip(body.region, 80) || null, country: m.country, company: clip(body.company, 120) || null, taxId: clip(body.taxId, 20) || null, note: clip(body.note, 2000) || null,
+    address: clip(body.address, 300), postcode: (tw ? clip(body.postcode, 10).replace(/\D/g, "") : clip(body.postcode, 12).toUpperCase()) || null,
+    city: clip(body.city, 80) || null, region: clip(body.region, 80) || null, country: dest, company: clip(body.company, 120) || null, taxId: clip(body.taxId, 20) || null, note: clip(body.note, 2000) || null,
   };
-  if (!contact.contactName || !contact.contactPhone || !contact.address || (m.code !== "tw" && (!contact.city || !contact.postcode)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contactEmail)) {
+  if (!contact.contactName || !contact.contactPhone || !contact.address || (!tw && (!contact.city || !contact.postcode)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contactEmail)) {
     return { status: 400, body: { error: E.incomplete } };
   }
   const mode = body.mode === "sea" ? "sea" : "air";
 
   // 一律以伺服器重算的金額為準
-  const priced = await priceCart(lines, clip(body.zoneCode, 20));
+  const priced = await priceCart(lines, dest);
   const bad = priced.lines.find((l) => !l.ok);
   if (bad && !bad.ok) return { status: 400, body: { error: bad.error } };
   const ship = priced.shipping.find((s) => s.mode === mode) ?? priced.shipping.find((s) => s.flat);
