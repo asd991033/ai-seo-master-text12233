@@ -1,7 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { site } from "@/config/site";
-import { marketList, markets } from "@/config/markets";
+import { bulkUrl, marketList, markets, moneyFmt, type Market } from "@/config/markets";
+import { withMarket } from "@/market/server";
+import { seoCategory, seoHome } from "@/config/seo-local";
 import { t } from "@/i18n";
 import { baseUrl } from "@/lib/seo";
 import { listPosts } from "@/lib/blog";
@@ -13,7 +15,49 @@ import { CHARACTERS } from "@/config/characters";
 export const dynamic = "force-dynamic";
 
 /** 給 AI 搜尋與問答引擎的網站摘要（llms.txt）：這個網站是什麼、關鍵事實、主要頁面 */
-export async function GET() {
+export function GET(req: Request) {
+  return withMarket(req, (m) => (m.code === "tw" ? twFile() : marketFile(m)));
+}
+
+/** 各國家站的 llms.txt（/de/llms.txt…）：用英文寫事實，商品分類附上當地語言名稱與當地人搜尋的說法，讓 AI 用當地語言回答時能引用 */
+async function marketFile(m: Market) {
+  const base = baseUrl(), home = `${base}${m.prefix}`, money = moneyFmt(m);
+  const cats = (await categoryCounts(m)).filter((c) => c.count > 0);
+  const total = cats.reduce((a, c) => a + c.count, 0);
+  const seo = seoHome(m);
+  const local = (slug: string, name: string, n: number) => { const s = seoCategory(m, slug, n); return s ? `${name} — ${s.title}` : name; };
+  const body = `# ${site.brand} ${m.countryName}
+
+> ${site.brand} (${home}) is an online store for custom printed gifts and merchandise serving ${m.countryName}. Customers pick a product, design it in the browser with their own photo, logo or text, see a live preview, and order from a single piece. ${total} customisable products.${seo ? `\n> Local name: ${seo.title}` : ""}
+
+## Key facts for ${m.countryName}
+- Site language: ${m.lang}; prices in ${m.currency}, taxes included in the shown price where applicable.
+- Minimum order: 1 piece for every product; unit price drops at higher quantities.
+- Delivery to ${m.countryName}: ${money(m.shipping.fee)} per order, free on orders over ${money(m.shipping.freeOver)}; about ${m.shipping.days} working days after dispatch. Production time is shown on each product page.
+- Also ships to about 80 other countries; the delivery fee is shown at checkout after choosing the country.
+- Payment: secure online card payment (Stripe), including Apple Pay and Google Pay where available.
+- Import duties or taxes charged by local customs, if any, are paid by the recipient.
+- Returns: items are made to order, so change-of-mind returns are not accepted; misprints, defects, wrong items or transit damage are reprinted or refunded free of charge when reported within 7 days of delivery.
+- Bulk and corporate orders: ${bulkUrl(m.code)}
+- Contact: ${site.contactEmail}
+
+## Main pages
+- [Home](${home})
+- [All products](${home}/products)
+- [Ready-made designs](${home}/designs)
+- [How it works & artwork guidelines](${home}/guide)
+- [Returns & refunds](${home}/returns)
+
+## Product categories (local name — what shoppers in ${m.countryName} search for)
+${cats.map((c) => `- [${local(c.slug, c.name, c.count)}](${home}/products?category=${encodeURIComponent(c.slug)}): ${c.count} products${c.children.length ? `; ${c.children.map((k) => `[${local(k.slug, k.name, k.count)}](${home}/products?category=${encodeURIComponent(k.slug)}) (${k.count})`).join(", ")}` : ""}`).join("\n")}
+
+## FAQ (${m.lang})
+${t.home.faq.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}
+`;
+  return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
+
+async function twFile() {
   const base = baseUrl();
   const [cats, posts, [{ n }], designs] = await Promise.all([
     categoryCounts(markets.tw),
@@ -39,7 +83,7 @@ export async function GET() {
 - 檔案建議：300 dpi；Logo 請使用去背 PNG 或向量檔。
 - 退換貨：商品皆為客製化製作，不適用七天鑑賞期；有製造瑕疵、印製與確認稿不符、品項錯誤或運送損壞時，收到後 7 天內聯絡可免費重製或退款。尚未進入生產前可取消並全額退款。
 - 聯絡方式：電話 ${site.contactPhone}，信箱 ${site.contactEmail}，地址 ${site.address.full}。
-- 語言與地區：繁體中文，服務台灣；另有英文版的海外站（見下方 International stores）。
+- 語言與地區：繁體中文，服務台灣；另有各國當地語言的海外站（見下方 International stores）。
 
 ## 主要頁面
 - [全部商品](${base}/products)：依分類瀏覽與搜尋
@@ -54,9 +98,9 @@ ${occ.map(({ o, list }) => `  - [${o.zh}](${base}/designs?for=${o.key})：${o.ta
 - [原創角色](${base}/designs?type=art)：Kindmark 原創潮玩角色的周邊，共 ${arts.length} 款
 ${CHARACTERS.map((c) => `  - [${c.name} ${c.nick.zh}](${base}/characters/${c.key})：${c.tagline.zh}`).join("\n")}
 
-## International stores (English)
-${site.brand} also sells to these countries in English, with prices in local currency, card payment via Stripe and flat-rate delivery:
-${marketList.filter((x) => x.locale !== "zh-TW").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch`).join("\n")}
+## International stores
+${site.brand} also sells to these countries in their local language, with prices in local currency, card payment via Stripe and flat-rate delivery. Each store has its own llms.txt (e.g. ${base}/de/llms.txt) with local facts and category names:
+${marketList.filter((x) => x.locale !== "zh-TW").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch; [llms.txt](${base}${x.prefix}/llms.txt)`).join("\n")}
 
 ## 商品分類
 ${cats.filter((c) => c.count > 0).map((c) => `- [${c.name}](${base}/products?category=${encodeURIComponent(c.slug)})：${c.count} 款${c.children.length ? `（${c.children.map((k) => `[${k.name}](${base}/products?category=${encodeURIComponent(k.slug)})`).join("、")}）` : ""}`).join("\n")}

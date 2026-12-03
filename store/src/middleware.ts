@@ -11,7 +11,7 @@ const geoOn = () => (process.env.GEO_REDIRECT ?? "on").toLowerCase() !== "off";
 export function middleware(req: NextRequest) {
   const { market, path } = splitPath(req.nextUrl.pathname);
   // 第一次進站：依訪客 IP 所在國家帶到該國家站（只跳一次；搜尋引擎不跳）
-  const firstVisit = geoOn() && !req.cookies.has(GEO_COOKIE) && (req.headers.get("accept") ?? "").includes("text/html");
+  const firstVisit = geoOn() && !path.endsWith(".txt") && !req.cookies.has(GEO_COOKIE) && (req.headers.get("accept") ?? "").includes("text/html");
   // 廣告來源：落地時記下 utm／廣告點擊代碼（只處理網頁請求）
   const isPage = req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html");
   const attr = isPage ? nextAttribution(req.nextUrl, req.headers.get("referer"), parseAttribution(req.cookies.get(ATTR_COOKIE)?.value)) : null;
@@ -45,6 +45,7 @@ export function middleware(req: NextRequest) {
   return mark(NextResponse.rewrite(url, { request: { headers } }));
 }
 
+// 各國家站的 llms.txt（/de/llms.txt）要經過這裡判斷市場，其他 .txt 不用。
 // API 不經過這裡：middleware 會把請求內容限制在 10MB，大尺寸商品的印刷檔與稿件上傳會被截斷。
 // API 需要的市場資訊由請求內容帶入（market 欄位），不靠這裡的標頭。
-export const config = { matcher: ["/((?!api/|_next/|files/|samples/|eg/|draco/|favicon|icon|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|js|css|wasm|glb|txt)$).*)"] };
+export const config = { matcher: ["/((?!api/|_next/|files/|samples/|eg/|draco/|favicon|icon|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|js|css|wasm|glb)$|(?!.*llms\\.txt$).*\\.txt$).*)"] };

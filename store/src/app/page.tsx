@@ -2,6 +2,7 @@ import { SERIES_PHOTO } from "@/config/occasions";
 import Link from "@/components/Link";
 import { term } from "@/i18n/terms";
 import { tr } from "@/lib/tr";
+import { seoHome } from "@/config/seo-local";
 import { initMarket } from "@/market/server";
 import type { Metadata } from "next";
 import { alts, faqLd } from "@/lib/seo";
@@ -25,8 +26,11 @@ const USP_ICONS = [IconLayers, IconBrush, IconTruck, IconTag];
 const pill = "inline-flex items-center gap-2 rounded-[14px] px-5 py-3 text-sm font-medium transition";
 
 export async function generateMetadata(): Promise<Metadata> {
-  await initMarket();
-  return { description: t.home.lead, alternates: alts("/"), openGraph: { title: `${site.brand}｜${t.home.eyebrow}`, description: t.home.lead, type: "website", images: ["/eg/hero-2.jpg"] } };
+  const m = await initMarket();
+  // 有在地搜尋用語的市場（美、英、澳、德、法、日…）用當地人搜尋的說法當標題與說明
+  const seo = seoHome(m);
+  const title = seo?.title ?? `${site.brand}｜${t.home.eyebrow}`, description = seo?.description ?? t.home.lead;
+  return { ...(seo ? { title: { absolute: seo.title } } : {}), description, alternates: alts("/"), openGraph: { title, description, type: "website", images: ["/eg/hero-2.jpg"] } };
 }
 
 export default async function Home() {

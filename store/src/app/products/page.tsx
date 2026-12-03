@@ -1,5 +1,6 @@
+import { seoCategory } from "@/config/seo-local";
 import Link from "@/components/Link";
-import { initMarket } from "@/market/server";
+import { currentMarket, initMarket } from "@/market/server";
 import { JsonLd } from "@/components/JsonLd";
 import { alts, breadcrumbLd, itemListLd } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -12,11 +13,13 @@ export const dynamic = "force-dynamic";
 type SP = { category?: string; q?: string; sort?: string; page?: string };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
-  await initMarket();
+  const m = await initMarket();
   const sp = await searchParams;
   const cat = findCategory(await categoryCounts(), sp.category);
-  const title = cat ? t.meta.catTitle(cat.name) : sp.q ? t.products.resultFor(sp.q) : t.products.title;
-  const description = cat ? t.meta.catDesc(cat.name, cat.count) : t.meta.allDesc;
+  // 分類頁：有在地搜尋用語就用當地人搜尋的說法
+  const seo = cat ? seoCategory(m, cat.slug, cat.count) : null;
+  const title = seo?.title ?? (cat ? t.meta.catTitle(cat.name) : sp.q ? t.products.resultFor(sp.q) : t.products.title);
+  const description = seo?.description ?? (cat ? t.meta.catDesc(cat.name, cat.count) : t.meta.allDesc);
   // 搜尋結果與排序頁不收錄，避免重複內容
   return { title, description, alternates: alts(cat ? `/products?category=${encodeURIComponent(cat.slug)}` : "/products"), ...(sp.q || sp.sort ? { robots: { index: false, follow: true } } : {}) };
 }
@@ -47,7 +50,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <div className="container-x pt-8 pb-20">
         <JsonLd data={breadcrumbLd([[t.blog.home, "/"], [t.nav.products, "/products"], ...(top ? [[top.name, `/products?category=${encodeURIComponent(top.slug)}`] as [string, string]] : []), ...(current?.sub ? [[current.sub.name, `/products?category=${encodeURIComponent(current.sub.slug)}`] as [string, string]] : [])])} />
         <JsonLd data={itemListLd(t.products.title, items.map((x) => ({ name: x.name, path: `/products/${x.slug}`, image: x.images[0] })))} />
-        <h1 className="text-[32px] md:text-[38px]">{sp.q ? t.products.resultFor(sp.q) : current?.name ?? t.products.title}</h1>
+        <h1 className="text-[32px] md:text-[38px]">{sp.q ? t.products.resultFor(sp.q) : (current && seoCategory(currentMarket(), current.slug, current.count)?.title.split(/ – |｜/)[0]) || (current?.name ?? t.products.title)}</h1>
         <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-mute">{t.products.listLead}</p>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
