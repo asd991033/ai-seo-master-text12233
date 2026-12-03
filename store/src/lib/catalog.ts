@@ -47,8 +47,8 @@ export async function countProducts(opts: { category?: string; q?: string } = {}
 
 function productConds(opts: { category?: string; q?: string; featured?: boolean; exclude?: number }, m: Market) {
   const conds = [eq(products.active, true)];
-  // 海外站只上架有英文資料的商品
-  if (m.locale !== "zh-TW") conds.push(like(products.sku, "HC-%"));
+  // 海外站（含同樣用中文的香港站）只上架 HiCustom 的商品（可寄送海外、有英文資料）
+  if (m.code !== "tw") conds.push(like(products.sku, "HC-%"));
   // 選大分類時，底下所有子分類的商品都算
   const legacy = opts.category ? LEGACY_CATEGORIES[opts.category] : undefined;
   if (legacy) {
@@ -143,7 +143,7 @@ const fullSelect = () =>
     .leftJoin(categories, eq(categories.id, products.categoryId));
 
 export async function getProductBySlug(slug: string, m: Market = currentMarket()): Promise<ProductFull | null> {
-  const rows = await fullSelect().where(and(eq(products.slug, slug), eq(products.active, true), ...(m.locale !== "zh-TW" ? [like(products.sku, "HC-%")] : []))).limit(1);
+  const rows = await fullSelect().where(and(eq(products.slug, slug), eq(products.active, true), ...(m.code !== "tw" ? [like(products.sku, "HC-%")] : []))).limit(1);
   const p = (await hydrate(rows.map((r) => ({ ...r.p, categoryName: r.categoryName, categorySlug: r.categorySlug })), m))[0] ?? null;
   if (!p?.categoryId) return p;
   const [parent] = await db.select({ name: sql<string>`pc.name`, slug: sql<string>`pc.slug` }).from(categories).innerJoin(sql`categories pc`, sql`pc.id = ${categories.parentId}`).where(eq(categories.id, p.categoryId));
@@ -171,7 +171,7 @@ export async function categoryCounts(m: Market = currentMarket()): Promise<Categ
   const rows = await db
     .select({ id: categories.id, slug: categories.slug, name: categories.name, parentId: categories.parentId, sort: categories.sort, count: sql<number>`count(${products.id})` })
     .from(categories)
-    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.locale !== "zh-TW" ? [like(products.sku, "HC-%")] : [])))
+    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.code !== "tw" ? [like(products.sku, "HC-%")] : [])))
     .groupBy(categories.id);
   const images = await db.select({ id: categories.id, parentId: categories.parentId, image: sql<string | null>`(select json_extract(p2.images, '$[0]') from products p2 where p2.category_id = ${categories.id} and p2.active = 1 order by p2.popularity desc limit 1)` }).from(categories);
   const loc = (x: string) => term(x, m.locale);

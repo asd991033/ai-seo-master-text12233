@@ -7,6 +7,7 @@ const COUNTRY_MARKET: Record<string, MarketCode> = {
   TW: "tw", US: "us", SG: "sg", MY: "my", AU: "au", AE: "ae", GB: "uk",
   // 歐洲、巴西：同語言的鄰近國家也帶到該語言的站
   FR: "fr", LU: "fr", MC: "fr", ES: "es", AD: "es", IT: "it", SM: "it", VA: "it", DE: "de", AT: "de", LI: "de", BR: "br", JP: "jp", KR: "kr",
+  HK: "hk", MO: "hk", CA: "ca", NL: "nl", BE: "nl", NZ: "nz", IE: "ie", MX: "mx", CH: "ch", PT: "pt", SE: "se", DK: "dk", NO: "no", PL: "pl", TH: "th", PH: "ph", ID: "id", VN: "vn", SA: "sa", ZA: "za", IN: "in", CL: "cl",
 };
 
 let ready = false;

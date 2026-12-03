@@ -12,7 +12,7 @@ export const stripeEnabled = () => !!stripeConfig();
 
 /** Stripe 的金額用最小單位（分）；這幾個市場的幣別都是兩位小數 */
 /** Stripe 的最小單位：日圓、韓圓等沒有小數的幣別就是原數字，其他乘以 100 */
-export const toMinor = (amount: number, currency = "") => (["JPY", "KRW", "TWD"].includes(currency.toUpperCase()) ? Math.round(amount) : Math.round(amount * 100));
+export const toMinor = (amount: number, currency = "") => (["JPY", "KRW", "VND", "CLP", "TWD"].includes(currency.toUpperCase()) ? Math.round(amount) : Math.round(amount * 100));
 
 export type CheckoutInput = { orderNo: string; total: number; currency: string; email: string; successUrl: string; cancelUrl: string; description: string };
 

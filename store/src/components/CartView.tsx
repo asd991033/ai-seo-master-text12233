@@ -71,6 +71,14 @@ function shipNote(locale: string, s: { freeOver?: number; daysMin: number; daysM
     "pt-BR": ["Frete internacional", `, grátis acima de ${free}`, `. Entrega em cerca de ${d} dias úteis após o envio; eventuais impostos de importação são pagos pelo destinatário.`],
     ja: ["海外配送", `、${free}以上で送料無料`, `。発送後およそ${d}営業日でお届けします。現地の税関で輸入関税・税金が課される場合はお客様のご負担となります。`],
     ko: ["해외 배송", `, ${free} 이상 무료배송`, `. 발송 후 약 ${d}영업일 내 도착하며, 현지 세관에서 부과되는 관세·세금은 수령인 부담입니다.`],
+    nl: ["Internationale verzending", `, gratis vanaf ${free}`, `. Levering ongeveer ${d} werkdagen na verzending; eventuele invoerrechten of belastingen zijn voor rekening van de ontvanger.`],
+    sv: ["Internationell frakt", `, fri frakt från ${free}`, `. Leverans cirka ${d} arbetsdagar efter avsändning; eventuella importtullar eller skatter betalas av mottagaren.`],
+    da: ["International levering", `, gratis fra ${free}`, `. Levering ca. ${d} hverdage efter afsendelse; eventuel told eller importafgift betales af modtageren.`],
+    nb: ["Internasjonal frakt", `, gratis frakt fra ${free}`, `. Levering ca. ${d} virkedager etter forsendelse; eventuell toll og importavgift betales av mottakeren.`],
+    pl: ["Wysyłka międzynarodowa", `, darmowa od ${free}`, `. Dostawa ok. ${d} dni roboczych od nadania; ewentualne cło lub podatki importowe pokrywa odbiorca.`],
+    th: ["จัดส่งระหว่างประเทศ", ` ส่งฟรีเมื่อสั่งซื้อครบ ${free}`, ` จัดส่งถึงภายในประมาณ ${d} วันทำการหลังส่งออก ภาษีนำเข้าหรืออากรที่ศุลกากรเรียกเก็บ ผู้รับเป็นผู้ชำระ`],
+    id: ["Pengiriman internasional", `, gratis untuk belanja di atas ${free}`, `. Tiba sekitar ${d} hari kerja setelah dikirim; bea masuk atau pajak impor yang dikenakan bea cukai setempat ditanggung penerima.`],
+    vi: ["Giao hàng quốc tế", `, miễn phí cho đơn từ ${free}`, `. Giao trong khoảng ${d} ngày làm việc sau khi gửi; thuế nhập khẩu (nếu có) do người nhận thanh toán.`],
     en: ["International delivery", `, free on orders over ${free}`, `. Arrives about ${d} working days after dispatch; any import duties or taxes charged by local customs are paid by the recipient.`],
   };
   const [a, b, c] = T[locale] ?? T.en;
