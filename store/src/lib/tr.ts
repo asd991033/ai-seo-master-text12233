@@ -164,54 +164,83 @@ let running = false;
 /**
  * 定時工作：先翻譯（每個語系最多 maxPerLocale 句；先翻客人實際看到但還沒翻的），再做母語校稿（每個語系最多 maxReview 句）。回傳這輪處理了幾句。
  */
-export async function translatePending(maxPerLocale = 1200, maxReview = 800): Promise<number> {
+export async function translatePending(maxPerLocale = 3000, maxReview = 3000): Promise<number> {
   if (running || !process.env.AI_IMAGE_API_KEY?.trim()) return 0;
   running = true;
   let done = 0;
   try {
     const all = allSources();
     // 所有語系同時處理（各自一條佇列）
+    // 每個語系同時跑 I18N_CONCURRENCY 批（預設 3）；被限流（HTTP 429）時等一下重試
+    const conc = Math.max(1, Math.min(8, Number(process.env.I18N_CONCURRENCY) || 3));
+    const retry = async <T,>(f: () => Promise<T>): Promise<T> => {
+      for (let k = 0; ; k++) {
+        try { return await f(); } catch (e) {
+          const msg = (e as Error).message;
+          if (e instanceof NoModelError || k >= 3 || !/HTTP 429|HTTP 5\d\d|timeout|aborted/i.test(msg)) throw e;
+          await new Promise((r) => setTimeout(r, (k + 1) * 20_000));
+        }
+      }
+    };
+    const pool = async <T,>(jobs: T[], run: (job: T) => Promise<void>) => {
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(conc, jobs.length) }, async () => { while (next < jobs.length) await run(jobs[next++]); }));
+    };
+    let lastLog = Date.now();
+    const progress = () => { if (Date.now() - lastLog > 15 * 60_000) { lastLog = Date.now(); const st = trStats(); console.log(`[i18n] progress ${Object.entries(st).map(([l, v]) => `${l}=${v.done}/${v.reviewed}/${v.total}`).join(" ")}`); } };
     await Promise.all(TR_LOCALES.map(async (l) => {
       const c = cache(l), seen = pending.get(l) ?? new Set<string>(), rv = reviewed(l);
+      let stop = false;
+      // 翻譯：一批約 20 句或 3000 字
       const todo = [...new Set([...seen, ...all])].filter((s) => !c.has(s)).slice(0, maxPerLocale);
+      const tBatches: string[][] = [];
       for (let i = 0; i < todo.length; ) {
-        // 一批約 20 句或 3000 字（模型回應較快、逾時重試的代價小）
         const batch: string[] = [];
         for (let n = 0; i < todo.length && batch.length < 20 && n + todo[i].length < 3000; i++) { batch.push(todo[i]); n += todo[i].length; }
         if (!batch.length) batch.push(todo[i++]);
+        tBatches.push(batch);
+      }
+      await pool(tBatches, async (batch) => {
+        if (stop) return;
         try {
-          const out = await translateBatch(l, batch);
-          if (!out) continue;
+          const out = await retry(() => translateBatch(l, batch));
+          if (!out) return;
           batch.forEach((s, k) => { if (out[k].trim()) { c.set(s, out[k].trim()); rv.delete(s); } seen.delete(s); });
           done += batch.length;
           save(l);
           if (done % 200 < batch.length) console.log(`[i18n] ${l}: ${c.size} translated (${workingModel})`);
+          progress();
         } catch (e) {
-          console.error(`[i18n] ${l} batch failed`, (e as Error).message);
-          if (e instanceof NoModelError) return;
-          await new Promise((r) => setTimeout(r, 5000));
+          console.error(`[i18n] ${l} batch failed`, (e as Error).message.slice(0, 200));
+          if (e instanceof NoModelError) stop = true;
         }
-      }
-      // 母語校稿：已翻好但還沒校過的句子
+      });
+      // 母語校稿：已翻好但還沒校過的句子，一批約 25 句
       const check = [...c.keys()].filter((s) => !rv.has(s)).slice(0, maxReview);
+      const rBatches: [string, string][][] = [];
       for (let i = 0; i < check.length; ) {
         const batch: [string, string][] = [];
         for (let n = 0; i < check.length && batch.length < 25 && n + check[i].length < 4000; i++) { batch.push([check[i], c.get(check[i])!]); n += check[i].length * 2; }
         if (!batch.length) { batch.push([check[i], c.get(check[i])!]); i++; }
+        rBatches.push(batch);
+      }
+      await pool(rBatches, async (batch) => {
+        if (stop) return;
         try {
-          const out = await reviewBatch(l, batch);
-          if (!out) continue;
-          let fixed = 0;
-          batch.forEach(([s, t], k) => { const v = out[k].trim(); if (v && v !== t) { c.set(s, v); fixed++; } rv.add(s); });
+          const out = await retry(() => reviewBatch(l, batch));
+          if (!out) return;
+          const changes: string[] = [];
+          batch.forEach(([s, t], k) => { const v = out[k].trim(); if (v && v !== t) { c.set(s, v); changes.push(`${t} → ${v}`); } rv.add(s); });
           done += batch.length;
           save(l); saveReviewed(l);
-          if (fixed) console.log(`[i18n] ${l}: review fixed ${fixed}/${batch.length} (${workingModels.get("review")})`);
+          // 留一個修改範例在日誌，方便抽查校稿改了什麼
+          if (changes.length) console.log(`[i18n] ${l}: review fixed ${changes.length}/${batch.length} (${workingModels.get("review")}) e.g. ${changes[0].slice(0, 200)}`);
+          progress();
         } catch (e) {
-          console.error(`[i18n] ${l} review failed`, (e as Error).message);
-          if (e instanceof NoModelError) return;
-          await new Promise((r) => setTimeout(r, 5000));
+          console.error(`[i18n] ${l} review failed`, (e as Error).message.slice(0, 200));
+          if (e instanceof NoModelError) stop = true;
         }
-      }
+      });
     }));
     const st = trStats();
     console.log(`[i18n] progress ${Object.entries(st).map(([l, v]) => `${l}=${v.done}/${v.reviewed}/${v.total}`).join(" ")}`);
