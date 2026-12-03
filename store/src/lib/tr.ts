@@ -56,22 +56,32 @@ export const trLines = (text: string | null | undefined, locale: Locale | string
 const sources: (() => string[])[] = [];
 export const registerSource = (f: () => string[]) => { sources.push(f); };
 
+class NoModelError extends Error {}
+let workingModel: string | null = null;
 async function translateBatch(l: TrLocale, items: string[]): Promise<string[] | null> {
   const key = process.env.AI_IMAGE_API_KEY?.trim();
   if (!key) return null;
   const base = (process.env.AI_IMAGE_API_BASE?.trim() || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
-  const model = process.env.AI_TRANSLATE_MODEL?.trim() || "gemini-2.5-flash";
+  const models = workingModel ? [workingModel] : [...new Set([process.env.AI_TRANSLATE_MODEL?.trim(), process.env.AI_CHAT_MODEL?.trim(), "gemini-3-flash-preview", "gemini-2.5-flash", "gemini-2.0-flash"].filter((x): x is string => !!x))];
   const prompt = `You translate the English UI and product texts of Kindmark, an online shop for custom printed gifts and merchandise (printed on demand, one-piece minimum), into ${LANG_NAME[l]}.
 Rules: natural, concise e-commerce wording a local shopper would search for; keep brand and character names (Kindmark, Moffle, Jellie, Peeko, Nibbo, HiCustom), SKUs, numbers, units, sizes like "2x3 Ft" or "11oz", quoted sample texts that are printed on products (e.g. 'Best Mom Ever', "Love, Emma") and any markup unchanged. Do not add explanations.
 Return ONLY a JSON array of ${items.length} strings, the translations in the same order.
 Input:
 ${JSON.stringify(items)}`;
-  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }),
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  let res: Response | null = null, last = "";
+  for (const model of models) {
+    const thinking = /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: "low" } } : {};
+    const r = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", ...thinking } }),
+      signal: AbortSignal.timeout(180_000),
+    });
+    // 模型代號不存在或這把金鑰不能用：換下一個
+    if (r.status === 404 || r.status === 400) { last = `${model}: HTTP ${r.status}`; await r.text().catch(() => ""); continue; }
+    if (!r.ok) throw new Error(`${model}: HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    workingModel = model; res = r; break;
+  }
+  if (!res) throw new NoModelError(`no usable model (${last})`);
   const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const out = JSON.parse(j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "null") as unknown;
   return Array.isArray(out) && out.length === items.length && out.every((x) => typeof x === "string") ? (out as string[]) : null;
@@ -103,6 +113,7 @@ export async function translatePending(maxPerLocale = 1200): Promise<number> {
           save(l);
         } catch (e) {
           console.error(`[i18n] ${l} batch failed`, (e as Error).message);
+          if (e instanceof NoModelError) return done;
           await new Promise((r) => setTimeout(r, 5000));
         }
       }
