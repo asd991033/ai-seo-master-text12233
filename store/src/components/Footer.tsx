@@ -5,10 +5,14 @@ import { t } from "@/i18n";
 import { categoryCounts } from "@/lib/catalog";
 import { currentMarket, currentPath } from "@/market/server";
 import { localize, marketList } from "@/config/markets";
+import { tr } from "@/lib/tr";
+import { currentMarket as __cm } from "@/market/server";
+/** 法、西、義、德、巴西站：英文文案翻成當地語言 */
+const T = (s: string) => tr(s, __cm().locale);
 
 export async function Footer() {
   const cats = (await categoryCounts()).filter((c) => c.count > 0).slice(0, 5);
-  const m = currentMarket(), path = currentPath(), en = m.locale === "en";
+  const m = currentMarket(), path = currentPath(), en = m.locale !== "zh-TW";
   const head = "mb-4 text-[10px] font-medium tracking-[0.22em] text-gold uppercase";
   return (
     <footer className="no-print bg-sand">

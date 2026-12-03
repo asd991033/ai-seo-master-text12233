@@ -7,7 +7,7 @@ type Info = { enabled: boolean; limit?: number; remaining?: number; member?: boo
 
 /** 設計器的「AI 設計」視窗：照片換風格、文字生圖。生成的圖由 onUse 放進畫布 */
 export function AiDesign({ open, onClose, onUse, selectedUrl }: { open: boolean; onClose: () => void; onUse: (url: string) => void | Promise<void>; selectedUrl: string | null }) {
-  const t = useT(), a = t.designer.ai, en = useMarket().locale === "en";
+  const t = useT(), a = t.designer.ai, en = useMarket().locale !== "zh-TW";
   const [info, setInfo] = useState<Info | null>(null);
   const [mode, setMode] = useState<"style" | "text">("style");
   const [style, setStyle] = useState("cartoon");

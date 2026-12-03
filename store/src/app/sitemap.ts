@@ -2,13 +2,16 @@ import type { MetadataRoute } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { baseUrl } from "@/lib/seo";
-import { localize, marketList, markets } from "@/config/markets";
+import { localize, marketList as allMarkets, markets } from "@/config/markets";
+import { marketReady } from "@/lib/market-ready";
 import { OCCASIONS } from "@/config/occasions";
 import { CHARACTERS } from "@/config/characters";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // 翻譯還沒完成的新語系站先不列入
+  const marketList = allMarkets.filter((m) => marketReady(m));
   const base = baseUrl();
   const [products, cats, posts, dps] = await Promise.all([
     db.select({ slug: schema.products.slug, images: schema.products.images, sample: schema.products.sampleImage }).from(schema.products).where(eq(schema.products.active, true)),

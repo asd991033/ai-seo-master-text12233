@@ -44,7 +44,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   await attachPhotos(contents);
   const pref: { model?: string } = {};
   let seen = "", emptyRetries = 0;
-  const en = opts.m.locale === "en";
+  const en = opts.m.locale !== "zh-TW";
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // 最後兩輪不再允許呼叫工具，強制用文字回覆，避免整則失敗
     const lastRounds = round >= MAX_ROUNDS - 2;
@@ -71,7 +71,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         await runTool("show_style_options", {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text });
         used.push("show_style_options");
       }
-      const finalText = fixed.text || (opts.m.locale === "en" ? "Please pick an option below." : "請從下方選一個。");
+      const finalText = fixed.text || (opts.m.locale !== "zh-TW" ? "Please pick an option below." : "請從下方選一個。");
       return { text: cleanLinks(finalText, seen + JSON.stringify(ui)), ui, tools: used, model: pref.model ?? "" };
     }
     // 模型這一輪的內容要原樣放回去（Gemini 3 會帶思考簽章，少了會被拒絕）

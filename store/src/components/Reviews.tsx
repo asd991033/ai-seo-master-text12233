@@ -4,7 +4,7 @@ import { Stars } from "@/components/Stars";
 import type { Review } from "@/lib/reviews";
 import { submitReview } from "@/app/review-actions";
 
-const day = (unix: number) => new Intl.DateTimeFormat(currentMarket().locale === "en" ? currentMarket().lang : "zh-TW", { dateStyle: "medium", timeZone: "Asia/Taipei" }).format(new Date(unix * 1000));
+const day = (unix: number) => new Intl.DateTimeFormat(currentMarket().locale !== "zh-TW" ? currentMarket().lang : "zh-TW", { dateStyle: "medium", timeZone: "Asia/Taipei" }).format(new Date(unix * 1000));
 
 function ReviewItem({ r }: { r: Review }) {
   return (

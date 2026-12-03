@@ -6,4 +6,4 @@ import { currentMarket } from "@/market/server";
 export const fmtMoney = (n: number, currency?: string | null) => (currency ? moneyFmtOf(currency) : moneyFmt(currentMarket()))(n);
 export const fmtNum = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
 export const fmtDate = (unix: number) =>
-  new Intl.DateTimeFormat(currentMarket().locale === "en" ? currentMarket().lang : "zh-TW", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Taipei" }).format(new Date(unix * 1000));
+  new Intl.DateTimeFormat(currentMarket().locale !== "zh-TW" ? currentMarket().lang : "zh-TW", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Taipei" }).format(new Date(unix * 1000));

@@ -48,7 +48,7 @@ export async function countProducts(opts: { category?: string; q?: string } = {}
 function productConds(opts: { category?: string; q?: string; featured?: boolean; exclude?: number }, m: Market) {
   const conds = [eq(products.active, true)];
   // 海外站只上架有英文資料的商品
-  if (m.locale === "en") conds.push(like(products.sku, "HC-%"));
+  if (m.locale !== "zh-TW") conds.push(like(products.sku, "HC-%"));
   // 選大分類時，底下所有子分類的商品都算
   const legacy = opts.category ? LEGACY_CATEGORIES[opts.category] : undefined;
   if (legacy) {
@@ -59,7 +59,7 @@ function productConds(opts: { category?: string; q?: string; featured?: boolean;
   if (opts.featured) conds.push(eq(products.featured, true));
   if (opts.q?.trim()) {
     const kw = `%${opts.q.trim().replace(/[%_]/g, "")}%`;
-    if (m.locale === "en") {
+    if (m.locale !== "zh-TW") {
       // 英文站搜尋英文品名（資料庫裡的品名是中文）
       const skus = searchEn(opts.q).slice(0, 400);
       conds.push(skus.length ? or(inArray(products.sku, skus), like(products.sku, kw))! : like(products.sku, kw));
@@ -116,7 +116,7 @@ async function hydrate(rows: (Product & { categoryName: string | null; categoryS
       ...localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), sampleAlt: coverAlt(r.sku, m.locale) }, m),
       // 印刷位置與面積名稱翻成該語系，面積尺寸（「滿版 28 × 30 cm」）換成該市場的單位
       positions: myPositions.filter((p) => p.areas.length > 0).map((p) => ({ ...p, name: loc(p.name), areas: p.areas.map((a) => ({ ...a, name: convertDims(loc(a.name), unitFor(m.code)) })) })),
-      methods: m.locale === "en" ? usedMethods.map((x) => ({ ...x, name: loc(x.name) })) : usedMethods,
+      methods: m.locale !== "zh-TW" ? usedMethods.map((x) => ({ ...x, name: loc(x.name) })) : usedMethods,
       pricing: pricingFor({
         moq: r.moq,
         ...(r.variantPrices ? { variants: Object.fromEntries(Object.entries(r.variantPrices).map(([k, rows]) => [k, rows.map(([minQty, unitPrice]) => ({ minQty, unitPrice }))])) } : {}),
@@ -143,7 +143,7 @@ const fullSelect = () =>
     .leftJoin(categories, eq(categories.id, products.categoryId));
 
 export async function getProductBySlug(slug: string, m: Market = currentMarket()): Promise<ProductFull | null> {
-  const rows = await fullSelect().where(and(eq(products.slug, slug), eq(products.active, true), ...(m.locale === "en" ? [like(products.sku, "HC-%")] : []))).limit(1);
+  const rows = await fullSelect().where(and(eq(products.slug, slug), eq(products.active, true), ...(m.locale !== "zh-TW" ? [like(products.sku, "HC-%")] : []))).limit(1);
   const p = (await hydrate(rows.map((r) => ({ ...r.p, categoryName: r.categoryName, categorySlug: r.categorySlug })), m))[0] ?? null;
   if (!p?.categoryId) return p;
   const [parent] = await db.select({ name: sql<string>`pc.name`, slug: sql<string>`pc.slug` }).from(categories).innerJoin(sql`categories pc`, sql`pc.id = ${categories.parentId}`).where(eq(categories.id, p.categoryId));
@@ -171,7 +171,7 @@ export async function categoryCounts(m: Market = currentMarket()): Promise<Categ
   const rows = await db
     .select({ id: categories.id, slug: categories.slug, name: categories.name, parentId: categories.parentId, sort: categories.sort, count: sql<number>`count(${products.id})` })
     .from(categories)
-    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.locale === "en" ? [like(products.sku, "HC-%")] : [])))
+    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.locale !== "zh-TW" ? [like(products.sku, "HC-%")] : [])))
     .groupBy(categories.id);
   const images = await db.select({ id: categories.id, parentId: categories.parentId, image: sql<string | null>`(select json_extract(p2.images, '$[0]') from products p2 where p2.category_id = ${categories.id} and p2.active = 1 order by p2.popularity desc limit 1)` }).from(categories);
   const loc = (x: string) => term(x, m.locale);

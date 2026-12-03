@@ -1,12 +1,19 @@
 import type { Market } from "@/config/markets";
 import zhTW, { type Dict } from "./zh-TW";
 import en from "./en";
+import fr from "./fr";
+import es from "./es";
+import it from "./it";
+import de from "./de";
+import ptBR from "./pt-BR";
+
+const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR };
 
 const cacheByMarket = new Map<string, Dict>();
 /** 取得某個市場的字典（字典裡的運費、幣別文字會依市場帶入） */
 export function dictFor(m: Market): Dict {
   let d = cacheByMarket.get(m.code);
-  if (!d) cacheByMarket.set(m.code, (d = m.locale === "en" ? (m.code === "us" ? american(en(m)) : en(m)) : zhTW(m)));
+  if (!d) cacheByMarket.set(m.code, (d = LOCAL[m.locale]?.(m) ?? (m.locale === "zh-TW" ? zhTW(m) : m.code === "us" ? american(en(m)) : en(m))));
   return d;
 }
 /** 美國站用美式拼字（colour → color、customise → customize…） */

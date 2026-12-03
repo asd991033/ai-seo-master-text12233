@@ -1,5 +1,6 @@
 import { localize, marketOf, moneyFmtOf } from "@/config/markets";
 import type { PayInfo } from "@/db/schema";
+import { mailCopy } from "@/i18n/mail";
 
 /** ATM 轉帳／超商代碼繳費資訊的文案（訂單頁與通知信共用） */
 export const PAYINFO_COPY = {
@@ -16,7 +17,7 @@ export const PAYINFO_COPY = {
     subject: (b: string) => `Payment details for your ${b} order`, hi: (n: string) => `Hi ${n},`, lead: "Here are the details to complete your payment before the deadline:", order: "Order number", view: "View order",
   },
 };
-export const payInfoCopy = (locale: string) => (locale === "en" ? PAYINFO_COPY.en : PAYINFO_COPY.zh);
+export const payInfoCopy = (locale: string) => mailCopy(locale, "payinfo", PAYINFO_COPY);
 
 /** 繳費資訊的欄位列（標籤、值） */
 export function payInfoRows(info: PayInfo, total: number, currency: string, locale: string): [string, string][] {

@@ -2,7 +2,8 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import path from "node:path";
-import { toLocal, type Market } from "@/config/markets";
+import { isZh, toLocal, type Market } from "@/config/markets";
+import { tr, trLines } from "./tr";
 import { term, uniqueTerms } from "@/i18n/terms";
 import type { ProductPricing, Tier } from "./pricing";
 import { convertDims, convertText, unitFor } from "./units";
@@ -33,7 +34,7 @@ const tiersTo = (rows: Tier[], m: Market) => rows.map((r) => ({ ...r, unitPrice:
 
 /** 把定價表從新台幣換成市場幣別，款式鍵值（顏色|尺碼）換成該語系的名稱 */
 export function pricingFor(p: ProductPricing, m: Market, colors: string[], sizes: string[]): ProductPricing {
-  if (m.rate === 1 && m.locale === "zh-TW") return p;
+  if (m.rate === 1 && isZh(m.locale)) return p;
   const cMap = new Map(colors.map((c, i) => [c, uniqueTerms(colors, m.locale)[i]])), sMap = new Map(sizes.map((s, i) => [s, uniqueTerms(sizes, m.locale)[i]]));
   return {
     ...p,
@@ -41,7 +42,7 @@ export function pricingFor(p: ProductPricing, m: Market, colors: string[], sizes
     ...(p.variants ? { variants: Object.fromEntries(Object.entries(p.variants).map(([k, rows]) => { const i = k.indexOf("|"), c = k.slice(0, i), s = k.slice(i + 1); return [`${cMap.get(c) ?? c}|${sMap.get(s) ?? s}`, tiersTo(rows, m)]; })) } : {}),
     ...(p.extraFacePrice ? { extraFacePrice: toLocal(p.extraFacePrice, m) } : {}),
     printPrices: p.printPrices.map((r) => ({ ...r, unitPrice: toLocal(r.unitPrice, m), setupFee: toLocal(r.setupFee, m) })),
-    methods: p.methods.map((x) => ({ ...x, name: term(x.name, m.locale) })),
+    methods: p.methods.map((x) => ({ ...x, name: tr(term(x.name, m.locale), m.locale) })),
   };
 }
 
@@ -67,16 +68,18 @@ function withUnits<T extends Loc>(p: T, m: Market): T {
 }
 
 function translate<T extends Loc>(p: T, m: Market): T {
-  if (m.locale !== "en") return p;
+  if (isZh(m.locale)) return p;
   const colorNames = p.colors ? uniqueTerms(p.colors.map((c) => c.name), "en") : [];
+  // 先換成英文；法、西、義、德、巴西站再由英文翻成當地語言（顏色、尺碼維持英文，當作款式鍵值）
+  const L = m.locale;
   return {
     ...p,
-    name: nameEn(p.sku, p.name),
-    ...(p.summary !== undefined ? { summary: textEn(p.summary) } : {}),
-    ...(p.description !== undefined ? { description: textEn(p.description) } : {}),
-    ...(p.material !== undefined ? { material: p.material ? term(p.material, "en") : p.material } : {}),
-    ...(p.sizeText !== undefined ? { sizeText: p.sizeText ? textEn(p.sizeText) : p.sizeText } : {}),
-    ...(p.categoryName !== undefined ? { categoryName: p.categoryName ? term(p.categoryName, "en") : p.categoryName } : {}),
+    name: tr(nameEn(p.sku, p.name), L),
+    ...(p.summary !== undefined ? { summary: trLines(textEn(p.summary), L) } : {}),
+    ...(p.description !== undefined ? { description: trLines(textEn(p.description), L) } : {}),
+    ...(p.material !== undefined ? { material: p.material ? tr(term(p.material, "en"), L) : p.material } : {}),
+    ...(p.sizeText !== undefined ? { sizeText: p.sizeText ? trLines(textEn(p.sizeText), L) : p.sizeText } : {}),
+    ...(p.categoryName !== undefined ? { categoryName: p.categoryName ? tr(term(p.categoryName, "en"), L) : p.categoryName } : {}),
     ...(p.colors ? { colors: p.colors.map((c, i) => ({ ...c, name: colorNames[i], ...(c.display ? { display: term(c.display, "en") } : {}) })) } : {}),
     ...(p.sizes ? { sizes: uniqueTerms(p.sizes, "en") } : {}),
   };

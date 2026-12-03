@@ -227,7 +227,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     case "prepare_design": {
       const p = await productBySku(S(args.sku, 30), m);
       if (!p) return { error: "product not found" };
-      const en = m.locale === "en";
+      const en = m.locale !== "zh-TW";
       const art = S(args.artwork_url, 200);
       if (art && !(await uploadOk(art))) return { error: MISSING_IMAGE };
       const okArt = !!art;
@@ -308,7 +308,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     case "place_order": {
       const p = await productBySku(S(args.sku, 30), m);
       if (!p) return { error: "product not found" };
-      const en = m.locale === "en";
+      const en = m.locale !== "zh-TW";
       const problems: string[] = [];
       const color = S(args.color, 60), size = S(args.size, 60);
       const colorName = p.colors.length ? (p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase())?.name ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
@@ -385,12 +385,12 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (!/公司|企業|批發|團購|大量|大宗|採購|尾牙|活動|bulk|wholesale|corporate|company|business|event/i.test(said) && !nums.some((n) => n >= 500)) {
         return { error: "Not a bulk request — the customer did not ask for corporate/wholesale or 500+ pieces. Do not mention the corporate site." };
       }
-      const en = m.locale === "en", url = bulkUrl(m.code);
+      const en = m.locale !== "zh-TW", url = bulkUrl(m.code);
       if (!c.ui.actions.some((x) => x.url === url)) c.ui.actions.push({ label: en ? "Bulk & corporate orders – Ether Gifts" : "企業採購／大量訂購（以泰禮品）", url, kind: "external" });
       return { button_shown: true, url, note: "Explain that bulk and corporate orders are handled by our corporate site Ether Gifts (以泰禮品), which offers volume pricing, more products and dedicated quotes; the button opens it in a new tab. They can still order smaller quantities here." };
     }
     case "show_style_options": {
-      const en = m.locale === "en";
+      const en = m.locale !== "zh-TW";
       c.ui.choices = [
         { label: en ? "✂ Remove background" : "✂ 幫我去背", text: en ? "Please remove the background of this image" : "請幫這張圖去背" },
         { label: en ? "Use the original" : "原圖直接用", text: en ? "Use the original image as it is" : "這張圖不用改，原圖直接用" },

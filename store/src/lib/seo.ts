@@ -1,6 +1,7 @@
 import { site } from "@/config/site";
 import { localize, marketList, markets, type Market } from "@/config/markets";
 import { currentMarket } from "@/market/server";
+import { marketReady } from "./market-ready";
 
 /** 網站對外的網址（結尾不含斜線） */
 export function baseUrl() {
@@ -16,7 +17,7 @@ export const abs = (path: string, m: Market = currentMarket()) => {
 export function alts(path: string, selfOnly = false) {
   const m = currentMarket();
   if (selfOnly) return { canonical: abs(path, m) };
-  return { canonical: abs(path, m), languages: { ...Object.fromEntries(marketList.map((x) => [x.lang, abs(path, x)])), "x-default": abs(path, markets.tw) } };
+  return { canonical: abs(path, m), languages: { ...Object.fromEntries(marketList.filter((x) => marketReady(x)).map((x) => [x.lang, abs(path, x)])), "x-default": abs(path, markets.tw) } };
 }
 const lang = () => currentMarket().lang;
 
@@ -26,10 +27,10 @@ export const telE164 = (tel: string) => (/^0\d/.test(tel) ? `+886-${tel.slice(1)
 
 export const organizationLd = () => ({
   "@context": ctx, "@type": "Organization", "@id": `${baseUrl()}/#org`, name: site.brand, url: baseUrl(), logo: abs("/icon.svg"),
-  email: site.contactEmail, ...(currentMarket().locale === "en" ? {} : { telephone: telE164(site.contactPhone) }),
+  email: site.contactEmail, ...(currentMarket().locale !== "zh-TW" ? {} : { telephone: telE164(site.contactPhone) }),
   // 海外站不輸出台灣的電話與地址
-  ...(currentMarket().locale === "en" ? {} : { address: { "@type": "PostalAddress", streetAddress: site.address.street, addressLocality: site.address.locality, addressRegion: site.address.region, postalCode: site.address.postalCode, addressCountry: site.address.country } }),
-  contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: site.contactEmail, areaServed: marketList.map((x) => x.country), availableLanguage: ["zh-TW", "en"] },
+  ...(currentMarket().locale !== "zh-TW" ? {} : { address: { "@type": "PostalAddress", streetAddress: site.address.street, addressLocality: site.address.locality, addressRegion: site.address.region, postalCode: site.address.postalCode, addressCountry: site.address.country } }),
+  contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: site.contactEmail, areaServed: marketList.map((x) => x.country), availableLanguage: [...new Set(marketList.map((x) => x.locale))] },
 });
 
 export const websiteLd = () => ({

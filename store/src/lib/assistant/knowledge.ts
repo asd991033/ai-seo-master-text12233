@@ -12,7 +12,7 @@ const qa = (list: unknown): QA[] => (Array.isArray(list) ? (list as QA[]).filter
 /** 線上客服的系統指示：店家資料、運費、退換貨、常見問題與行為規則（依市場語系） */
 export function systemPrompt(m: Market, cats: CategoryNode[], page: { path: string; productSku?: string | null; productName?: string | null }, signedIn = false): string {
   const d = dictFor(m) as unknown as Record<string, Record<string, unknown>>;
-  const en = m.locale === "en", money = moneyFmt(m);
+  const en = m.locale !== "zh-TW", money = moneyFmt(m);
   const faq = [...qa(d.home?.faq), ...qa(d.products?.faq), ...qa(d.guide?.faq)];
   const seen = new Set<string>();
   const faqText = faq.filter((x) => !seen.has(x.q) && seen.add(x.q)).map((x) => `Q: ${x.q}\nA: ${x.a}`).join("\n");
@@ -22,7 +22,7 @@ export function systemPrompt(m: Market, cats: CategoryNode[], page: { path: stri
   const catText = cats.map((c) => `${c.name} [${c.slug}]${c.children.length ? ": " + c.children.map((x) => `${x.name} [${x.slug}]`).join(", ") : ""}`).join("\n");
   const pay = m.payment === "ecpay" ? (en ? "Online payment via ECPay (credit card, Apple Pay, ATM transfer, convenience store). Taiwan-issued cards only." : "線上付款使用綠界 ECPay：信用卡、Apple Pay、ATM 虛擬帳號、超商代碼／條碼（僅限台灣發行的信用卡）。") : "Card payment via Stripe Checkout.";
   const contact = `${site.contactEmail}${en ? "" : `、電話 ${site.contactPhone}`}`;
-  const lang = en ? "English" : "Traditional Chinese (Taiwan), 繁體中文";
+  const lang = ({ fr: "French", es: "Spanish (Spain)", it: "Italian", de: "German (informal du)", "pt-BR": "Brazilian Portuguese" } as Record<string, string>)[m.locale] ?? (en ? "English" : "Traditional Chinese (Taiwan), 繁體中文");
   const here = page.productSku ? `The customer is currently viewing product ${page.productSku} "${page.productName ?? ""}" (path ${page.path}). "This product" means it.` : `The customer is on page ${page.path}.`;
 
   return `You are the online customer-service and design assistant of ${site.brand} (${en ? m.countryName + " store" : "台灣站"}), a custom-printed gifts and branded merchandise shop. Customers choose a product, upload their logo or artwork (or create one with AI), lay it out in the online designer with a live preview, add to cart and pay online. Most products can be ordered from 1 piece; unit price drops with quantity.

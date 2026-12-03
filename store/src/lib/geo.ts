@@ -3,7 +3,11 @@ import ip3country from "ip3country";
 import type { MarketCode } from "@/config/markets";
 
 /** 有站台的國家 → 站台代碼。其他國家不跳轉，留在原本開啟的頁面 */
-const COUNTRY_MARKET: Record<string, MarketCode> = { TW: "tw", US: "us", SG: "sg", MY: "my", AU: "au", AE: "ae", GB: "uk" };
+const COUNTRY_MARKET: Record<string, MarketCode> = {
+  TW: "tw", US: "us", SG: "sg", MY: "my", AU: "au", AE: "ae", GB: "uk",
+  // 歐洲、巴西：同語言的鄰近國家也帶到該語言的站
+  FR: "fr", LU: "fr", MC: "fr", ES: "es", AD: "es", IT: "it", SM: "it", VA: "it", DE: "de", AT: "de", LI: "de", BR: "br",
+};
 
 let ready = false;
 /** IP（目前只支援 IPv4）→ 兩碼國碼；查不到回傳 null */

@@ -56,7 +56,7 @@ ${CHARACTERS.map((c) => `  - [${c.name} ${c.nick.zh}](${base}/characters/${c.key
 
 ## International stores (English)
 ${site.brand} also sells to these countries in English, with prices in local currency, card payment via Stripe and flat-rate delivery:
-${marketList.filter((x) => x.locale === "en").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch`).join("\n")}
+${marketList.filter((x) => x.locale !== "zh-TW").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch`).join("\n")}
 
 ## 商品分類
 ${cats.filter((c) => c.count > 0).map((c) => `- [${c.name}](${base}/products?category=${encodeURIComponent(c.slug)})：${c.count} 款${c.children.length ? `（${c.children.map((k) => `[${k.name}](${base}/products?category=${encodeURIComponent(k.slug)})`).join("、")}）` : ""}`).join("\n")}

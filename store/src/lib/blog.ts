@@ -18,7 +18,7 @@ export const otherPosts = (id: number, limit = 3) =>
 
 export const fmtPostDate = (ts: number) => {
   const m = currentMarket();
-  return new Date(ts * 1000).toLocaleDateString(m.locale === "en" ? m.lang : "zh-TW", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" });
+  return new Date(ts * 1000).toLocaleDateString(m.locale !== "zh-TW" ? m.lang : "zh-TW", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Taipei" });
 };
 
 /** 從內文的「FAQ／常見問題」段落取出問答（### 問題 + 後面的段落），給 FAQ 結構化資料用 */

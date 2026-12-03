@@ -4,6 +4,10 @@ import { t } from "@/i18n";
 import { site } from "@/config/site";
 import { telE164, alts, breadcrumbLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { tr } from "@/lib/tr";
+import { currentMarket as __cm } from "@/market/server";
+/** 法、西、義、德、巴西站：英文文案翻成當地語言 */
+const T = (s: string) => tr(s, __cm().locale);
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
@@ -14,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const UPDATED = "2026-11-23";
 
 export default async function ReturnsPage() {
-  const en = (await initMarket()).locale === "en";
+  const en = (await initMarket()).locale !== "zh-TW";
   const r = t.returns;
   return (
     <div className="container-x py-12 md:py-16">

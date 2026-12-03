@@ -5,6 +5,8 @@ import { currentMarket } from "@/market/server";
 import type { Market } from "@/config/markets";
 import { getProductsByIds, type ProductFull } from "./catalog";
 import { flatQuote, priceRange, tiersFor, variantKey, type PrintSelection } from "./pricing";
+import { tr } from "./tr";
+import type { Locale } from "@/config/markets";
 
 const { designProducts, designs } = schema;
 
@@ -35,11 +37,15 @@ export type DesignFull = DesignCard & {
 type Row = typeof designProducts.$inferSelect;
 type DesignRow = { id: string; previewUrl: string | null; data: (typeof designs.$inferSelect)["data"] };
 
-const loc = (r: Row, en: boolean) => ({
-  title: (en && r.titleEn) || r.title,
-  description: (en && r.descriptionEn) || r.description,
-  style: (en && r.styleEn) || r.style,
-});
+/** 設計款文字：中文站用中文；海外站用英文，法、西、義、德、巴西站再翻成當地語言 */
+const loc = (r: Row, locale: Locale) => {
+  const en = locale !== "zh-TW";
+  return {
+    title: tr((en && r.titleEn) || r.title, locale),
+    description: tr((en && r.descriptionEn) || r.description, locale),
+    style: tr((en && r.styleEn) || r.style, locale),
+  };
+};
 
 /** 每一面的示意圖（排版器產生），沒有時用整體預覽圖 */
 const mockupsOf = (d: DesignRow | undefined) => {
@@ -97,8 +103,8 @@ function ipPrice(p: ProductFull, d: DesignRow | undefined, colorName: string | n
   } catch { return null; }
 }
 
-function card(r: Row, p: ProductFull, d: DesignRow | undefined, en: boolean, digits = 0): DesignCard {
-  const l = loc(r, en);
+function card(r: Row, p: ProductFull, d: DesignRow | undefined, locale: Locale, digits = 0): DesignCard {
+  const l = loc(r, locale);
   return { slug: r.slug, title: l.title, style: l.style, image: r.coverImage ?? mockupsOf(d)[0] ?? null, productId: p.id, productName: p.name, fromPrice: r.character ? ipPrice(p, d, r.colorName, digits) : fromPrice(p, r.colorName), occasions: r.occasions.split(",").filter(Boolean), kind: r.kind, character: r.character ?? null };
 }
 
@@ -107,7 +113,7 @@ export async function listDesignProducts(opts: { productId?: number; limit?: num
   const conds = [eq(designProducts.active, true), ...(opts.productId ? [eq(designProducts.productId, opts.productId)] : [])];
   const { rows, prods, ds } = await load(and(...conds), opts.limit ?? 200, m);
   // 商品在這個市場沒有販售（例如英文站只賣部分商品）就不列出
-  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale === "en", m.code === "tw" ? 0 : 2)] : []; });
+  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale, m.code === "tw" ? 0 : 2)] : []; });
 }
 
 export async function getDesignProduct(slug: string, m: Market = currentMarket()): Promise<DesignFull | null> {
@@ -117,7 +123,7 @@ export async function getDesignProduct(slug: string, m: Market = currentMarket()
   const { prints, names } = printsOf(p, d);
   const shots = mockupsOf(d);
   return {
-    ...card(r, p, d, m.locale === "en", m.code === "tw" ? 0 : 2), description: loc(r, m.locale === "en").description, designId: r.designId,
+    ...card(r, p, d, m.locale, m.code === "tw" ? 0 : 2), description: loc(r, m.locale).description, designId: r.designId,
     colorName: r.colorName,
     images: [...(r.coverImage ? [r.coverImage] : []), ...shots, ...(r.gallery ?? [])], product: p, prints, faceNames: names,
   };

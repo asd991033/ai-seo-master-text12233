@@ -11,6 +11,16 @@ import { DesignCard } from "@/components/DesignCard";
 import { Slider } from "@/components/Slider";
 import { CHARACTERS, LINE_LABEL } from "@/config/characters";
 import { OCCASIONS, SERIES_PHOTO, occasionByKey, occasionName, occasionTag } from "@/config/occasions";
+import { tr } from "@/lib/tr";
+import { currentMarket as __cm } from "@/market/server";
+/** 法、西、義、德、巴西站：英文文案翻成當地語言 */
+const T = (s: string) => tr(s, __cm().locale);
+/** 送禮建議：法、西…站用英文版翻譯（範例文字是印在商品上的英文，不翻） */
+function guideOf(key: string, en: boolean) {
+  const g = OCCASION_GUIDES[key]?.[en ? "en" : "zh"];
+  if (!g || !en) return g;
+  return { ...g, title: T(g.title), intro: g.intro.map(T), tips: g.tips.map(T), faq: g.faq.map((f) => ({ q: T(f.q), a: T(f.a) })) };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +28,11 @@ type SP = { product?: string; for?: string; type?: string; character?: string };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   await initMarket();
-  const sp = await searchParams, en = currentMarket().locale === "en";
+  const sp = await searchParams, en = currentMarket().locale !== "zh-TW";
   const o = occasionByKey(sp.for);
   if (o) {
-    const g = OCCASION_GUIDES[o.key]?.[en ? "en" : "zh"];
-    return { title: g ? `${g.title}｜${occasionName(o, en)}` : `${occasionName(o, en)}｜${t.designs.gift}`, description: (g?.intro[0] ?? `${occasionTag(o, en)}。${t.designs.giftLead}`).slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
+    const g = guideOf(o.key, en);
+    return { title: g ? `${g.title}｜${((en) ? T(occasionName(o, true)) : occasionName(o, false))}` : `${((en) ? T(occasionName(o, true)) : occasionName(o, false))}｜${t.designs.gift}`, description: (g?.intro[0] ?? `${(en ? T(occasionTag(o, true)) : occasionTag(o, false))}。${t.designs.giftLead}`).slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
   }
   if (sp.type === "gift") return { title: `${t.designs.gift}｜${t.designs.title}`, description: t.designs.giftLead, alternates: alts("/designs?type=gift") };
   if (sp.type === "art") return { title: `${t.designs.art}｜${t.designs.title}`, description: t.designs.artLead, alternates: alts("/designs?type=art") };
@@ -50,7 +60,7 @@ const Row = ({ title, sub, href, list, testId }: { title: string; sub?: string; 
  */
 export default async function DesignsPage({ searchParams }: { searchParams: Promise<SP> }) {
   await initMarket();
-  const en = currentMarket().locale === "en";
+  const en = currentMarket().locale !== "zh-TW";
   const sp = await searchParams;
   const all = await listDesignProducts();
   const gifts = all.filter((d) => d.kind === "gift"), arts = all.filter((d) => d.kind === "art");
@@ -59,19 +69,19 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
   // 原創角色周邊依角色分組
   const artGroups = CHARACTERS.filter((c) => arts.some((d) => d.character === c.key)).map((c) => [c.key, c.name] as const);
   const pid = sp.character ?? "";
-  const guide = occ ? OCCASION_GUIDES[occ.key]?.[en ? "en" : "zh"] ?? null : null;
+  const guide = occ ? guideOf(occ.key, en) ?? null : null;
   const view = occ ? "occasion" : sp.type === "gift" ? "gift" : sp.type === "art" ? "art" : "home";
 
   const crumbs: [string, string][] = [[t.blog.home, "/"], [t.designs.title, "/designs"]];
   if (view === "gift" || view === "occasion") crumbs.push([t.designs.gift, "/designs?type=gift"]);
-  if (occ) crumbs.push([occasionName(occ, en), `/designs?for=${occ.key}`]);
+  if (occ) crumbs.push([((en) ? T(occasionName(occ, true)) : occasionName(occ, false)), `/designs?for=${occ.key}`]);
   if (view === "art") crumbs.push([t.designs.art, "/designs?type=art"]);
   const listed = occ ? gifts.filter((d) => d.occasions.includes(occ.key)) : view === "gift" ? gifts : view === "art" ? (artGroups.some(([id]) => id === pid) ? arts.filter((d) => d.character === pid) : arts) : all;
 
   const occasionChips = (
     <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
       <Link href="/designs?type=gift" className={`shrink-0 ${occ ? "chip" : "chip-on"}`}>{t.designs.all}</Link>
-      {sections.map(({ o }) => <Link key={o.key} href={`/designs?for=${o.key}`} className={`shrink-0 ${occ?.key === o.key ? "chip-on" : "chip"}`}>{occasionName(o, en)}</Link>)}
+      {sections.map(({ o }) => <Link key={o.key} href={`/designs?for=${o.key}`} className={`shrink-0 ${occ?.key === o.key ? "chip-on" : "chip"}`}>{((en) ? T(occasionName(o, true)) : occasionName(o, false))}</Link>)}
     </div>
   );
   const occasionTiles = (
@@ -84,7 +94,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
           )}
           <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
           <span className="absolute inset-x-3 bottom-2.5 text-white">
-            <span className="block text-[15px] leading-tight font-bold">{occasionName(o, en)}</span>
+            <span className="block text-[15px] leading-tight font-bold">{((en) ? T(occasionName(o, true)) : occasionName(o, false))}</span>
             <span className="block text-[11px] opacity-85">{t.designs.count(l.length)}</span>
           </span>
         </Link>
@@ -113,8 +123,8 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
       <JsonLd data={itemListLd(crumbs[crumbs.length - 1][0], listed.slice(0, 50).map((d) => ({ name: d.title, path: `/designs/${d.slug}`, image: d.image ?? undefined })))} />
       {crumbs.length > 2 && <nav className="mb-4 text-xs text-mute">{crumbs.slice(1).map(([n, h], i) => <span key={h}>{i > 0 && " / "}<Link href={h} className="hover:text-ink">{n}</Link></span>)}</nav>}
       <div className="eyebrow">{t.designs.eyebrow}</div>
-      <h1 className="mt-3 text-[32px] md:text-[40px]">{occ ? occasionName(occ, en) : view === "gift" ? t.designs.gift : view === "art" ? t.designs.art : t.designs.title}</h1>
-      <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-mute">{occ ? occasionTag(occ, en) : view === "gift" ? t.designs.giftLead : view === "art" ? t.designs.artLead : t.designs.lead}</p>
+      <h1 className="mt-3 text-[32px] md:text-[40px]">{occ ? ((en) ? T(occasionName(occ, true)) : occasionName(occ, false)) : view === "gift" ? t.designs.gift : view === "art" ? t.designs.art : t.designs.title}</h1>
+      <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-mute">{occ ? (en ? T(occasionTag(occ, true)) : occasionTag(occ, false)) : view === "gift" ? t.designs.giftLead : view === "art" ? t.designs.artLead : t.designs.lead}</p>
 
       {view === "home" && (
         <>
@@ -123,8 +133,8 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
             {arts.length > 0 && entry("/designs?type=art", t.designs.art, t.designs.artLead, SERIES_PHOTO.art, "entry-art")}
           </div>
           {/* 原創角色 */}
-          <h2 className="mt-14 text-[24px] md:text-[30px]">{en ? "Original characters" : "原創角色"}</h2>
-          <p className="mt-1 text-[12.5px] text-mute">{en ? "Meet the Kindmark characters and their collections." : "認識 Kindmark 的原創角色和它們的系列商品。"}</p>
+          <h2 className="mt-14 text-[24px] md:text-[30px]">{en ? T("Original characters") : "原創角色"}</h2>
+          <p className="mt-1 text-[12.5px] text-mute">{en ? T("Meet the Kindmark characters and their collections.") : "認識 Kindmark 的原創角色和它們的系列商品。"}</p>
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5" data-testid="character-tiles">
             {CHARACTERS.map((c, i) => (
               <Link key={c.key} href={`/characters/${c.key}`} className="group block rounded-[26px] p-3 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_40px_-24px_rgba(0,0,0,.45)]" style={{ background: c.theme.bg }}>
@@ -135,9 +145,9 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
                 </span>
                 <span className="block px-2 pt-3 pb-1" style={{ color: c.theme.ink }}>
                   <span className="block text-[24px] leading-none font-black">{c.name}</span>
-                  <span className="mt-1 block text-[12px] font-bold" style={{ color: c.theme.accent }}>{en ? c.nick.en : c.nick.zh}</span>
+                  <span className="mt-1 block text-[12px] font-bold" style={{ color: c.theme.accent }}>{en ? T(c.nick.en) : c.nick.zh}</span>
                   <span className="mt-2 inline-block rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-black">{en ? LINE_LABEL[c.line].en : LINE_LABEL[c.line].zh}</span>
-                  <span className="mt-2 block text-[12px] font-black underline underline-offset-4">{en ? "Shop merch" : "看周邊"} →</span>
+                  <span className="mt-2 block text-[12px] font-black underline underline-offset-4">{en ? T("Shop merch") : "看周邊"} →</span>
                 </span>
               </Link>
             ))}
@@ -147,13 +157,13 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
               <h2 className="mt-14 text-[24px] md:text-[30px]">{t.designs.gift}</h2>
               <p className="mt-1 text-[12.5px] text-mute">{t.designs.giftLead}</p>
               {occasionTiles}
-              {sections.map(({ o, list: l }) => <Row key={o.key} title={occasionName(o, en)} sub={occasionTag(o, en)} href={`/designs?for=${o.key}`} list={l} testId={`occasion-${o.key}`} />)}
+              {sections.map(({ o, list: l }) => <Row key={o.key} title={((en) ? T(occasionName(o, true)) : occasionName(o, false))} sub={(en ? T(occasionTag(o, true)) : occasionTag(o, false))} href={`/designs?for=${o.key}`} list={l} testId={`occasion-${o.key}`} />)}
             </>
           )}
           {arts.length > 0 && (
             <>
-              <h2 className="mt-16 text-[24px] md:text-[30px]">{en ? "Character merch" : "角色周邊"}</h2>
-              {artGroups.map(([id, name]) => <Row key={id} title={en ? `${name} merch` : `${name} 周邊`} href={`/characters/${id}`} list={arts.filter((d) => d.character === id)} testId={`art-${id}`} />)}
+              <h2 className="mt-16 text-[24px] md:text-[30px]">{en ? T("Character merch") : "角色周邊"}</h2>
+              {artGroups.map(([id, name]) => <Row key={id} title={en ? T(`${name} merch`) : `${name} 周邊`} href={`/characters/${id}`} list={arts.filter((d) => d.character === id)} testId={`art-${id}`} />)}
             </>
           )}
           {!all.length && <p className="mt-10 text-sm text-mute">{t.designs.empty}</p>}
@@ -171,13 +181,13 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
               <div>
                 <h2 className="text-[22px] md:text-[26px]">{guide.title}</h2>
                 {guide.intro.map((p, i) => <p key={i} className="mt-3 text-[14px] leading-[1.9] text-ink/85">{p}</p>)}
-                <h3 className="mt-7 text-[16px] font-semibold">{en ? "Which product to choose" : "怎麼挑商品"}</h3>
+                <h3 className="mt-7 text-[16px] font-semibold">{en ? T("Which product to choose") : "怎麼挑商品"}</h3>
                 <ul className="mt-2 space-y-1.5 text-[14px] leading-relaxed">{guide.tips.map((x) => <li key={x} className="flex gap-2"><span className="text-mute">・</span>{x}</li>)}</ul>
-                <h3 className="mt-7 text-[16px] font-semibold">{en ? "What to write" : "可以寫什麼字"}</h3>
+                <h3 className="mt-7 text-[16px] font-semibold">{en ? T("What to write") : "可以寫什麼字"}</h3>
                 <div className="mt-3 flex flex-wrap gap-2">{guide.wording.map((x) => <span key={x} className="rounded-full bg-sand px-3 py-1.5 text-[13px]">{x}</span>)}</div>
               </div>
               <div>
-                <h3 className="text-[16px] font-semibold">{en ? "FAQ" : "常見問題"}</h3>
+                <h3 className="text-[16px] font-semibold">{en ? T("FAQ") : "常見問題"}</h3>
                 <div className="mt-3 divide-y divide-line rounded-[14px] border border-line bg-white">
                   {guide.faq.map((f) => (
                     <details key={f.q} className="group px-4 py-3.5" open>

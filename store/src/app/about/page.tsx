@@ -4,6 +4,10 @@ import { t } from "@/i18n";
 import { site } from "@/config/site";
 import { telE164, alts, breadcrumbLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { tr } from "@/lib/tr";
+import { currentMarket as __cm } from "@/market/server";
+/** 法、西、義、德、巴西站：英文文案翻成當地語言 */
+const T = (s: string) => tr(s, __cm().locale);
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
@@ -12,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** 關於我們：海外站的公司地址只在這一頁顯示（頁尾與其他頁面不顯示） */
 export default async function AboutPage() {
-  const en = (await initMarket()).locale === "en";
+  const en = (await initMarket()).locale !== "zh-TW";
   const a = t.about;
   return (
     <div className="container-x py-12 md:py-16">

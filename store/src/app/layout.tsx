@@ -12,6 +12,7 @@ import { Footer } from "@/components/Footer";
 import { Analytics } from "@/components/Analytics";
 import { MetaPixel } from "@/components/MetaPixel";
 import { ChatWidget } from "@/components/ChatWidget";
+import { marketReady } from "@/lib/market-ready";
 
 /**
  * 英文字型 Inter 放在站內（不再向 Google Fonts 下載），中文用各裝置內建的黑體
@@ -31,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: alts(currentPath()),
     openGraph: { siteName: site.brand, locale: m.lang.replace("-", "_"), type: "website", images: ["/eg/hero-2.jpg"] },
     twitter: { card: "summary_large_image" },
-    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
+    // 新語系站翻譯完成前先不讓搜尋引擎收錄
+    robots: marketReady(m) ? { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } } : { index: false, follow: true },
     // Google Search Console 的網站驗證碼
     ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
   };

@@ -1,8 +1,9 @@
 import { localize, marketOf } from "@/config/markets";
+import { mailCopy } from "@/i18n/mail";
 
 /** 物流追蹤頁（17TRACK 會自動辨識物流商；HiCustom 的線路不固定，所以用通用查詢頁） */
 export function trackingUrl(trackingNo: string, locale: string): string {
-  return `https://t.17track.net/${locale === "en" ? "en" : "zh-hant"}#nums=${encodeURIComponent(trackingNo.trim())}`;
+  return `https://t.17track.net/${locale === "zh-TW" ? "zh-hant" : ({ fr: "fr", es: "es", it: "it", de: "de", "pt-BR": "pt" } as Record<string, string>)[locale] ?? "en"}#nums=${encodeURIComponent(trackingNo.trim())}`;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -31,7 +32,7 @@ const COPY = {
 
 /** 出貨通知信的主旨、HTML 與純文字 */
 export function shipMail(o: Order, items: Item[], origin: string, brand: string) {
-  const m = marketOf(o.market), c = m.locale === "en" ? COPY.en : COPY.zh;
+  const m = marketOf(o.market), c = mailCopy(m.locale, "ship", COPY);
   const orderUrl = `${origin}${localize(`/orders/${o.orderNo}`, m)}${o.accessKey ? `?key=${o.accessKey}` : ""}`;
   const no = (o.trackingNo ?? "").trim(), carrier = (o.trackingCarrier ?? "").trim();
   const trackUrl = no ? trackingUrl(no, m.locale) : orderUrl;

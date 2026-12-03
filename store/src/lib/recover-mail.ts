@@ -1,4 +1,5 @@
 import { localize, marketOf, moneyFmtOf } from "@/config/markets";
+import { mailCopy } from "@/i18n/mail";
 
 /** 未付款提醒的時程：下單後 1 小時、24 小時各寄一封 */
 export const REMIND_AFTER_HOURS = [1, 24];
@@ -39,7 +40,7 @@ const COPY = {
 
 /** 組出第 n 封提醒信（n = 1..3）的主旨、HTML 與純文字 */
 export function recoverMail(o: Order, items: Item[], n: number, origin: string, brand: string, lineUrl?: string | null) {
-  const m = marketOf(o.market), c = m.locale === "en" ? COPY.en : COPY.zh, money = moneyFmtOf(o.currency), i = Math.min(Math.max(n, 1), c.subject.length) - 1;
+  const m = marketOf(o.market), c = mailCopy(m.locale, "recover", COPY), money = moneyFmtOf(o.currency), i = Math.min(Math.max(n, 1), c.subject.length) - 1;
   const chatUrl = `${origin}${localize("/", m)}?chat=1`;
   const line = lineUrl && /^https:\/\//.test(lineUrl) ? lineUrl : null;
   const key = o.accessKey ? `?key=${o.accessKey}` : "";

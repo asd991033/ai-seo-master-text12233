@@ -1,0 +1,118 @@
+import "server-only";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import path from "node:path";
+import type { Locale } from "@/config/markets";
+
+/**
+ * 商品內容的多語系翻譯（法、西、義、德、巴西葡文）。英文是原文：
+ *   tr(英文, 語系) → 有翻譯就回傳翻譯，沒有就先回傳英文並排入待翻譯清單；
+ *   定時工作 translatePending() 用 Gemini 分批翻譯，結果存在磁碟（I18N_DIR，預設在 STORAGE_DIR 旁的 i18n 資料夾），重啟不會遺失。
+ * 版本庫裡的 catalog/i18n/<語系>.json.gz 是預先翻好的種子，會先載入。
+ */
+export const TR_LOCALES = ["fr", "es", "it", "de", "pt-BR"] as const;
+export type TrLocale = (typeof TR_LOCALES)[number];
+const LANG_NAME: Record<TrLocale, string> = { fr: "French (France)", es: "Spanish (Spain)", it: "Italian (Italy)", de: "German (Germany, informal du)", "pt-BR": "Brazilian Portuguese" };
+export const isTrLocale = (l: string): l is TrLocale => (TR_LOCALES as readonly string[]).includes(l);
+
+const dir = () => path.resolve(process.env.I18N_DIR?.trim() || path.join(path.resolve(process.env.STORAGE_DIR ?? "./data/files"), "..", "i18n"));
+const caches = new Map<TrLocale, Map<string, string>>();
+const pending = new Map<TrLocale, Set<string>>();
+
+function cache(l: TrLocale): Map<string, string> {
+  let c = caches.get(l);
+  if (c) return c;
+  c = new Map();
+  try { for (const [k, v] of Object.entries(JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), "catalog", "i18n", `${l}.json.gz`))).toString("utf8")) as Record<string, string>)) c.set(k, v); } catch { /* 沒有種子檔 */ }
+  try { for (const [k, v] of Object.entries(JSON.parse(readFileSync(path.join(dir(), `${l}.json`), "utf8")) as Record<string, string>)) c.set(k, v); } catch { /* 還沒有翻譯檔 */ }
+  caches.set(l, c);
+  return c;
+}
+function save(l: TrLocale) {
+  const d = dir();
+  if (!existsSync(d)) mkdirSync(d, { recursive: true });
+  const f = path.join(d, `${l}.json`);
+  writeFileSync(`${f}.tmp`, JSON.stringify(Object.fromEntries(cache(l))));
+  renameSync(`${f}.tmp`, f);
+}
+
+const SKIP = /^[\s\d.,:;/×x*+\-–—%()#&'"’]*$/;
+/** 英文字串翻成指定語系（英文、中文站原樣回傳）。還沒翻好時回傳英文 */
+export function tr(text: string, locale: Locale | string): string {
+  if (!text || !isTrLocale(locale)) return text;
+  const key = text.trim();
+  if (!key || SKIP.test(key) || key.length > 4000) return text;
+  const hit = cache(locale).get(key);
+  if (hit) return text.replace(key, hit);
+  let p = pending.get(locale);
+  if (!p) pending.set(locale, (p = new Set()));
+  if (p.size < 20000) p.add(key);
+  return text;
+}
+/** 多行文字逐行翻譯（商品說明、規格） */
+export const trLines = (text: string | null | undefined, locale: Locale | string) => (text && isTrLocale(locale) ? text.split("\n").map((l) => tr(l, locale)).join("\n") : text ?? "");
+
+/** 要預先翻好的英文原文（商品名、說明、選項用語、設計款…）；由各模組註冊 */
+const sources: (() => string[])[] = [];
+export const registerSource = (f: () => string[]) => { sources.push(f); };
+
+async function translateBatch(l: TrLocale, items: string[]): Promise<string[] | null> {
+  const key = process.env.AI_IMAGE_API_KEY?.trim();
+  if (!key) return null;
+  const base = (process.env.AI_IMAGE_API_BASE?.trim() || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
+  const model = process.env.AI_TRANSLATE_MODEL?.trim() || "gemini-2.5-flash";
+  const prompt = `You translate the English UI and product texts of Kindmark, an online shop for custom printed gifts and merchandise (printed on demand, one-piece minimum), into ${LANG_NAME[l]}.
+Rules: natural, concise e-commerce wording a local shopper would search for; keep brand and character names (Kindmark, Moffle, Jellie, Peeko, Nibbo, HiCustom), SKUs, numbers, units, sizes like "2x3 Ft" or "11oz", quoted sample texts that are printed on products (e.g. 'Best Mom Ever', "Love, Emma") and any markup unchanged. Do not add explanations.
+Return ONLY a JSON array of ${items.length} strings, the translations in the same order.
+Input:
+${JSON.stringify(items)}`;
+  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const out = JSON.parse(j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "null") as unknown;
+  return Array.isArray(out) && out.length === items.length && out.every((x) => typeof x === "string") ? (out as string[]) : null;
+}
+
+let running = false;
+/**
+ * 定時工作：每個語系最多翻 maxPerLocale 句（先翻客人實際看到但還沒翻的，再翻其餘商品內容）。回傳這輪翻了幾句。
+ */
+export async function translatePending(maxPerLocale = 1200): Promise<number> {
+  if (running || !process.env.AI_IMAGE_API_KEY?.trim()) return 0;
+  running = true;
+  let done = 0;
+  try {
+    const all = [...new Set(sources.flatMap((f) => { try { return f(); } catch { return []; } }).map((s) => s.trim()).filter((s) => s && !SKIP.test(s) && s.length <= 4000))];
+    for (const l of TR_LOCALES) {
+      const c = cache(l), seen = pending.get(l) ?? new Set<string>();
+      const todo = [...new Set([...seen, ...all])].filter((s) => !c.has(s)).slice(0, maxPerLocale);
+      for (let i = 0; i < todo.length; ) {
+        // 一批約 40 句或 6000 字
+        const batch: string[] = [];
+        for (let n = 0; i < todo.length && batch.length < 40 && n + todo[i].length < 6000; i++) { batch.push(todo[i]); n += todo[i].length; }
+        if (!batch.length) batch.push(todo[i++]);
+        try {
+          const out = await translateBatch(l, batch);
+          if (!out) continue;
+          batch.forEach((s, k) => { if (out[k].trim()) c.set(s, out[k].trim()); seen.delete(s); });
+          done += batch.length;
+          save(l);
+        } catch (e) {
+          console.error(`[i18n] ${l} batch failed`, (e as Error).message);
+          await new Promise((r) => setTimeout(r, 5000));
+        }
+      }
+    }
+  } finally { running = false; }
+  return done;
+}
+
+/** 翻譯進度（後台與檢查用） */
+export function trStats() {
+  const all = new Set(sources.flatMap((f) => { try { return f(); } catch { return []; } }).map((s) => s.trim()).filter(Boolean));
+  return Object.fromEntries(TR_LOCALES.map((l) => { const c = cache(l); return [l, { done: [...all].filter((s) => c.has(s)).length, total: all.size }]; }));
+}

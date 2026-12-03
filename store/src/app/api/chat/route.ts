@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   const page = { path: typeof body?.page?.path === "string" ? body.page.path.slice(0, 200) : "/", productSku: typeof body?.page?.sku === "string" ? body.page.sku.slice(0, 30) : null, productName: typeof body?.page?.name === "string" ? body.page.name.slice(0, 120) : null };
 
   return withMarket(typeof body?.market === "string" ? body.market : null, async (m) => {
-    const en = m.locale === "en";
+    const en = m.locale !== "zh-TW";
     // 已轉真人客服：AI 暫停，只記錄客戶訊息，等後台回覆
     const sess = sessionId !== "anon" ? await ensureSession(sessionId, m.code) : null;
     if (sess) await touchUser(sessionId);

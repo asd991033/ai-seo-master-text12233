@@ -310,7 +310,7 @@ export function ChatWidget() {
           className={`fixed z-40 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} items-center gap-1.5 bg-ink font-medium text-white shadow-lg transition hover:bg-black max-lg:top-1/2 max-lg:right-0 max-lg:-translate-y-1/2 max-lg:rounded-l-xl max-lg:px-2 max-lg:py-3 max-lg:flex-col max-lg:text-[13px] lg:right-6 lg:bottom-6 lg:flex lg:gap-2 lg:rounded-full lg:px-4 lg:py-3 lg:text-sm`}>
           <span aria-hidden className="text-base">✦</span>
           {/* 手機：貼在右側中間的直式標籤（中文一字一行，英文顯示簡短的 Chat） */}
-          <span className="flex flex-col items-center leading-[1.15] lg:hidden">{m.locale === "en" ? <span className="text-[11px]">Chat</span> : [...c.open].map((ch, k) => <span key={k}>{ch}</span>)}</span>
+          <span className="flex flex-col items-center leading-[1.15] lg:hidden">{m.locale !== "zh-TW" ? <span className="text-[11px]">Chat</span> : [...c.open].map((ch, k) => <span key={k}>{ch}</span>)}</span>
           <span className="hidden lg:inline">{c.open}</span>
           {!!state.unread && <span className="absolute -top-1.5 grid h-5 min-w-5 max-lg:-left-1.5 lg:-right-1 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white" data-testid="chat-unread">{state.unread}</span>}
         </button>
@@ -493,7 +493,7 @@ export function ChatWidget() {
                   <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="chat-styles">
                     <button type="button" disabled={!!busy} onClick={() => send(c.cutoutMsg)} className="shrink-0 rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold whitespace-nowrap disabled:opacity-40" data-testid="chat-cutout">✂ {c.cutout}</button>
                     <button type="button" disabled={!!busy} onClick={() => send(c.originalMsg)} className="shrink-0 rounded-full border border-ink/40 bg-white px-3 py-1.5 text-xs whitespace-nowrap disabled:opacity-40">{c.original}</button>
-                    {styles.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => send(c.styleMsg(m.locale === "en" ? s.en : s.zh))} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white disabled:opacity-40">{m.locale === "en" ? s.en : s.zh}</button>)}
+                    {styles.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => send(c.styleMsg(m.locale !== "zh-TW" ? s.en : s.zh))} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-xs whitespace-nowrap text-white disabled:opacity-40">{m.locale !== "zh-TW" ? s.en : s.zh}</button>)}
                   </div>
                 )}
               </div>

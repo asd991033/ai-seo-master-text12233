@@ -1,10 +1,12 @@
 /**
- * 各國市場設定。台灣站在根目錄，其他國家用子目錄（/sg、/my、/au、/ae、/uk），內容為英文。
+ * 各國市場設定。台灣站在根目錄，其他國家用子目錄（/sg、/my、/au、/ae、/uk 為英文；/fr 法文、/es 西班牙文、/it 義大利文、/de 德文、/br 巴西葡萄牙文）。
  * 商品成本與定價以新台幣維護，海外站依匯率換算成當地幣別；匯率與運費可用環境變數覆寫：
  *   NEXT_PUBLIC_FX_SGD=0.0407（1 新台幣換多少當地幣）、NEXT_PUBLIC_SHIP_SG=9.9,80（運費,免運門檻）、NEXT_PUBLIC_PRICE_US=1.5（價格倍率）
  */
-export type MarketCode = "tw" | "us" | "sg" | "my" | "au" | "ae" | "uk";
-export type Locale = "zh-TW" | "en";
+export type MarketCode = "tw" | "us" | "sg" | "my" | "au" | "ae" | "uk" | "fr" | "es" | "it" | "de" | "br";
+export type Locale = "zh-TW" | "en" | "fr" | "es" | "it" | "de" | "pt-BR";
+/** 非中文站：英文是內容的原文，其他語系由英文翻譯而來 */
+export const isZh = (l: Locale) => l === "zh-TW";
 export type Market = {
   code: MarketCode;
   /** 網址前綴，台灣是空字串 */
@@ -30,7 +32,8 @@ export type Market = {
 const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
 function ship(cc: string, fee: number, freeOver: number, days: string) {
   // NEXT_PUBLIC_ 開頭的變數才會進到瀏覽器端，這裡兩種都讀
-  const raw = { SG: process.env.NEXT_PUBLIC_SHIP_SG, MY: process.env.NEXT_PUBLIC_SHIP_MY, AU: process.env.NEXT_PUBLIC_SHIP_AU, AE: process.env.NEXT_PUBLIC_SHIP_AE, GB: process.env.NEXT_PUBLIC_SHIP_GB, US: process.env.NEXT_PUBLIC_SHIP_US }[cc];
+  const raw = { SG: process.env.NEXT_PUBLIC_SHIP_SG, MY: process.env.NEXT_PUBLIC_SHIP_MY, AU: process.env.NEXT_PUBLIC_SHIP_AU, AE: process.env.NEXT_PUBLIC_SHIP_AE, GB: process.env.NEXT_PUBLIC_SHIP_GB, US: process.env.NEXT_PUBLIC_SHIP_US,
+    FR: process.env.NEXT_PUBLIC_SHIP_FR, ES: process.env.NEXT_PUBLIC_SHIP_ES, IT: process.env.NEXT_PUBLIC_SHIP_IT, DE: process.env.NEXT_PUBLIC_SHIP_DE, BR: process.env.NEXT_PUBLIC_SHIP_BR }[cc];
   const [f, o] = (raw ?? "").split(",").map(Number);
   return { fee: Number.isFinite(f) && raw ? f : fee, freeOver: Number.isFinite(o) ? o : freeOver, days };
 }
@@ -45,6 +48,11 @@ export const markets: Record<MarketCode, Market> = {
   my: { code: "my", dial: "+60", prefix: "/my", locale: "en", lang: "en-MY", country: "MY", countryName: "Malaysia", currency: "MYR", symbol: "RM", rate: num(process.env.NEXT_PUBLIC_FX_MYR, 0.133), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_MY, 1), payment: "stripe", shipping: ship("MY", 22, 200, "7–12") },
   au: { code: "au", dial: "+61", prefix: "/au", locale: "en", lang: "en-AU", country: "AU", countryName: "Australia", currency: "AUD", symbol: "A$", rate: num(process.env.NEXT_PUBLIC_FX_AUD, 0.048), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_AU, 1.3), payment: "stripe", shipping: ship("AU", 9.99, 99, "8–14") },
   ae: { code: "ae", dial: "+971", prefix: "/ae", locale: "en", lang: "en-AE", country: "AE", countryName: "United Arab Emirates", currency: "AED", symbol: "AED ", rate: num(process.env.NEXT_PUBLIC_FX_AED, 0.116), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_AE, 1), payment: "stripe", shipping: ship("AE", 32, 300, "8–14") },
+  fr: { code: "fr", dial: "+33", prefix: "/fr", locale: "fr", lang: "fr-FR", country: "FR", countryName: "France", currency: "EUR", symbol: "€", rate: num(process.env.NEXT_PUBLIC_FX_EUR, 0.0288), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_FR, 1.5), payment: "stripe", shipping: ship("FR", 5.99, 60, "8–14") },
+  es: { code: "es", dial: "+34", prefix: "/es", locale: "es", lang: "es-ES", country: "ES", countryName: "España", currency: "EUR", symbol: "€", rate: num(process.env.NEXT_PUBLIC_FX_EUR, 0.0288), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_ES, 1.5), payment: "stripe", shipping: ship("ES", 5.99, 60, "8–14") },
+  it: { code: "it", dial: "+39", prefix: "/it", locale: "it", lang: "it-IT", country: "IT", countryName: "Italia", currency: "EUR", symbol: "€", rate: num(process.env.NEXT_PUBLIC_FX_EUR, 0.0288), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_IT, 1.5), payment: "stripe", shipping: ship("IT", 5.99, 60, "8–14") },
+  de: { code: "de", dial: "+49", prefix: "/de", locale: "de", lang: "de-DE", country: "DE", countryName: "Deutschland", currency: "EUR", symbol: "€", rate: num(process.env.NEXT_PUBLIC_FX_EUR, 0.0288), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_DE, 1.5), payment: "stripe", shipping: ship("DE", 5.99, 60, "8–14") },
+  br: { code: "br", dial: "+55", prefix: "/br", locale: "pt-BR", lang: "pt-BR", country: "BR", countryName: "Brasil", currency: "BRL", symbol: "R$", rate: num(process.env.NEXT_PUBLIC_FX_BRL, 0.172), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_BR, 1.5), payment: "stripe", shipping: ship("BR", 39.9, 399, "12–20") },
   uk: { code: "uk", dial: "+44", prefix: "/uk", locale: "en", lang: "en-GB", country: "GB", countryName: "United Kingdom", currency: "GBP", symbol: "£", rate: num(process.env.NEXT_PUBLIC_FX_GBP, 0.0238), priceFactor: num(process.env.NEXT_PUBLIC_PRICE_GB, 1.5), payment: "stripe", shipping: ship("GB", 4.99, 50, "8–14") },
 };
 export const marketList = Object.values(markets);
@@ -69,7 +77,11 @@ export function localize(href: string, m: Market): string {
 /** 新台幣金額換成當地幣別，並套用該市場的價格倍率（四捨五入到小數兩位） */
 export const toLocal = (twd: number, m: Market) => (m.rate === 1 && m.priceFactor === 1 ? twd : Math.round((twd * m.rate * m.priceFactor + Number.EPSILON) * 100) / 100);
 
-export function moneyFmt(m: Pick<Market, "symbol" | "currency">) {
+/** 歐元、巴西幣用當地寫法（12,50 €、R$ 12,50）；其他幣別維持「符號＋數字」 */
+const LOCAL_MONEY: Record<string, string> = { EUR: "fr-FR", BRL: "pt-BR" };
+export function moneyFmt(m: Pick<Market, "symbol" | "currency"> & { lang?: string }) {
+  const loc = LOCAL_MONEY[m.currency] ? (m.lang && /^(fr|es|it|de|pt)/.test(m.lang) ? m.lang : LOCAL_MONEY[m.currency]) : null;
+  if (loc) { const cf = new Intl.NumberFormat(loc, { style: "currency", currency: m.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n: number) => cf.format(n).replace(/\u202f|\u00a0/g, " "); }
   const nf = new Intl.NumberFormat("en-US", { minimumFractionDigits: m.currency === "TWD" ? 0 : 2, maximumFractionDigits: 2 });
   return (n: number) => `${m.symbol}${nf.format(n)}`;
 }
@@ -79,7 +91,7 @@ export const fmtNum = (n: number) => new Intl.NumberFormat("en-US", { maximumFra
 
 /** 結帳時可選的電話國碼：各國站的國碼排前面，其餘是常見國家 */
 export const DIAL_CODES: [string, string][] = [
-  ["+886", "TW"], ["+1", "US/CA"], ["+65", "SG"], ["+60", "MY"], ["+61", "AU"], ["+971", "AE"], ["+44", "UK"],
+  ["+886", "TW"], ["+1", "US/CA"], ["+65", "SG"], ["+60", "MY"], ["+61", "AU"], ["+971", "AE"], ["+44", "UK"], ["+55", "BR"],
   ["+852", "HK"], ["+853", "MO"], ["+86", "CN"], ["+81", "JP"], ["+82", "KR"], ["+66", "TH"], ["+84", "VN"], ["+63", "PH"], ["+62", "ID"], ["+91", "IN"],
   ["+64", "NZ"], ["+966", "SA"], ["+974", "QA"], ["+965", "KW"], ["+973", "BH"], ["+968", "OM"], ["+353", "IE"], ["+33", "FR"], ["+49", "DE"], ["+34", "ES"], ["+39", "IT"], ["+31", "NL"],
 ];
@@ -110,5 +122,7 @@ export const BULK_URLS: Record<string, string> = {
   us: "https://www.ethergifts8.com",
   au: "https://ethercustom.com",
   ae: "https://etherdesigns.ae",
+  // 歐洲、巴西沒有當地的企業採購網站，先導到英文（美國）站
+  fr: "https://www.ethergifts8.com", es: "https://www.ethergifts8.com", it: "https://www.ethergifts8.com", de: "https://www.ethergifts8.com", br: "https://www.ethergifts8.com",
 };
 export const bulkUrl = (code: string) => BULK_URLS[code] ?? BULK_URLS.tw;

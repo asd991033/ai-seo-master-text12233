@@ -42,6 +42,20 @@ export function start() {
       console.error("[stripe] webhook setup failed", e);
     }
   }, 15 * 1000);
+  // 法、西、義、德、巴西站：商品內容翻譯（第一次會花一段時間，翻完之後只處理新增的內容）
+  const translate = async () => {
+    try {
+      const { registerTrSources } = await import("@/lib/tr-sources");
+      const { translatePending } = await import("@/lib/tr");
+      registerTrSources();
+      const n = await translatePending();
+      if (n) console.log(`[i18n] translated ${n} string(s)`);
+    } catch (e) {
+      console.error("[i18n] translate job failed", e);
+    }
+  };
+  setTimeout(translate, 90 * 1000);
+  setInterval(translate, 10 * 60 * 1000);
   g.__supplierTimer = setInterval(run, 30 * 60 * 1000);
   setTimeout(run, 60 * 1000);
 
