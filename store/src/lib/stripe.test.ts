@@ -7,6 +7,8 @@ test("金額換成最小單位", () => {
   assert.equal(toMinor(19.99), 1999);
   assert.equal(toMinor(0.07 * 3), 21);
   assert.equal(toMinor(120), 12000);
+  assert.equal(toMinor(1728, "JPY"), 1728, "日圓沒有小數");
+  assert.equal(toMinor(15800, "krw"), 15800);
 });
 
 test("Checkout Session 欄位", () => {

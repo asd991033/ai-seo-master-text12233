@@ -7,6 +7,7 @@ import { flatShipping, packItems, quoteAllModes, type Pack, type ShipQuote } fro
 import { currentMarket } from "@/market/server";
 import { destinationList, isDestination, shippingTo } from "@/config/destinations";
 import { t } from "@/i18n";
+import { digitsOf } from "@/config/markets";
 
 export type CartLineInput = { id: string; productId: number; qty: number; prints: PrintSelection[]; colorName?: string | null; sizeName?: string | null; designId?: string | null };
 
@@ -77,7 +78,7 @@ export async function priceCart(inputs: CartLineInput[], zoneCode: string | null
   const byId = new Map(products.map((p) => [p.id, p]));
   // 角色 IP 周邊：固定單價（一件售價加 20%），沒有數量折扣
   const ipDesigns = await ipDesignIds(inputs.map((i) => i.designId).filter((x): x is string => !!x));
-  const digits = m.code === "tw" ? 0 : 2;
+  const digits = digitsOf(m.currency);
   const lines: PricedLine[] = inputs.map((i) => {
     const product = byId.get(i.productId);
     if (!product) return { id: i.id, ok: false, error: t.cart.lineError };

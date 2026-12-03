@@ -7,6 +7,7 @@ import { getProductsByIds, type ProductFull } from "./catalog";
 import { flatQuote, priceRange, tiersFor, variantKey, type PrintSelection } from "./pricing";
 import { tr } from "./tr";
 import type { Locale } from "@/config/markets";
+import { digitsOf } from "@/config/markets";
 
 const { designProducts, designs } = schema;
 
@@ -113,7 +114,7 @@ export async function listDesignProducts(opts: { productId?: number; limit?: num
   const conds = [eq(designProducts.active, true), ...(opts.productId ? [eq(designProducts.productId, opts.productId)] : [])];
   const { rows, prods, ds } = await load(and(...conds), opts.limit ?? 200, m);
   // 商品在這個市場沒有販售（例如英文站只賣部分商品）就不列出
-  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale, m.code === "tw" ? 0 : 2)] : []; });
+  return rows.flatMap((r) => { const p = prods.get(r.productId); return p ? [card(r, p, ds.get(r.designId), m.locale, digitsOf(m.currency))] : []; });
 }
 
 export async function getDesignProduct(slug: string, m: Market = currentMarket()): Promise<DesignFull | null> {
@@ -123,7 +124,7 @@ export async function getDesignProduct(slug: string, m: Market = currentMarket()
   const { prints, names } = printsOf(p, d);
   const shots = mockupsOf(d);
   return {
-    ...card(r, p, d, m.locale, m.code === "tw" ? 0 : 2), description: loc(r, m.locale).description, designId: r.designId,
+    ...card(r, p, d, m.locale, digitsOf(m.currency)), description: loc(r, m.locale).description, designId: r.designId,
     colorName: r.colorName,
     images: [...(r.coverImage ? [r.coverImage] : []), ...shots, ...(r.gallery ?? [])], product: p, prints, faceNames: names,
   };

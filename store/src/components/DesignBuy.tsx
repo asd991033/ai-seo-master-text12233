@@ -5,6 +5,7 @@ import { metaTrack, track } from "@/lib/track";
 import { useMarket, useMoney, useNav, useT } from "@/market/client";
 import { flatQuote, quoteLine, QuoteError, variantKey, type PrintSelection, type ProductPricing } from "@/lib/pricing";
 import { saveDraft, useCart } from "@/lib/cart";
+import { digitsOf } from "@/config/markets";
 
 export type DesignBuyProps = {
   title: string;
@@ -30,7 +31,7 @@ export function DesignBuy({ d }: { d: DesignBuyProps }) {
   const qty = Number(qtyText);
   const variant = variantKey(d.colorName, size);
   const { quote, error } = useMemo(() => {
-    try { return { quote: d.ip ? flatQuote(p.pricing, qty, d.prints, variant, market.code === "tw" ? 0 : 2) : quoteLine(p.pricing, qty, d.prints, variant), error: null }; }
+    try { return { quote: d.ip ? flatQuote(p.pricing, qty, d.prints, variant, digitsOf(market.currency)) : quoteLine(p.pricing, qty, d.prints, variant), error: null }; }
     catch (e) { return { quote: null, error: e instanceof QuoteError ? t.errors.quote[e.code] ?? e.message : String(e) }; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qty, variant]);

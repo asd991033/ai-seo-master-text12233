@@ -12,10 +12,14 @@ test("任何站都能選寄到其他國家，運費換算成目前站的幣別",
   // 法國站寄荷蘭（其他歐盟國家）= 法國站同一套
   assert.deepEqual(shippingTo("NL", markets.fr), { fee: markets.fr.shipping.fee, freeOver: markets.fr.shipping.freeOver, days: "8–14" });
   // 法國站寄日本：用亞洲區美元運費換算成歐元
-  const jp = shippingTo("JP", markets.fr)!;
-  assert.ok(jp.fee > 5 && jp.fee < 12 && jp.days === "7–12");
+  const hk = shippingTo("HK", markets.fr)!;
+  assert.ok(hk.fee > 5 && hk.fee < 12 && hk.days === "7–12");
   assert.equal(shippingTo("XX", markets.fr), null);
   assert.ok(isDestination("BR") && !isDestination("EU"));
+  // 日本站：日圓沒有小數；法國站寄日本用日本站的運費換算
+  assert.deepEqual(shippingTo("JP", markets.jp), { ...markets.jp.shipping });
+  assert.ok(Number.isInteger(shippingTo("FR", markets.jp)!.fee));
+  assert.equal(shippingTo("JP", markets.fr)!.days, markets.jp.shipping.days);
   assert.equal(countryName("JP", "zh-TW"), "日本");
   assert.equal(destinationList(markets.de)[0].code, "DE", "目前站的國家排第一");
 });

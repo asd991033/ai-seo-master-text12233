@@ -3,7 +3,7 @@ import { mailCopy } from "@/i18n/mail";
 
 /** 物流追蹤頁（17TRACK 會自動辨識物流商；HiCustom 的線路不固定，所以用通用查詢頁） */
 export function trackingUrl(trackingNo: string, locale: string): string {
-  return `https://t.17track.net/${locale === "zh-TW" ? "zh-hant" : ({ fr: "fr", es: "es", it: "it", de: "de", "pt-BR": "pt" } as Record<string, string>)[locale] ?? "en"}#nums=${encodeURIComponent(trackingNo.trim())}`;
+  return `https://t.17track.net/${locale === "zh-TW" ? "zh-hant" : ({ fr: "fr", es: "es", it: "it", de: "de", "pt-BR": "pt", ja: "ja", ko: "ko" } as Record<string, string>)[locale] ?? "en"}#nums=${encodeURIComponent(trackingNo.trim())}`;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

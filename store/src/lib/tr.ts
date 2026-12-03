@@ -10,9 +10,9 @@ import type { Locale } from "@/config/markets";
  *   定時工作 translatePending() 用 Gemini 分批翻譯，結果存在磁碟（I18N_DIR，預設在 STORAGE_DIR 旁的 i18n 資料夾），重啟不會遺失。
  * 版本庫裡的 catalog/i18n/<語系>.json.gz 是預先翻好的種子，會先載入。
  */
-export const TR_LOCALES = ["fr", "es", "it", "de", "pt-BR"] as const;
+export const TR_LOCALES = ["fr", "es", "it", "de", "pt-BR", "ja", "ko"] as const;
 export type TrLocale = (typeof TR_LOCALES)[number];
-const LANG_NAME: Record<TrLocale, string> = { fr: "French (France)", es: "Spanish (Spain)", it: "Italian (Italy)", de: "German (Germany, informal du)", "pt-BR": "Brazilian Portuguese" };
+const LANG_NAME: Record<TrLocale, string> = { fr: "French (France)", es: "Spanish (Spain)", it: "Italian (Italy)", de: "German (Germany, informal du)", "pt-BR": "Brazilian Portuguese", ja: "Japanese (polite です・ます style)", ko: "Korean (polite 해요/합니다 style)" };
 export const isTrLocale = (l: string): l is TrLocale => (TR_LOCALES as readonly string[]).includes(l);
 
 const dir = () => path.resolve(process.env.I18N_DIR?.trim() || path.join(path.resolve(process.env.STORAGE_DIR ?? "./data/files"), "..", "i18n"));

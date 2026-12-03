@@ -51,7 +51,7 @@ export async function applySession(s: StripeSession): Promise<boolean> {
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, orderNo));
   if (!order) return false;
   if (order.paid) return true;
-  if (s.payment_status !== "paid" || s.amount_total !== toMinor(order.total) || (s.currency ?? "").toUpperCase() !== order.currency) return false;
+  if (s.payment_status !== "paid" || s.amount_total !== toMinor(order.total, order.currency) || (s.currency ?? "").toUpperCase() !== order.currency) return false;
   // 加上 paid = false 條件，Webhook 與其他查證同時進來時只會有一個成功，不會重複送單
   const done = await db.update(schema.orders)
     .set({ paid: true, paidAt: Math.floor(Date.now() / 1000), paymentMethod: "stripe", paymentRef: String(s.payment_intent ?? s.id).slice(0, 80), status: order.status === "pending_payment" ? "reviewing" : order.status })

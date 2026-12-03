@@ -4,7 +4,7 @@
  *   - 其他國家：依區域的美元運費換算
  * 純資料與純函式，瀏覽器與伺服器共用。
  */
-import { markets, marketList, type Market, type MarketCode } from "./markets";
+import { digitsOf, markets, marketList, type Market, type MarketCode } from "./markets";
 
 type Rule = { usd?: [fee: number, freeOver: number]; sameAs?: MarketCode; days: string };
 const GROUPS: Record<string, Rule> = {
@@ -24,7 +24,7 @@ const GROUPS: Record<string, Rule> = {
   row: { usd: [14.99, 129], days: "10–20" },
 };
 const AREA: Record<string, string[]> = {
-  asia: ["HK", "MO", "JP", "KR", "TH", "VN", "PH", "ID", "CN", "BN", "KH"],
+  asia: ["HK", "MO", "TH", "VN", "PH", "ID", "CN", "BN", "KH"],
   eu: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "GR", "HU", "IE", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "SE"],
   europe: ["CH", "NO", "IS", "LI", "MC", "AD", "SM"],
   na: ["CA", "MX"],
@@ -54,7 +54,8 @@ export function destinationList(m: Market): { code: string; name: string }[] {
 /** 金額從某個幣別換到目前站的幣別（透過新台幣） */
 const convert = (amount: number, from: Pick<Market, "rate">, to: Market) => {
   const v = (amount / from.rate) * to.rate;
-  return to.currency === "TWD" ? Math.round(v) : Math.round(v * 100) / 100;
+  const f = 10 ** digitsOf(to.currency);
+  return Math.round(v * f) / f;
 };
 
 /** 寄到某個國家的運費規則（目前站的幣別）；不在清單內回傳 null */

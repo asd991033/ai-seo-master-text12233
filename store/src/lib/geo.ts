@@ -6,7 +6,7 @@ import type { MarketCode } from "@/config/markets";
 const COUNTRY_MARKET: Record<string, MarketCode> = {
   TW: "tw", US: "us", SG: "sg", MY: "my", AU: "au", AE: "ae", GB: "uk",
   // 歐洲、巴西：同語言的鄰近國家也帶到該語言的站
-  FR: "fr", LU: "fr", MC: "fr", ES: "es", AD: "es", IT: "it", SM: "it", VA: "it", DE: "de", AT: "de", LI: "de", BR: "br",
+  FR: "fr", LU: "fr", MC: "fr", ES: "es", AD: "es", IT: "it", SM: "it", VA: "it", DE: "de", AT: "de", LI: "de", BR: "br", JP: "jp", KR: "kr",
 };
 
 let ready = false;

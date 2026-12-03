@@ -11,7 +11,8 @@ export const stripeConfig = () => {
 export const stripeEnabled = () => !!stripeConfig();
 
 /** Stripe 的金額用最小單位（分）；這幾個市場的幣別都是兩位小數 */
-export const toMinor = (amount: number) => Math.round(amount * 100);
+/** Stripe 的最小單位：日圓、韓圓等沒有小數的幣別就是原數字，其他乘以 100 */
+export const toMinor = (amount: number, currency = "") => (["JPY", "KRW", "TWD"].includes(currency.toUpperCase()) ? Math.round(amount) : Math.round(amount * 100));
 
 export type CheckoutInput = { orderNo: string; total: number; currency: string; email: string; successUrl: string; cancelUrl: string; description: string };
 
@@ -27,7 +28,7 @@ export function sessionParams(o: CheckoutInput): URLSearchParams {
   p.set("payment_intent_data[metadata][orderNo]", o.orderNo);
   p.set("line_items[0][quantity]", "1");
   p.set("line_items[0][price_data][currency]", o.currency.toLowerCase());
-  p.set("line_items[0][price_data][unit_amount]", String(toMinor(o.total)));
+  p.set("line_items[0][price_data][unit_amount]", String(toMinor(o.total, o.currency)));
   p.set("line_items[0][price_data][product_data][name]", `Order ${o.orderNo}`);
   if (o.description) p.set("line_items[0][price_data][product_data][description]", o.description.slice(0, 480));
   return p;
@@ -38,7 +39,7 @@ export async function createCheckoutSession(o: CheckoutInput): Promise<{ id: str
   if (!cfg) throw new Error("Stripe is not configured");
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${cfg.secret}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `${o.orderNo}-${toMinor(o.total)}-${Math.floor(Date.now() / 600000)}` },
+    headers: { Authorization: `Bearer ${cfg.secret}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `${o.orderNo}-${toMinor(o.total, o.currency)}-${Math.floor(Date.now() / 600000)}` },
     body: sessionParams(o),
   });
   const json = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
