@@ -16,8 +16,10 @@ import pl from "./pl";
 import th from "./th";
 import idLang from "./id";
 import vi from "./vi";
+import ptPT from "./pt-PT";
+import es419 from "./es-419";
 
-const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR, ja, ko, nl, sv, da, nb, pl, th, id: idLang, vi, "de-CH": (m) => swiss(de(m)) };
+const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR, ja, ko, nl, sv, da, nb, pl, th, id: idLang, vi, "pt-PT": ptPT, "es-419": es419, "de-CH": (m) => swiss(de(m)) };
 
 const cacheByMarket = new Map<string, Dict>();
 /** 取得某個市場的字典（字典裡的運費、幣別文字會依市場帶入） */
