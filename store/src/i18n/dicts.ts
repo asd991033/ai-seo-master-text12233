@@ -6,8 +6,10 @@ import es from "./es";
 import it from "./it";
 import de from "./de";
 import ptBR from "./pt-BR";
+import ja from "./ja";
+import ko from "./ko";
 
-const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR };
+const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR, ja, ko };
 
 const cacheByMarket = new Map<string, Dict>();
 /** 取得某個市場的字典（字典裡的運費、幣別文字會依市場帶入） */
