@@ -163,6 +163,8 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
         <TotalsBox totals={q.totals} loading={q.loading} />
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <p className="text-xs leading-relaxed text-mute" data-testid="returns-notice">{t.checkout.returnsNotice}<Link href="/returns" target="_blank" className="underline underline-offset-2">{t.returns.title}</Link>{market.locale === "en" ? "." : "。"}</p>
+        {/* 巴西：從國外寄出的包裹，收件時可能要另繳進口稅與州稅（ICMS），先講清楚避免到貨拒收 */}
+        {market.code === "br" && <p className="mb-3 rounded-xl border border-gold bg-gold/10 px-4 py-3 text-xs leading-relaxed" data-testid="br-tax-note">Seu pedido é produzido e enviado do exterior. Na entrega, a Receita Federal e os Correios podem cobrar imposto de importação e ICMS do destinatário; esses valores não estão incluídos no preço nem no frete. Ao finalizar a compra, você declara estar ciente dessa possível cobrança.</p>}
         <button type="submit" disabled={submitting || !q.allOk || !q.totals} className="btn-primary w-full py-3">{submitting ? t.checkout.submitting : t.checkout.submit}</button>
         <p className="text-xs leading-relaxed text-mute">{t.checkout.agree}</p>
       </aside>
