@@ -7,6 +7,7 @@ import type { RateRow } from "./shipping";
 import { toLocal, type Market } from "@/config/markets";
 import { currentMarket } from "@/market/server";
 import { term } from "@/i18n/terms";
+import { tr } from "./tr";
 import { localizeText, pricingFor, searchEn } from "./localize";
 import { coverAlt, coverFor } from "./covers";
 
@@ -111,7 +112,8 @@ async function hydrate(rows: (Product & { categoryName: string | null; categoryS
     const myPositions = positions.filter((p) => p.productId === r.id).map((p) => ({ ...p, areas: areas.filter((a) => a.positionId === p.id) }));
     const myPrices = prices.filter((x) => x.productId === r.id);
     const usedMethods = methods.filter((m) => myPrices.some((x) => x.methodId === m.id));
-    const loc = (x: string) => term(x, m.locale);
+    // 印刷位置、面積與印刷方式的名稱：中文站原樣，英文站用英文，其他語系再翻成當地語言（只用於顯示，鍵值用代碼）
+    const loc = (x: string) => tr(term(x, m.locale), m.locale);
     return {
       ...localizeText({ ...r, sampleImage: coverFor(r.sku, r.sampleImage), sampleAlt: coverAlt(r.sku, m.locale) }, m),
       // 印刷位置與面積名稱翻成該語系，面積尺寸（「滿版 28 × 30 cm」）換成該市場的單位
@@ -147,7 +149,7 @@ export async function getProductBySlug(slug: string, m: Market = currentMarket()
   const p = (await hydrate(rows.map((r) => ({ ...r.p, categoryName: r.categoryName, categorySlug: r.categorySlug })), m))[0] ?? null;
   if (!p?.categoryId) return p;
   const [parent] = await db.select({ name: sql<string>`pc.name`, slug: sql<string>`pc.slug` }).from(categories).innerJoin(sql`categories pc`, sql`pc.id = ${categories.parentId}`).where(eq(categories.id, p.categoryId));
-  return { ...p, parentCategory: parent ? { name: term(parent.name, m.locale), slug: parent.slug } : null };
+  return { ...p, parentCategory: parent ? { name: tr(term(parent.name, m.locale), m.locale), slug: parent.slug } : null };
 }
 
 export async function getProductsByIds(ids: number[], m: Market = currentMarket()): Promise<ProductFull[]> {
@@ -174,7 +176,8 @@ export async function categoryCounts(m: Market = currentMarket()): Promise<Categ
     .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.code !== "tw" ? [like(products.sku, "HC-%")] : [])))
     .groupBy(categories.id);
   const images = await db.select({ id: categories.id, parentId: categories.parentId, image: sql<string | null>`(select json_extract(p2.images, '$[0]') from products p2 where p2.category_id = ${categories.id} and p2.active = 1 order by p2.popularity desc limit 1)` }).from(categories);
-  const loc = (x: string) => term(x, m.locale);
+  // 分類名稱：中文站原樣，英文站用英文，其他語系再翻成當地語言
+  const loc = (x: string) => tr(term(x, m.locale), m.locale);
   const tops = rows.filter((r) => r.parentId == null).map((r) => {
     const kids = rows.filter((k) => k.parentId === r.id && k.count > 0).sort((a, b) => b.count - a.count);
     const image = images.find((i) => i.id === r.id)?.image ?? images.find((i) => i.parentId === r.id && i.image)?.image ?? null;
@@ -190,7 +193,7 @@ export function findCategory(tree: CategoryNode[], slug: string | undefined) {
   if (legacy) {
     // 舊分類：組成一個虛擬的大分類，底下是拆出來的各個分類
     const parts = tree.filter((t) => legacy.parts.includes(t.key));
-    const top: CategoryNode = { id: -1, slug, name: term(legacy.name, parts[0] && parts[0].name !== parts[0].key ? "en" : "zh-TW"), key: legacy.name, count: parts.reduce((a, x) => a + x.count, 0), image: parts[0]?.image ?? null, children: parts.map((x) => ({ id: x.id, slug: x.slug, name: x.name, count: x.count })) };
+    const top: CategoryNode = { id: -1, slug, name: parts[0] && parts[0].name !== parts[0].key ? tr(term(legacy.name, "en"), currentMarket().locale) : legacy.name, key: legacy.name, count: parts.reduce((a, x) => a + x.count, 0), image: parts[0]?.image ?? null, children: parts.map((x) => ({ id: x.id, slug: x.slug, name: x.name, count: x.count })) };
     return { top, sub: null, name: top.name, count: top.count, slug };
   }
   for (const top of tree) {

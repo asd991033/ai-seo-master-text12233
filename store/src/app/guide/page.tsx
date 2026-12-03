@@ -1,3 +1,4 @@
+import { tr } from "@/lib/tr";
 import type { Metadata } from "next";
 import { term } from "@/i18n/terms";
 import { initMarket } from "@/market/server";
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GuidePage() {
   const mkt = await initMarket();
-  const methods = (await db.select().from(schema.printMethods).orderBy(asc(schema.printMethods.sort))).map((x) => ({ ...x, name: term(x.name, mkt.locale), description: term(x.description, mkt.locale) }));
+  const methods = (await db.select().from(schema.printMethods).orderBy(asc(schema.printMethods.sort))).map((x) => ({ ...x, name: tr(term(x.name, mkt.locale), mkt.locale), description: tr(term(x.description, mkt.locale), mkt.locale) }));
   return (
     <>
     <section className="relative overflow-hidden">

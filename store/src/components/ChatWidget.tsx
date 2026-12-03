@@ -310,7 +310,7 @@ export function ChatWidget() {
           className={`fixed z-40 ${/\/design\//.test(path ?? "") ? "max-lg:hidden" : "flex"} items-center gap-1.5 bg-ink font-medium text-white shadow-lg transition hover:bg-black max-lg:top-1/2 max-lg:right-0 max-lg:-translate-y-1/2 max-lg:rounded-l-xl max-lg:px-2 max-lg:py-3 max-lg:flex-col max-lg:text-[13px] lg:right-6 lg:bottom-6 lg:flex lg:gap-2 lg:rounded-full lg:px-4 lg:py-3 lg:text-sm`}>
           <span aria-hidden className="text-base">✦</span>
           {/* 手機：貼在右側中間的直式標籤（中文一字一行，英文顯示簡短的 Chat） */}
-          <span className="flex flex-col items-center leading-[1.15] lg:hidden">{m.locale !== "zh-TW" ? <span className="text-[11px]">Chat</span> : [...c.open].map((ch, k) => <span key={k}>{ch}</span>)}</span>
+          <span className="flex flex-col items-center leading-[1.15] lg:hidden">{m.locale !== "zh-TW" ? <span className="text-[11px]">{({ ja: "チャット", ko: "채팅", th: "แชท", sv: "Chatt", pl: "Czat" } as Record<string, string>)[m.locale] ?? "Chat"}</span> : [...c.open].map((ch, k) => <span key={k}>{ch}</span>)}</span>
           <span className="hidden lg:inline">{c.open}</span>
           {!!state.unread && <span className="absolute -top-1.5 grid h-5 min-w-5 max-lg:-left-1.5 lg:-right-1 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white" data-testid="chat-unread">{state.unread}</span>}
         </button>

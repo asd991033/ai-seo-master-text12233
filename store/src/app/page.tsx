@@ -1,6 +1,7 @@
 import { SERIES_PHOTO } from "@/config/occasions";
 import Link from "@/components/Link";
 import { term } from "@/i18n/terms";
+import { tr } from "@/lib/tr";
 import { initMarket } from "@/market/server";
 import type { Metadata } from "next";
 import { alts, faqLd } from "@/lib/seo";
@@ -127,7 +128,7 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:grid-rows-2">
           <Tile href="/products" img="/eg/cat-all.jpg" title={t.home.catAllTitle} desc={t.home.catAllDesc} className="col-span-2 md:col-span-1 md:row-span-2" />
-          {t.home.catTiles.map((c) => <Tile key={c.cat} href={catHref(c.cat)} img={c.img} title={term(c.cat, m.locale)} desc={c.d} />)}
+          {t.home.catTiles.map((c) => <Tile key={c.cat} href={catHref(c.cat)} img={c.img} title={tr(term(c.cat, m.locale), m.locale)} desc={c.d} />)}
         </div>
       </section>
 
