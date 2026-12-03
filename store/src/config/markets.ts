@@ -123,7 +123,7 @@ export const BULK_URLS: Record<string, string> = {
   us: "https://www.ethergifts8.com",
   au: "https://ethercustom.com",
   ae: "https://etherdesigns.ae",
-  // 歐洲、巴西沒有當地的企業採購網站，先導到英文（美國）站
-  fr: "https://www.ethergifts8.com", es: "https://www.ethergifts8.com", it: "https://www.ethergifts8.com", de: "https://www.ethergifts8.com", br: "https://www.ethergifts8.com",
 };
-export const bulkUrl = (code: string) => BULK_URLS[code] ?? BULK_URLS.tw;
+/** 沒有當地企業採購網站的國家（法、西、義、德、巴西及之後新增的站）一律導到 ethergifts8.com */
+export const BULK_DEFAULT = "https://www.ethergifts8.com";
+export const bulkUrl = (code: string) => BULK_URLS[code] ?? BULK_DEFAULT;
