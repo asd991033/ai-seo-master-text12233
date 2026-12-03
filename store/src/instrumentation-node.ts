@@ -16,6 +16,10 @@ export function start() {
       const { sendPendingMetaPurchases } = await import("@/lib/meta-server");
       const metaSent = await sendPendingMetaPurchases();
       if (metaSent) console.log(`[meta] sent ${metaSent} server-side purchase event(s)`);
+      // 付款確認信：付款當下寄失敗的補寄
+      const { sendPendingPaidMails } = await import("@/lib/order-notify");
+      const paidMails = await sendPendingPaidMails();
+      if (paidMails) console.log(`[order-mail] sent ${paidMails} payment confirmation(s)`);
       // 未付款訂單的提醒信（要放在補查付款之後，剛付款的人才不會收到提醒）
       const { sendPaymentReminders } = await import("@/lib/recover");
       const reminded = await sendPaymentReminders();

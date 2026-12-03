@@ -59,6 +59,9 @@ export const TOOL_DECLARATIONS = [
   { name: "lookup_order", description: "Look up the customer's OWN order: status, payment, items and tracking. If the customer is signed in, only orders of their account are searched (order_no optional; without it the latest orders are listed). If not signed in, the order number plus EITHER the email OR the mobile phone number used on the order are required (the order number can be read from a screenshot the customer uploads).", parameters: { type: "OBJECT", properties: {
     order_no: { type: "STRING" }, email: { type: "STRING", description: "Only needed when the customer is not signed in." }, phone: { type: "STRING", description: "Alternative to email when not signed in: the mobile number used on the order." },
   } } },
+  { name: "send_order_links", description: "Email the customer links to ALL orders placed with an email address (works for guest orders, which do not appear in a member account). Use when the customer can't find their order, doesn't know the order number, or is signed in but their account shows no orders. If not signed in, ask for the email used when ordering; if signed in and no email is given, the account email is used. The links go only to that inbox, so nothing is revealed in chat.", parameters: { type: "OBJECT", properties: {
+    email: { type: "STRING", description: "The email address used when ordering." },
+  } } },
   { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use ONLY when the customer explicitly says it is a company / corporate / wholesale order, or wants 500 pieces or more.", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
@@ -187,12 +190,18 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         // 會員：只查自己帳號底下的訂單，別人的訂單編號一律當成找不到
         if (!no) {
           const mine = await db.select().from(schema.orders).where(eq(schema.orders.userId, c.user.id)).orderBy(desc(schema.orders.createdAt)).limit(5);
-          return mine.length ? { found: true, orders: mine.map(summary), note: "These are the signed-in customer's latest orders." } : { found: false, message: "This account has no orders yet." };
+          return mine.length ? { found: true, orders: mine.map(summary), note: "These are the signed-in customer's latest orders. Orders placed as a guest are not listed here; offer send_order_links if one is missing." } : { found: false, message: "This account has no orders. If they ordered as a guest (without signing in), the order is not in the account: offer send_order_links to email them the order links (ask which email they used, default the account email), or ask for the order number plus the order email/phone." };
         }
         [o] = await db.select().from(schema.orders).where(and(eq(schema.orders.orderNo, no), eq(schema.orders.userId, c.user.id)));
-        if (!o) return { found: false, message: "No order with this number on the signed-in customer's account. Only their own orders can be looked up." };
+        if (!o) {
+          // 會員用訂單編號查，但那張是訪客單：要對得上下單時的 Email 或手機才給看
+          const [g] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, no));
+          const okG = !!g && ((!!email && g.contactEmail.trim().toLowerCase() === email) || (phone.length >= 8 && tail(g.contactPhone ?? "") === phone) || g.contactEmail.trim().toLowerCase() === c.user.email.toLowerCase());
+          if (!g || !okG) return { found: false, message: "No order with this number on the signed-in customer's account. It may have been placed as a guest: ask for the email or mobile number used on the order, or offer send_order_links." };
+          o = g;
+        }
       } else {
-        if (!no || (!email && phone.length < 8)) return { found: false, message: "Ask for the order number and either the email or the mobile number used on the order, or ask the customer to sign in." };
+        if (!no || (!email && phone.length < 8)) return { found: false, message: "Ask for the order number and either the email or the mobile number used on the order. If they don't have the order number, use send_order_links with the email they used when ordering." };
         if (!(await lookupAttempt(c.who))) return { found: false, message: "Too many lookups today. Ask the customer to sign in to see their orders, or contact us." };
         [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, no));
         // 訂單編號或 Email 對不上一律回同樣的訊息，不透露訂單是否存在
@@ -207,6 +216,14 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         tracking_no: o.trackingNo, carrier: o.trackingCarrier, tracking_url: o.trackingNo ? trackingUrl(o.trackingNo, m.locale) : null,
         note: c.user ? `The customer can open the full order under ${localize("/account", m)}.` : "The customer can open the full order from the link in their order email.",
       };
+    }
+    case "send_order_links": {
+      const email = (S(args.email, 120) || (c.user?.email ?? "")).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith(".local")) return { sent: false, message: "Ask for the email address used when ordering." };
+      if (!(await lookupAttempt(c.who))) return { sent: false, message: "Too many lookups today. Ask them to use the Find my order page or contact us." };
+      const { sendOrderLinks } = await import("@/lib/order-notify");
+      const ok = await sendOrderLinks(email, m);
+      return { sent: ok, email, find_page: localize("/orders/find", m), message: ok ? "If any orders were placed with this email, the links have just been emailed there (tell them to check spam too). Don't claim whether orders exist." : "Could not send right now (maybe sent less than 10 minutes ago). Point them to the Find my order page." };
     }
     case "create_artwork": {
       if (!aiConfig()) return { error: "AI artwork is not available right now." };

@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { requireUser } from "@/lib/auth";
 import { isPlaceholderEmail } from "@/lib/oauth";
+import { findHint } from "@/lib/find-hint";
 import { logoutAction } from "@/app/actions";
 import { StatusBadge } from "@/components/OrderDetail";
 
@@ -17,8 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountPage() {
-  await initMarket();
+  const mk = await initMarket();
   const user = await requireUser();
+  const h = findHint(mk.locale);
   const orders = await db.select().from(schema.orders).where(eq(schema.orders.userId, user.id)).orderBy(desc(schema.orders.id));
   return (
     <div className="container-x py-10">
@@ -43,6 +45,7 @@ export default async function AccountPage() {
       ) : (
         <p className="text-mute">{t.order.none} <Link href="/products" className="text-forest hover:underline">{t.cart.goShop}</Link></p>
       )}
+      <p className="mt-6 rounded-xl bg-sand px-4 py-3 text-sm" data-testid="find-hint">{h.q} {h.a}：<Link href="/orders/find" className="font-medium text-forest hover:underline">{h.link} →</Link></p>
     </div>
   );
 }

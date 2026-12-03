@@ -6,6 +6,8 @@ import { t } from "@/i18n";
 import { getUser, safeNext } from "@/lib/auth";
 import { enabledProviders } from "@/lib/oauth";
 import { AuthForm } from "@/components/AuthForm";
+import Link from "@/components/Link";
+import { findHint } from "@/lib/find-hint";
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
@@ -16,5 +18,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const m = await initMarket();
   const { next, error } = await searchParams;
   if (await getUser()) redirect(safeNext(next, localize("/account", m)));
-  return <AuthForm mode="login" next={next ? safeNext(next) : undefined} providers={enabledProviders()} oauthError={error === "oauth"} />;
+  const h = findHint(m.locale);
+  return (
+    <>
+      <AuthForm mode="login" next={next ? safeNext(next) : undefined} providers={enabledProviders()} oauthError={error === "oauth"} />
+      <p className="container-x -mt-6 mb-12 text-center text-sm text-mute" data-testid="find-hint">{h.q} <Link href="/orders/find" className="text-forest hover:underline">{h.link} →</Link></p>
+    </>
+  );
 }

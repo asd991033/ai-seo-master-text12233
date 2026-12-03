@@ -300,6 +300,8 @@ export const orders = sqliteTable("orders", {
   isTest: integer("is_test", { mode: "boolean" }).notNull().default(false),
   /** 下單 72 小時仍未付款：標為「逾期未付」，不再寄提醒信 */
   overdueAt: integer("overdue_at"),
+  /** 付款確認信（含訂單連結）寄出的時間；每張訂單只寄一次 */
+  paidMailAt: integer("paid_mail_at"),
   /** ATM 轉帳／超商代碼的繳費資訊（綠界取號結果），顯示在訂單頁並寄信通知 */
   payInfo: text("pay_info", { mode: "json" }).$type<PayInfo>(),
   /** 下單的市場（tw / sg / my / au / ae / uk）與幣別；金額欄位都是這個幣別 */
