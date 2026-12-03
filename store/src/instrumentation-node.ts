@@ -58,6 +58,11 @@ export function start() {
       console.error("[i18n] translate job failed", e);
     }
   };
+  // 啟動後檢查一次 Meta／GA4 的伺服器端追蹤設定（結果寫在日誌）
+  setTimeout(async () => {
+    try { const { checkTracking } = await import("@/lib/tracking-check"); for (const line of await checkTracking()) console.log(`[tracking-check] ${line}`); }
+    catch (e) { console.error("[tracking-check] failed", e); }
+  }, 30 * 1000);
   setTimeout(translate, 90 * 1000);
   setInterval(translate, 10 * 60 * 1000);
   g.__supplierTimer = setInterval(run, 30 * 60 * 1000);
