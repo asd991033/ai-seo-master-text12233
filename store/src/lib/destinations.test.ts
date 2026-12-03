@@ -9,10 +9,10 @@ test("任何站都能選寄到其他國家，運費換算成目前站的幣別",
   // 台灣站寄法國：法國站的 €6.99 換成台幣
   const twFr = shippingTo("FR", markets.tw)!;
   assert.equal(twFr.fee, Math.round((markets.fr.shipping.fee / markets.fr.rate) * markets.tw.rate));
-  // 法國站寄荷蘭（其他歐盟國家）= 法國站同一套
-  assert.deepEqual(shippingTo("NL", markets.fr), { fee: markets.fr.shipping.fee, freeOver: markets.fr.shipping.freeOver, days: "8–14" });
-  // 法國站寄日本：用亞洲區美元運費換算成歐元
-  const hk = shippingTo("HK", markets.fr)!;
+  // 法國站寄奧地利（其他歐盟國家）= 法國站同一套
+  assert.deepEqual(shippingTo("AT", markets.fr), { fee: markets.fr.shipping.fee, freeOver: markets.fr.shipping.freeOver, days: "8–14" });
+  // 法國站寄柬埔寨：用亞洲區美元運費換算成歐元
+  const hk = shippingTo("KH", markets.fr)!;
   assert.ok(hk.fee > 5 && hk.fee < 12 && hk.days === "7–12");
   assert.equal(shippingTo("XX", markets.fr), null);
   assert.ok(isDestination("BR") && !isDestination("EU"));
