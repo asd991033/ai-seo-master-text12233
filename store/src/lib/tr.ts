@@ -74,7 +74,7 @@ ${JSON.stringify(items)}`;
     const r = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", ...thinking } }),
-      signal: AbortSignal.timeout(180_000),
+      signal: AbortSignal.timeout(240_000),
     });
     // 模型代號不存在或這把金鑰不能用：換下一個
     if (r.status === 404 || r.status === 400) { last = `${model}: HTTP ${r.status}`; await r.text().catch(() => ""); continue; }
@@ -101,9 +101,9 @@ export async function translatePending(maxPerLocale = 1200): Promise<number> {
       const c = cache(l), seen = pending.get(l) ?? new Set<string>();
       const todo = [...new Set([...seen, ...all])].filter((s) => !c.has(s)).slice(0, maxPerLocale);
       for (let i = 0; i < todo.length; ) {
-        // 一批約 40 句或 6000 字
+        // 一批約 20 句或 3000 字（模型回應較快、逾時重試的代價小）
         const batch: string[] = [];
-        for (let n = 0; i < todo.length && batch.length < 40 && n + todo[i].length < 6000; i++) { batch.push(todo[i]); n += todo[i].length; }
+        for (let n = 0; i < todo.length && batch.length < 20 && n + todo[i].length < 3000; i++) { batch.push(todo[i]); n += todo[i].length; }
         if (!batch.length) batch.push(todo[i++]);
         try {
           const out = await translateBatch(l, batch);
@@ -111,6 +111,7 @@ export async function translatePending(maxPerLocale = 1200): Promise<number> {
           batch.forEach((s, k) => { if (out[k].trim()) c.set(s, out[k].trim()); seen.delete(s); });
           done += batch.length;
           save(l);
+          if (done % 200 < batch.length) console.log(`[i18n] ${l}: ${c.size} translated (${workingModel})`);
         } catch (e) {
           console.error(`[i18n] ${l} batch failed`, (e as Error).message);
           if (e instanceof NoModelError) return done;
