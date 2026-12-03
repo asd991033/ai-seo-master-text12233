@@ -97,7 +97,8 @@ export async function translatePending(maxPerLocale = 1200): Promise<number> {
   let done = 0;
   try {
     const all = [...new Set(sources.flatMap((f) => { try { return f(); } catch { return []; } }).map((s) => s.trim()).filter((s) => s && !SKIP.test(s) && s.length <= 4000))];
-    for (const l of TR_LOCALES) {
+    // 五個語系同時翻（各自一條佇列）
+    await Promise.all(TR_LOCALES.map(async (l) => {
       const c = cache(l), seen = pending.get(l) ?? new Set<string>();
       const todo = [...new Set([...seen, ...all])].filter((s) => !c.has(s)).slice(0, maxPerLocale);
       for (let i = 0; i < todo.length; ) {
@@ -114,11 +115,11 @@ export async function translatePending(maxPerLocale = 1200): Promise<number> {
           if (done % 200 < batch.length) console.log(`[i18n] ${l}: ${c.size} translated (${workingModel})`);
         } catch (e) {
           console.error(`[i18n] ${l} batch failed`, (e as Error).message);
-          if (e instanceof NoModelError) return done;
+          if (e instanceof NoModelError) return;
           await new Promise((r) => setTimeout(r, 5000));
         }
       }
-    }
+    }));
   } finally { running = false; }
   return done;
 }
