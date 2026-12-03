@@ -16,7 +16,8 @@ export async function checkTracking() {
     try {
       const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pixel)}?fields=name,last_fired_time&access_token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(20_000) });
       const j = (await r.json()) as { name?: string; last_fired_time?: string; error?: { message?: string } };
-      out.push(j.error ? `meta: 權杖無法讀取像素 ${pixel}：${j.error.message}` : `meta: OK（像素 ${j.name ?? pixel}，最後觸發 ${j.last_fired_time ?? "?"}）`);
+      // 事件管理工具產生的轉換 API 權杖只能送事件、不能讀像素資料，回「Missing Permission」是正常的
+      out.push(!j.error ? `meta: OK（像素 ${j.name ?? pixel}，最後觸發 ${j.last_fired_time ?? "?"}）` : /Missing Permission/i.test(j.error.message ?? "") ? "meta: 權杖已設定（轉換 API 專用權杖，無讀取權限屬正常；送出結果看下方 Meta 已送筆數）" : `meta: 權杖有問題：${j.error.message}`);
     } catch (e) { out.push(`meta: 連線失敗 ${(e as Error).message}`); }
   }
   const ga = process.env.GA_ID?.trim(), secret = process.env.GA_API_SECRET?.trim();
