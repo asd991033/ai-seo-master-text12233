@@ -84,6 +84,8 @@ const sources: (() => string[])[] = [];
 export const registerSource = (f: () => string[]) => { sources.push(f); };
 
 class NoModelError extends Error {}
+/** 花費上限或配額用完時暫停到這個時間 */
+let pausedUntil = 0;
 /** 各用途目前可用的模型（第一次成功後記住，避免每次都從清單第一個試） */
 const workingModels = new Map<string, string>();
 let workingModel: string | null = null;
@@ -104,7 +106,12 @@ async function askList(kind: "translate" | "review", prompt: string, n: number, 
     });
     // 模型代號不存在或這把金鑰不能用：換下一個
     if (r.status === 404 || r.status === 400 || r.status === 403) { last = `${model}: HTTP ${r.status}`; await r.text().catch(() => ""); continue; }
-    if (!r.ok) throw new Error(`${model}: HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) {
+      const body = (await r.text()).slice(0, 300);
+      // Google AI 專案的每月花費上限已滿：整個翻譯工作先停一小時，不要一直重試
+      if (r.status === 429 && /spending cap|billing|quota/i.test(body)) { pausedUntil = Date.now() + 60 * 60_000; throw new NoModelError(`${model}: spending cap or quota reached`); }
+      throw new Error(`${model}: HTTP ${r.status}: ${body.slice(0, 200)}`);
+    }
     workingModels.set(kind, model);
     if (kind === "translate") workingModel = model;
     res = r; break;
@@ -137,7 +144,7 @@ If a translation is already correct and natural, return it unchanged. Do not add
 Return ONLY a JSON array of ${pairs.length} strings (the final translations, same order).
 Input (array of [English source, current translation]):
 ${JSON.stringify(pairs)}`;
-  return askList("review", prompt, pairs.length, [process.env.AI_REVIEW_MODEL, "gemini-3-pro-preview", "gemini-2.5-pro", workingModel ?? undefined, "gemini-3-flash-preview"]);
+  return askList("review", prompt, pairs.length, [process.env.AI_REVIEW_MODEL, workingModel ?? undefined, "gemini-3-flash-preview", "gemini-2.5-flash"]);
 }
 
 /** 已校稿的句子（存在磁碟，校過的不再重校；譯文變動時會重新校稿） */
@@ -166,6 +173,7 @@ let running = false;
  */
 export async function translatePending(maxPerLocale = 3000, maxReview = 3000): Promise<number> {
   if (running || !process.env.AI_IMAGE_API_KEY?.trim()) return 0;
+  if (Date.now() < pausedUntil) { console.log("[i18n] paused: Google AI spending cap or quota reached"); return 0; }
   running = true;
   let done = 0;
   try {
