@@ -84,6 +84,24 @@ const sources: (() => string[])[] = [];
 export const registerSource = (f: () => string[]) => { sources.push(f); };
 
 class NoModelError extends Error {}
+const trKey = () => process.env.AI_TRANSLATE_API_KEY?.trim() || process.env.AI_IMAGE_API_KEY?.trim() || "";
+/**
+ * 每日用量上限（翻譯＋校稿的句數，預設 4000 句／天，約 1–3 美元）：背景工作不能把線上客服與 AI 設計的額度用光。
+ * 用獨立金鑰（AI_TRANSLATE_API_KEY）時可用 I18N_DAILY_MAX 調高。
+ */
+const dailyMax = () => Math.max(0, Number(process.env.I18N_DAILY_MAX) || 4000);
+const today = () => new Date().toISOString().slice(0, 10);
+let usage: { day: string; n: number } | null = null;
+function usageNow() {
+  if (!usage) { try { usage = JSON.parse(readFileSync(path.join(dir(), "usage.json"), "utf8")); } catch { /* 沒有紀錄 */ } }
+  if (!usage || usage.day !== today()) usage = { day: today(), n: 0 };
+  return usage;
+}
+const budgetLeft = () => dailyMax() - usageNow().n;
+function spend(n: number) {
+  const u = usageNow(); u.n += n;
+  try { const d = dir(); if (!existsSync(d)) mkdirSync(d, { recursive: true }); writeFileSync(path.join(d, "usage.json"), JSON.stringify(u)); } catch { /* 無妨 */ }
+}
 /** 花費上限或配額用完時暫停到這個時間 */
 let pausedUntil = 0;
 /** 各用途目前可用的模型（第一次成功後記住，避免每次都從清單第一個試） */
@@ -91,14 +109,15 @@ const workingModels = new Map<string, string>();
 let workingModel: string | null = null;
 /** 呼叫 Gemini，要求回傳 n 個字串的 JSON 陣列 */
 async function askList(kind: "translate" | "review", prompt: string, n: number, candidates: (string | undefined)[]): Promise<string[] | null> {
-  const key = process.env.AI_IMAGE_API_KEY?.trim();
+  // 翻譯可用獨立的金鑰（另一個 Google AI 專案），避免和線上客服、AI 設計共用額度
+  const key = trKey();
   if (!key) return null;
   const base = (process.env.AI_IMAGE_API_BASE?.trim() || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   const known = workingModels.get(kind);
   const models = known ? [known] : [...new Set(candidates.map((x) => x?.trim()).filter((x): x is string => !!x))];
   let res: Response | null = null, last = "";
   for (const model of models) {
-    const thinking = /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: kind === "review" ? "medium" : "low" } } : {};
+    const thinking = /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: kind === "review" ? "low" : "low" } } : {};
     const r = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", ...thinking } }),
@@ -109,7 +128,7 @@ async function askList(kind: "translate" | "review", prompt: string, n: number, 
     if (!r.ok) {
       const body = (await r.text()).slice(0, 300);
       // Google AI 專案的每月花費上限已滿：整個翻譯工作先停一小時，不要一直重試
-      if (r.status === 429 && /spending cap|billing|quota/i.test(body)) { pausedUntil = Date.now() + 60 * 60_000; throw new NoModelError(`${model}: spending cap or quota reached`); }
+      if (r.status === 402 || (r.status === 429 && /spending cap|billing|quota/i.test(body))) { pausedUntil = Date.now() + 60 * 60_000; throw new NoModelError(`${model}: spending cap or quota reached`); }
       throw new Error(`${model}: HTTP ${r.status}: ${body.slice(0, 200)}`);
     }
     workingModels.set(kind, model);
@@ -172,8 +191,9 @@ let running = false;
  * 定時工作：先翻譯（每個語系最多 maxPerLocale 句；先翻客人實際看到但還沒翻的），再做母語校稿（每個語系最多 maxReview 句）。回傳這輪處理了幾句。
  */
 export async function translatePending(maxPerLocale = 3000, maxReview = 3000): Promise<number> {
-  if (running || !process.env.AI_IMAGE_API_KEY?.trim()) return 0;
-  if (Date.now() < pausedUntil) { console.log("[i18n] paused: Google AI spending cap or quota reached"); return 0; }
+  if (running || !trKey()) return 0;
+  if (Date.now() < pausedUntil) { console.log("[i18n] paused: Google AI spending cap, credits or quota reached"); return 0; }
+  if (budgetLeft() <= 0) { console.log(`[i18n] daily budget used (${dailyMax()} strings); continuing tomorrow`); return 0; }
   running = true;
   let done = 0;
   try {
@@ -209,7 +229,8 @@ export async function translatePending(maxPerLocale = 3000, maxReview = 3000): P
         tBatches.push(batch);
       }
       await pool(tBatches, async (batch) => {
-        if (stop) return;
+        if (stop || budgetLeft() <= 0) return;
+        spend(batch.length);
         try {
           const out = await retry(() => translateBatch(l, batch));
           if (!out) return;
@@ -233,7 +254,8 @@ export async function translatePending(maxPerLocale = 3000, maxReview = 3000): P
         rBatches.push(batch);
       }
       await pool(rBatches, async (batch) => {
-        if (stop) return;
+        if (stop || budgetLeft() <= 0) return;
+        spend(batch.length);
         try {
           const out = await retry(() => reviewBatch(l, batch));
           if (!out) return;
