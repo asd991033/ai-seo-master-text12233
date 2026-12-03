@@ -58,6 +58,12 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
           </div>
           {order.supplierOrderId && <div className="text-xs text-mute">HiCustom 訂單編號：<span className="font-medium text-ink">{order.supplierOrderId}</span>{order.supplierCost && `　成本：${order.supplierCost}`}</div>}
           {order.supplierNote && <p className="rounded-lg bg-sand px-3 py-2 text-xs leading-relaxed">{order.supplierNote}</p>}
+          {order.supplierNote?.includes("特货") && (
+            <p className="rounded-lg bg-gold/10 px-3 py-2 text-xs leading-relaxed text-gold" data-testid="special-goods-hint">
+              這張單的商品被 HiCustom 歸為「特貨」，目前的物流渠道不收。請到 HiCustom 後台的這張訂單把物流方式改成可寄特貨的渠道（通常名稱含「特貨／特惠」），存檔、付款後按「同步狀態與物流單號」。
+              之後同一個國家的訂單要自動用這個渠道，可在 Railway 設定 HICUSTOM_LOGISTICS_{order.country}＝渠道名稱。
+            </p>
+          )}
           {order.supplierOrderId ? (
             <form action={syncSupplier} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={order.id} />
