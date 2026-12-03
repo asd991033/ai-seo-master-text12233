@@ -69,6 +69,8 @@ function shipNote(locale: string, s: { freeOver?: number; daysMin: number; daysM
     it: ["Spedizione internazionale", `, gratuita da ${free}`, `. Consegna in circa ${d} giorni lavorativi dalla spedizione; eventuali dazi o tasse di importazione sono a carico del destinatario.`],
     de: ["Internationaler Versand", `, kostenlos ab ${free}`, `. Lieferung ca. ${d} Werktage nach Versand; eventuelle Einfuhrzölle oder -steuern trägt der Empfänger.`],
     "pt-BR": ["Frete internacional", `, grátis acima de ${free}`, `. Entrega em cerca de ${d} dias úteis após o envio; eventuais impostos de importação são pagos pelo destinatário.`],
+    "pt-PT": ["Envio internacional", `, grátis a partir de ${free}`, `. Entrega em cerca de ${d} dias úteis após a expedição; eventuais direitos ou impostos de importação são pagos pelo destinatário.`],
+    "es-419": ["Envío internacional", `, gratis a partir de ${free}`, `. Entrega en unos ${d} días hábiles después del envío; los posibles aranceles o impuestos de importación corren por cuenta del destinatario.`],
     ja: ["海外配送", `、${free}以上で送料無料`, `。発送後およそ${d}営業日でお届けします。現地の税関で輸入関税・税金が課される場合はお客様のご負担となります。`],
     ko: ["해외 배송", `, ${free} 이상 무료배송`, `. 발송 후 약 ${d}영업일 내 도착하며, 현지 세관에서 부과되는 관세·세금은 수령인 부담입니다.`],
     nl: ["Internationale verzending", `, gratis vanaf ${free}`, `. Levering ongeveer ${d} werkdagen na verzending; eventuele invoerrechten of belastingen zijn voor rekening van de ontvanger.`],
@@ -81,7 +83,8 @@ function shipNote(locale: string, s: { freeOver?: number; daysMin: number; daysM
     vi: ["Giao hàng quốc tế", `, miễn phí cho đơn từ ${free}`, `. Giao trong khoảng ${d} ngày làm việc sau khi gửi; thuế nhập khẩu (nếu có) do người nhận thanh toán.`],
     en: ["International delivery", `, free on orders over ${free}`, `. Arrives about ${d} working days after dispatch; any import duties or taxes charged by local customs are paid by the recipient.`],
   };
-  const [a, b, c] = T[locale] ?? T.en;
+  const [a, b, c] = T[locale] ?? T[locale.split("-")[0]] ?? T.en;
+  if (locale === "de-CH") return `${a}${free ? b : ""}${d ? c : "."}`.replace(/ß/g, "ss");
   return `${a}${free ? b : ""}${d ? c : "."}`;
 }
 

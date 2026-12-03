@@ -17,7 +17,7 @@ import th from "./th";
 import idLang from "./id";
 import vi from "./vi";
 
-const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR, ja, ko, nl, sv, da, nb, pl, th, id: idLang, vi };
+const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "pt-BR": ptBR, ja, ko, nl, sv, da, nb, pl, th, id: idLang, vi, "de-CH": (m) => swiss(de(m)) };
 
 const cacheByMarket = new Map<string, Dict>();
 /** 取得某個市場的字典（字典裡的運費、幣別文字會依市場帶入） */
@@ -47,6 +47,14 @@ function hongKong<T>(v: T): T {
   if (typeof v === "function") return ((...args: unknown[]) => hongKong((v as (...a: unknown[]) => unknown)(...args))) as T;
   if (Array.isArray(v)) return v.map(hongKong) as T;
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hongKong(x)])) as T;
+  return v;
+}
+/** 瑞士德文：不用 ß，一律寫 ss */
+function swiss<T>(v: T): T {
+  if (typeof v === "string") return v.replace(/ß/g, "ss") as T;
+  if (typeof v === "function") return ((...args: unknown[]) => swiss((v as (...a: unknown[]) => unknown)(...args))) as T;
+  if (Array.isArray(v)) return v.map(swiss) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swiss(x)])) as T;
   return v;
 }
 /** 美國站用美式拼字（colour → color、customise → customize…） */
