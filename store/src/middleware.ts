@@ -11,7 +11,7 @@ const geoOn = () => (process.env.GEO_REDIRECT ?? "on").toLowerCase() !== "off";
 export function middleware(req: NextRequest) {
   const { market, path } = splitPath(req.nextUrl.pathname);
   // 第一次進站：依訪客 IP 所在國家帶到該國家站（只跳一次；搜尋引擎不跳）
-  const firstVisit = geoOn() && !path.endsWith(".txt") && !req.cookies.has(GEO_COOKIE) && (req.headers.get("accept") ?? "").includes("text/html");
+  const firstVisit = geoOn() && !path.endsWith(".txt") && !path.endsWith(".xml") && !req.cookies.has(GEO_COOKIE) && (req.headers.get("accept") ?? "").includes("text/html");
   // 廣告來源：落地時記下 utm／廣告點擊代碼（只處理網頁請求）
   const isPage = req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html");
   const attr = isPage ? nextAttribution(req.nextUrl, req.headers.get("referer"), parseAttribution(req.cookies.get(ATTR_COOKIE)?.value)) : null;
