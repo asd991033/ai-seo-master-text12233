@@ -19,6 +19,7 @@ import { Configurator } from "@/components/Configurator";
 import { Gallery } from "@/components/Gallery";
 import { Stars } from "@/components/Stars";
 import { ProductReviews } from "@/components/Reviews";
+import { photoLabels } from "@/i18n/photo-labels";
 import { productReviews } from "@/lib/reviews";
 import { reviewsHidden } from "@/config/markets";
 import { MetaEvent } from "@/components/MetaPageView";
@@ -164,6 +165,17 @@ export default async function ProductPage({ params }: Props) {
         </dl>
       </div>
     </section>
+
+    {!!p.realPhotos?.length && (
+      <section className="container-x py-12" data-testid="real-photos">
+        <h2 className="text-[24px] md:text-[28px]">{photoLabels(mkt.locale).real}</h2>
+        <p className="mt-2 text-[13px] text-mute">{photoLabels(mkt.locale).realLead}</p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {p.realPhotos.map((u) => <a key={u} href={u} target="_blank" rel="noopener"><img src={u} alt={`${p.name} – ${photoLabels(mkt.locale).real}`} loading="lazy" className="aspect-square w-full rounded-[14px] border border-line object-cover" /></a>)}
+        </div>
+      </section>
+    )}
 
     <ProductReviews data={reviews} />
 

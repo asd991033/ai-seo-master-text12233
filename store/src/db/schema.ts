@@ -84,6 +84,8 @@ export const products = sqliteTable("products", {
   costCurrency: text("cost_currency"),
   /** 熱銷排序（數字越大越熱門） */
   popularity: integer("popularity").notNull().default(0),
+  /** 實拍成品照（後台上傳，站內網址） */
+  realPhotos: text("real_photos", { mode: "json" }).$type<string[]>(),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: integer("created_at").notNull().default(now),
 });
@@ -432,6 +434,8 @@ export const reviews = sqliteTable(
     rating: integer("rating").notNull(),
     title: text("title").notNull().default(""),
     body: text("body").notNull(),
+    /** 買家附的成品照片（站內網址，最多 3 張） */
+    photos: text("photos", { mode: "json" }).$type<string[]>(),
     status: text("status", { enum: ["pending", "published", "hidden"] }).notNull().default("pending"),
     source: text("source", { enum: ["customer", "import", "admin"] }).notNull().default("customer"),
     verified: integer("verified", { mode: "boolean" }).notNull().default(false),

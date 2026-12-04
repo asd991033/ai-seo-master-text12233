@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   serverExternalPackages: ["@libsql/client", "exceljs", "sharp"],
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  experimental: { serverActions: { bodySizeLimit: "8mb" } },
   // 商品圖縮圖（src/lib/img.ts）：只允許站內與供應商 HiCustom 的圖片，縮好的圖快取一天
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.hicustom.com" }],

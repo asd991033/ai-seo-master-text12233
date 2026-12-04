@@ -114,6 +114,8 @@ export default async function AdminReviews({ searchParams }: { searchParams: Pro
               <div className="mt-1 text-xs text-mute"><Link href={`/products/${slug}`} className="hover:text-forest">{productName}</Link>（{sku}）</div>
               {r.title && <div className="mt-2 font-bold">{r.title}</div>}
               <p className="mt-1 whitespace-pre-line leading-relaxed">{r.body}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {!!r.photos?.length && <div className="mt-2 flex flex-wrap gap-2">{r.photos.map((u) => <a key={u} href={u} target="_blank" rel="noopener"><img src={u} alt="" className="h-20 w-20 rounded-lg border border-line object-cover" /></a>)}</div>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {TABS.filter(([k]) => k !== status && k !== "pending").map(([k]) => (
                   <form key={k} action={setReviewStatus}>

@@ -7,6 +7,8 @@ import type { Metadata } from "next";
 import { t } from "@/i18n";
 import { categoryCounts, countProducts, findCategory, listProducts, PAGE_SIZE } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import { categoryCopy, copyLabels, relatedPosts } from "@/lib/category-copy";
+import { faqLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   // 目前選的分類（大分類或子分類）與它所屬的大分類
   const current = findCategory(list, sp.category), top = current?.top;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // 分類頁的在地說明、問答與相關文章（搜尋結果不顯示）
+  const m = currentMarket();
+  const copy = current && !sp.q ? categoryCopy(m, current.slug) : null;
+  const posts = copy ? await relatedPosts(m, current!.slug) : [];
+  const labels = copyLabels(m);
   const href = (patch: Partial<SP>) => {
     const next = { ...sp, page: undefined, ...patch };
     const qs = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]).toString();
@@ -119,6 +126,31 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             )}
           </div>
         </div>
+
+        {copy && (
+          <section className="mt-20 grid gap-10 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="category-copy">
+            <JsonLd data={faqLd(copy.faq)} />
+            <div className="max-w-2xl">
+              <h2 className="text-[22px]">{copy.heading}</h2>
+              <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-mute">{copy.intro.map((x, i) => <p key={i}>{x}</p>)}</div>
+              <div className="mt-6 flex flex-wrap gap-2 text-[13px]">
+                {posts.map((p) => <Link key={p.id} href={`/blog/${p.slug}`} className="chip">{p.title}</Link>)}
+                <Link href="/guide" className="chip">{labels.guide} →</Link>
+              </div>
+            </div>
+            <div className="max-w-2xl">
+              <h2 className="text-[22px]">{labels.faq}</h2>
+              <div className="mt-4 divide-y divide-line border-y border-line">
+                {copy.faq.map((f, i) => (
+                  <details key={i} className="group py-3" open={i === 0}>
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-[14px] font-medium [&::-webkit-details-marker]:hidden">{f.q}<span className="text-mute transition group-open:rotate-45">+</span></summary>
+                    <p className="mt-2 text-[13px] leading-relaxed text-mute">{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         <div className="mt-20 max-w-2xl border-t border-line pt-10">
           <h2 className="text-[22px]">{t.products.compareTitle}</h2>

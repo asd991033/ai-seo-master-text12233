@@ -3,6 +3,8 @@ import { currentMarket } from "@/market/server";
 import { Stars } from "@/components/Stars";
 import type { Review } from "@/lib/reviews";
 import { submitReview } from "@/app/review-actions";
+import { PhotoInput } from "@/components/PhotoInput";
+import { photoLabels } from "@/i18n/photo-labels";
 
 const day = (unix: number) => new Intl.DateTimeFormat(currentMarket().locale !== "zh-TW" ? currentMarket().lang : "zh-TW", { dateStyle: "medium", timeZone: "Asia/Taipei" }).format(new Date(unix * 1000));
 
@@ -17,6 +19,12 @@ function ReviewItem({ r }: { r: Review }) {
       </div>
       {r.title && <div className="mt-2 text-[14px] font-bold tracking-tight">{r.title}</div>}
       <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-line">{r.body}</p>
+      {!!r.photos?.length && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {r.photos.map((u) => <a key={u} href={u} target="_blank" rel="noopener"><img src={u} alt={photoLabels(currentMarket().locale).photo} loading="lazy" className="h-24 w-24 rounded-xl border border-line object-cover" /></a>)}
+        </div>
+      )}
     </li>
   );
 }
@@ -58,6 +66,8 @@ export function OrderReviews({ orderNo, accessKey, defaultName, flag, items }: {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-mute"><span>{t.reviews.yours}</span><Stars value={it.review.rating} label={t.reviews.stars(it.review.rating)} /><span>・{statusText[it.review.status]}</span></div>
                 {it.review.title && <div className="mt-2 font-medium">{it.review.title}</div>}
                 <p className="mt-1 leading-relaxed whitespace-pre-line">{it.review.body}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {!!it.review.photos?.length && <div className="mt-2 flex gap-2">{it.review.photos.map((u) => <img key={u} src={u} alt="" className="h-16 w-16 rounded-lg object-cover" />)}</div>}
               </div>
             ) : (
               <form action={submitReview} className="mt-3 space-y-3">
@@ -70,6 +80,7 @@ export function OrderReviews({ orderNo, accessKey, defaultName, flag, items }: {
                 </div>
                 <label className="block"><span className="label">{t.reviews.headline}</span><input name="title" maxLength={120} className="input" /></label>
                 <label className="block"><span className="label">{t.reviews.body}</span><textarea name="body" required maxLength={2000} rows={4} className="input" /></label>
+                <PhotoInput name="photos" max={3} label={photoLabels(currentMarket().locale).add} hint={photoLabels(currentMarket().locale).hint} />
                 <button className="btn-primary">{t.reviews.submit}</button>
               </form>
             )}

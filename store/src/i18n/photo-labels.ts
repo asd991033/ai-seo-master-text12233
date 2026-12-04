@@ -1,0 +1,23 @@
+/** 照片相關的短字串（評價附照片、實拍成品照） */
+const L: Record<string, { add: string; hint: string; real: string; realLead: string; photo: string }> = {
+  "zh-TW": { add: "附上成品照片（選填，最多 3 張）", hint: "收到的實品照片能幫助其他人判斷印刷效果", real: "實拍成品", realLead: "實際印好的成品照片，不是電腦合成示意圖。", photo: "買家照片" },
+  en: { add: "Add photos of your order (optional, up to 3)", hint: "Photos of the real thing help other shoppers see the print quality", real: "Real product photos", realLead: "Photos of finished, printed items — not computer mockups.", photo: "Customer photo" },
+  fr: { add: "Ajoutez des photos de votre commande (facultatif, 3 max.)", hint: "Les photos réelles aident les autres clients à juger l'impression", real: "Photos réelles", realLead: "Photos d'articles réellement imprimés, pas des maquettes.", photo: "Photo client" },
+  es: { add: "Añade fotos de tu pedido (opcional, máx. 3)", hint: "Las fotos reales ayudan a otros a ver la calidad de impresión", real: "Fotos reales", realLead: "Fotos de productos ya impresos, no simulaciones.", photo: "Foto de cliente" },
+  "es-419": { add: "Agrega fotos de tu pedido (opcional, máx. 3)", hint: "Las fotos reales ayudan a otros a ver la calidad de impresión", real: "Fotos reales", realLead: "Fotos de productos ya impresos, no simulaciones.", photo: "Foto de cliente" },
+  it: { add: "Aggiungi foto del tuo ordine (facoltativo, max 3)", hint: "Le foto reali aiutano gli altri a valutare la stampa", real: "Foto reali", realLead: "Foto di prodotti stampati davvero, non anteprime al computer.", photo: "Foto cliente" },
+  de: { add: "Fotos deiner Bestellung hinzufügen (optional, max. 3)", hint: "Echte Fotos helfen anderen, die Druckqualität einzuschätzen", real: "Echte Produktfotos", realLead: "Fotos fertig bedruckter Artikel – keine Computer-Vorschau.", photo: "Kundenfoto" },
+  "pt-BR": { add: "Adicione fotos do seu pedido (opcional, até 3)", hint: "Fotos reais ajudam outros clientes a ver a qualidade da impressão", real: "Fotos reais", realLead: "Fotos de produtos já impressos, não simulações.", photo: "Foto de cliente" },
+  "pt-PT": { add: "Adicione fotografias da sua encomenda (opcional, até 3)", hint: "Fotografias reais ajudam outros clientes a ver a qualidade da impressão", real: "Fotografias reais", realLead: "Fotografias de artigos já impressos, não simulações.", photo: "Fotografia de cliente" },
+  ja: { add: "商品の写真を追加（任意・3枚まで）", hint: "実物の写真は、ほかのお客様が仕上がりを判断する参考になります", real: "実物写真", realLead: "実際にプリントした商品の写真です（合成イメージではありません）。", photo: "お客様の写真" },
+  ko: { add: "받은 상품 사진 첨부 (선택, 최대 3장)", hint: "실물 사진은 다른 고객이 인쇄 품질을 확인하는 데 도움이 돼요", real: "실물 사진", realLead: "실제로 인쇄한 완성품 사진이에요. 합성 이미지가 아닙니다.", photo: "구매자 사진" },
+  nl: { add: "Voeg foto's van je bestelling toe (optioneel, max. 3)", hint: "Echte foto's helpen anderen de drukkwaliteit te zien", real: "Echte productfoto's", realLead: "Foto's van echt bedrukte artikelen, geen computervoorbeelden.", photo: "Klantfoto" },
+  sv: { add: "Lägg till foton på din beställning (valfritt, max 3)", hint: "Riktiga foton hjälper andra att se trycket", real: "Riktiga produktfoton", realLead: "Foton på färdigtryckta produkter, inte datorbilder.", photo: "Kundfoto" },
+  da: { add: "Tilføj fotos af din ordre (valgfrit, maks. 3)", hint: "Rigtige fotos hjælper andre med at se trykkvaliteten", real: "Rigtige produktfotos", realLead: "Fotos af færdigtrykte varer – ikke computerbilleder.", photo: "Kundefoto" },
+  nb: { add: "Legg til bilder av bestillingen (valgfritt, maks 3)", hint: "Ekte bilder hjelper andre å se trykkvaliteten", real: "Ekte produktbilder", realLead: "Bilder av ferdig trykte produkter – ikke datamodeller.", photo: "Kundebilde" },
+  pl: { add: "Dodaj zdjęcia zamówienia (opcjonalnie, maks. 3)", hint: "Prawdziwe zdjęcia pomagają innym ocenić jakość nadruku", real: "Prawdziwe zdjęcia", realLead: "Zdjęcia gotowych, zadrukowanych produktów, a nie wizualizacje.", photo: "Zdjęcie klienta" },
+  th: { add: "แนบรูปสินค้าที่ได้รับ (ไม่บังคับ สูงสุด 3 รูป)", hint: "รูปจริงช่วยให้คนอื่นเห็นคุณภาพการพิมพ์", real: "รูปสินค้าจริง", realLead: "รูปถ่ายสินค้าที่พิมพ์เสร็จจริง ไม่ใช่ภาพจำลอง", photo: "รูปจากลูกค้า" },
+  id: { add: "Tambahkan foto pesananmu (opsional, maks. 3)", hint: "Foto asli membantu pembeli lain melihat kualitas cetak", real: "Foto produk asli", realLead: "Foto produk yang benar-benar sudah dicetak, bukan mockup.", photo: "Foto pembeli" },
+  vi: { add: "Thêm ảnh đơn hàng của bạn (không bắt buộc, tối đa 3)", hint: "Ảnh thật giúp người khác thấy chất lượng in", real: "Ảnh sản phẩm thật", realLead: "Ảnh sản phẩm đã in thật, không phải ảnh mô phỏng.", photo: "Ảnh khách hàng" },
+};
+export const photoLabels = (locale: string) => L[locale === "de-CH" ? "de" : locale] ?? L.en;

@@ -159,7 +159,7 @@ const PACKS: Record<Variant, Pack> = {
 };
 
 /** 市場用哪一套（沒有在地關鍵字的市場回傳 null，沿用一般翻譯） */
-function variantOf(m: Pick<Market, "code" | "locale">): Variant | null {
+export function variantOf(m: Pick<Market, "code" | "locale">): Variant | null {
   if (m.locale === "en") return ["us", "ca", "ph"].includes(m.code) ? "en-US" : "en-GB";
   if (m.locale === "de" || m.locale === "de-CH") return "de";
   if (m.code === "fr") return "fr";

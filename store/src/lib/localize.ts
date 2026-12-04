@@ -18,6 +18,28 @@ export function enData(): EnData {
   }
   return en;
 }
+/** 人工改寫的英文商品文案（catalog/copy/en.json：{ sku: { name, summary, description } }），優先於直譯 */
+type Copy = { name?: string; summary?: string; description?: string };
+let copyEn: Record<string, Copy> | null = null;
+const enCopy = (sku: string): Copy | undefined => {
+  if (!copyEn) { try { copyEn = JSON.parse(readFileSync(path.join(process.cwd(), "catalog", "copy", "en.json"), "utf8")); } catch { copyEn = {}; } }
+  return copyEn![sku];
+};
+
+/** 英式拼字（英國、澳洲、紐西蘭、愛爾蘭等英文站）；美國、加拿大、菲律賓維持美式 */
+const isBritish = (m: Pick<Market, "code" | "locale">) => m.locale === "en" && !["us", "ca", "ph"].includes(m.code);
+const UK_SPELL: [RegExp, string][] = [
+  [/\b([Cc])olor(s|ful|fast|ed|ing|-changing)?\b/g, "$1olour$2"], [/\b([Gg])ray\b/g, "$1rey"], [/\b([Pp])ersonaliz(e|ed|ing|ation)\b/g, "$1ersonalis$2"],
+  [/\b([Ff])avorite(s)?\b/g, "$1avourite$2"], [/\b([Cc])enter(s|ed)?\b/g, "$1entre$2"], [/\b([Ff])iber(s)?\b/g, "$1ibre$2"], [/\b([Oo])rganizer(s)?\b/g, "$1rganiser$2"],
+  [/\b([Jj])ewelry\b/g, "$1ewellery"], [/\b([Mm])ouse [Pp]ad(s)?\b/g, "$1ouse mat$2"], [/\b([Kk])eychain(s)?\b/g, "$1eyring$2"], [/\b([Aa])luminum\b/g, "$1luminium"],
+  [/\b([Pp])ajama(s)?\b/g, "$1yjama$2"], [/\b([Cc])ozy\b/g, "$1osy"], [/\bMom\b/g, "Mum"], [/\bmom\b/g, "mum"], [/\bMoms\b/g, "Mums"], [/\b([Tt])ire(s)?\b/g, "$1yre$2"],
+  [/\b([Mm])icrowavable\b/g, "$1icrowave-safe"],
+];
+const british = (s: string) => UK_SPELL.reduce((a, [re, to]) => a.replace(re, to), s);
+/** 英國人送禮類商品多搜 personalised（杯子、毛毯、抱枕、寵物、相片、掛畫…），服飾與包袋仍用 custom */
+const GIFTY = /\b(Mug|Cup|Tumbler|Bottle|Blanket|Throw|Cushion|Pillow|Pet|Dog|Cat|Photo|Ornament|Canvas|Poster|Wall|Tapestry|Puzzle|Keyring|Keychain|Apron|Towel|Baby|Coaster|Clock|Frame|Stocking|Christmas)/i;
+const gbName = (s: string) => (GIFTY.test(s) ? s.replace(/^Custom /, "Personalised ") : s);
+
 const CJK = /[㐀-鿿]/;
 const lineEn = (l: string) => { const k = l.trim(); return k && CJK.test(k) ? enData().lines[k] ?? term(k, "en") : l; };
 export const textEn = (s: string | null | undefined) => (s ? s.split("\n").map(lineEn).join("\n") : s ?? "");
@@ -72,11 +94,14 @@ function translate<T extends Loc>(p: T, m: Market): T {
   const colorNames = p.colors ? uniqueTerms(p.colors.map((c) => c.name), "en") : [];
   // 先換成英文；法、西、義、德、巴西站再由英文翻成當地語言（顏色、尺碼維持英文，當作款式鍵值）
   const L = m.locale;
+  // 英文站：有人工改寫的文案就用改寫版；英式英文站再換成英式拼字與 personalised
+  const c = L === "en" ? enCopy(p.sku) : undefined, gb = isBritish(m);
+  const en1 = (x: string) => (gb ? british(x) : x);
   return {
     ...p,
-    name: tr(nameEn(p.sku, p.name), L),
-    ...(p.summary !== undefined ? { summary: trLines(textEn(p.summary), L) } : {}),
-    ...(p.description !== undefined ? { description: trLines(textEn(p.description), L) } : {}),
+    name: L === "en" ? (gb ? gbName(en1(c?.name ?? nameEn(p.sku, p.name))) : c?.name ?? nameEn(p.sku, p.name)) : tr(nameEn(p.sku, p.name), L),
+    ...(p.summary !== undefined ? { summary: L === "en" ? en1(c?.summary ?? textEn(p.summary)) : trLines(textEn(p.summary), L) } : {}),
+    ...(p.description !== undefined ? { description: L === "en" ? en1(c?.description ?? textEn(p.description)) : trLines(textEn(p.description), L) } : {}),
     ...(p.material !== undefined ? { material: p.material ? tr(term(p.material, "en"), L) : p.material } : {}),
     ...(p.sizeText !== undefined ? { sizeText: p.sizeText ? trLines(textEn(p.sizeText), L) : p.sizeText } : {}),
     ...(p.categoryName !== undefined ? { categoryName: p.categoryName ? tr(term(p.categoryName, "en"), L) : p.categoryName } : {}),
