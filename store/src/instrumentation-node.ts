@@ -46,7 +46,7 @@ export function start() {
       console.error("[stripe] webhook setup failed", e);
     }
   }, 15 * 1000);
-  // 法、西、義、德、巴西站：商品內容翻譯（第一次會花一段時間，翻完之後只處理新增的內容）
+  // 商品內容的自動翻譯（Gemini）：預設關閉，翻譯改由人工放進 catalog/i18n/；設 I18N_AI=on 才會執行
   const translate = async () => {
     try {
       const { registerTrSources } = await import("@/lib/tr-sources");

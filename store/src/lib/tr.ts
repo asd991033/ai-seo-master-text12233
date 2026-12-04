@@ -48,8 +48,9 @@ function cache(l: TrLocale): Map<string, string> {
   let c = caches.get(l);
   if (c) return c;
   c = new Map();
-  try { for (const [k, v] of Object.entries(JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), "catalog", "i18n", `${l}.json.gz`))).toString("utf8")) as Record<string, string>)) c.set(k, v); } catch { /* 沒有種子檔 */ }
+  // 先載入磁碟上的舊翻譯（之前用 Gemini 翻的），再載入版本庫裡人工翻好的 catalog/i18n/<語系>.json.gz：版本庫的優先
   try { for (const [k, v] of Object.entries(JSON.parse(readFileSync(path.join(dir(), `${l}.json`), "utf8")) as Record<string, string>)) c.set(k, v); } catch { /* 還沒有翻譯檔 */ }
+  try { for (const [k, v] of Object.entries(JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), "catalog", "i18n", `${l}.json.gz`))).toString("utf8")) as Record<string, string>)) c.set(k, v); } catch { /* 沒有種子檔 */ }
   caches.set(l, c);
   return c;
 }
@@ -191,6 +192,8 @@ let running = false;
  * 定時工作：先翻譯（每個語系最多 maxPerLocale 句；先翻客人實際看到但還沒翻的），再做母語校稿（每個語系最多 maxReview 句）。回傳這輪處理了幾句。
  */
 export async function translatePending(maxPerLocale = 3000, maxReview = 3000): Promise<number> {
+  // 自動翻譯（呼叫 Gemini）預設關閉：翻譯改為人工翻好後放進 catalog/i18n/。要開啟請設 I18N_AI=on
+  if (process.env.I18N_AI?.trim().toLowerCase() !== "on") return 0;
   if (running || !trKey()) return 0;
   if (Date.now() < pausedUntil) { console.log("[i18n] paused: Google AI spending cap, credits or quota reached"); return 0; }
   if (budgetLeft() <= 0) { console.log(`[i18n] daily budget used (${dailyMax()} strings); continuing tomorrow`); return 0; }
@@ -282,4 +285,12 @@ export async function translatePending(maxPerLocale = 3000, maxReview = 3000): P
 export function trStats() {
   const all = allSources();
   return Object.fromEntries(TR_LOCALES.map((l) => { const c = cache(l), rv = reviewed(l); return [l, { done: all.filter((s) => c.has(s)).length, reviewed: all.filter((s) => rv.has(s)).length, total: all.length }]; }));
+}
+
+/** 匯出某語系目前所有的翻譯（英文原文 → 譯文），給人工整理與校對用 */
+export function trExport(l: TrLocale): Record<string, string> { return Object.fromEntries(cache(l)); }
+/** 某語系還沒翻譯的英文原文 */
+export function trMissing(l: TrLocale): string[] {
+  const c = cache(l), seen = pending.get(l) ?? new Set<string>();
+  return [...new Set([...allSources(), ...seen])].filter((s) => !c.has(s) && !SKIP.test(s));
 }
