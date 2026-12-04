@@ -241,6 +241,12 @@ export const orders = sqliteTable("orders", {
   paid: integer("paid", { mode: "boolean" }).notNull().default(false),
   /** 金流的交易編號（例如綠界 TradeNo），對帳用 */
   paymentRef: text("payment_ref"),
+  /** 綠界的特店交易編號（MerchantTradeNo），信用卡退刷時需要 */
+  merchantTradeNo: text("merchant_trade_no"),
+  /** 已退款金額（訂單幣別）、最後一次退款時間與紀錄 */
+  refundedAmount: real("refunded_amount"),
+  refundedAt: integer("refunded_at"),
+  refundNote: text("refund_note"),
   contactName: text("contact_name").notNull(),
   contactPhone: text("contact_phone").notNull(),
   contactEmail: text("contact_email").notNull(),

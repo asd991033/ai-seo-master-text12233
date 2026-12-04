@@ -5,11 +5,13 @@ import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
-import { attachDesign, deleteOrder, updateOrder } from "../../actions";
+import { attachDesign, deleteOrder, refundOrder, updateOrder } from "../../actions";
+import { refundChannel } from "@/lib/refund";
 import { sendToSupplier, syncSupplier } from "../../supplier-actions";
 import { HC_STATUS, hicustomEnabled } from "@/lib/hicustom";
 
-export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ refund?: string }> }) {
+  const refundMsg = (await searchParams).refund;
   const id = Number((await params).id);
   const [order] = Number.isInteger(id) ? await db.select().from(schema.orders).where(eq(schema.orders.id, id)) : [];
   if (!order) notFound();
@@ -86,7 +88,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         items={items}
         extra={(it) => {
           const design = designs.find((d) => d.id === it.designId);
-          if (!design && !it.artworkUrl) return it.breakdown && (it.breakdown as { labels: string[] }).labels.length ? <p className="mt-3 text-xs text-gold">客戶尚未提供稿件</p> : null;
+          if (!design && !it.artworkUrl) return (it.breakdown as { labels?: string[] } | null)?.labels?.length ? <p className="mt-3 text-xs text-gold">客戶尚未提供稿件</p> : null;
           return (
             <div className="mt-4 space-y-2 border-t border-line pt-3 text-xs">
               {it.artworkUrl && <a href={it.artworkUrl} download className={link}>下載客戶上傳稿件</a>}
@@ -111,6 +113,38 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
           );
         }}
       />
+      {(order.paid || order.refundedAmount) && (() => {
+        const ch = refundChannel(order), left = Math.round((order.total - (order.refundedAmount ?? 0)) * 100) / 100;
+        return (
+          <div className="card mt-10 space-y-3 p-4 text-sm" data-testid="refund-box">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="font-bold">退款</div>
+              <span className="text-xs text-mute">付款方式：{order.paymentMethod}{order.paymentRef && `・交易編號 ${order.paymentRef}`}</span>
+              {!!order.refundedAmount && <span className="rounded-full bg-danger/10 px-3 py-1 text-xs text-danger">已退 {order.refundedAmount} {order.currency}</span>}
+            </div>
+            {refundMsg === "ok" && <p className="rounded-lg bg-forest/10 px-3 py-2 text-xs text-forest">退款完成</p>}
+            {refundMsg && refundMsg !== "ok" && <p className="rounded-lg bg-danger/10 px-3 py-2 text-xs text-danger">{refundMsg}</p>}
+            {order.refundNote && <pre className="whitespace-pre-wrap rounded-lg bg-sand px-3 py-2 text-xs">{order.refundNote}</pre>}
+            {left > 0 && (
+              <form action={refundOrder} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="id" value={order.id} />
+                <label><span className="label">退款金額（{order.currency}，最多 {left}）</span><input name="amount" type="number" step="0.01" min="0" max={left} defaultValue={left} className="input w-36" /></label>
+                {ch === "ecpay" && !order.merchantTradeNo && <label><span className="label">綠界特店交易編號（綠界後台交易明細可查）</span><input name="merchantTradeNo" className="input w-56" placeholder={`${order.orderNo.replace(/[^0-9A-Za-z]/g, "").slice(0, 15)}…`} /></label>}
+                <label><span className="label">輸入訂單編號 {order.orderNo} 確認</span><input name="confirm" className="input w-56" autoComplete="off" /></label>
+                <label className="flex items-center gap-2 pb-2"><input type="checkbox" name="cancel" defaultChecked />同時取消訂單</label>
+                {ch !== "manual" && <label className="flex items-center gap-2 pb-2" title="已在金流後台或用匯款退過，只記錄不再呼叫金流"><input type="checkbox" name="manual" />只記錄（已手動退）</label>}
+                <button className="rounded-[12px] border border-danger px-4 py-2 text-danger hover:bg-danger hover:text-white">{ch === "manual" ? "記錄已退款" : ch === "stripe" ? "用 Stripe 退款" : "用綠界退刷"}</button>
+              </form>
+            )}
+            <p className="text-xs text-mute">
+              {ch === "stripe" && "會直接退回客人的信用卡，通常 5–10 個工作天入帳。"}
+              {ch === "ecpay" && "綠界信用卡：已關帳的交易可退全額或部分；當天尚未關帳的交易只能全額退（會改為放棄授權）。"}
+              {ch === "manual" && "這筆不是信用卡／Stripe 付款（例如 ATM、超商代碼），金流不能原路退回：請跟客人要帳戶自行匯款，再按「記錄已退款」。"}
+              退款不會自動取消 HiCustom 的訂單，已送單的話請到 HiCustom 後台處理。
+            </p>
+          </div>
+        );
+      })()}
       <details className="mt-10 text-xs text-mute">
         <summary className="cursor-pointer">刪除這張訂單</summary>
         <form action={deleteOrder} className="mt-3 flex flex-wrap items-end gap-3">

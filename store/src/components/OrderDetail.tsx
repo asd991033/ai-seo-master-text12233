@@ -27,7 +27,9 @@ export function OrderDetail({ order, items, extra }: { order: Order; items: Item
         <h2 className="mb-4 text-lg font-bold">{t.order.items}</h2>
         <ul className="space-y-4">
           {items.map((it) => {
-            const b = it.breakdown as { quote: LineQuote; labels: string[] };
+            const raw = (it.breakdown ?? {}) as Partial<{ quote: LineQuote; labels: string[] }>;
+            // 舊訂單或資料不完整時不讓整頁壞掉
+            const b = { labels: raw.labels ?? [], quote: raw.quote ?? ({ baseUnitPrice: it.unitPrice, prints: [], extraFaceTotal: 0, extraFaces: 0, extraFaceUnit: 0 } as unknown as LineQuote) };
             return (
               <li key={it.id} className="card p-4">
                 <div className="flex gap-4">

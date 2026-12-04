@@ -9,6 +9,7 @@ import { derivePrices } from "@/lib/importer";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { trackPaid } from "@/lib/on-paid";
+import { refundChannel, refundEcpay, refundStripe } from "@/lib/refund";
 
 const num = (v: FormDataEntryValue | null, d = 0) => {
   const n = Number(v);
@@ -178,4 +179,44 @@ export async function attachDesign(fd: FormData) {
   if (order && !order.supplierOrderId) await db.update(schema.orders).set({ supplierNote: null }).where(eq(schema.orders.id, order.id));
   revalidatePath(back);
   redirect(`${back}?design=ok`);
+}
+
+/**
+ * 退款：綠界信用卡與 Stripe 直接線上退款；其他付款方式（ATM、超商代碼…）只記錄「已手動退款」。
+ * 需要輸入訂單編號確認；可選擇同時把訂單改為已取消。
+ */
+export async function refundOrder(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd.get("id"));
+  const [order] = id ? await db.select().from(schema.orders).where(eq(schema.orders.id, id)) : [];
+  if (!order) return;
+  const back = `/admin/orders/${id}`;
+  const fail = (msg: string) => redirect(`${back}?refund=${encodeURIComponent(msg)}`);
+  if (String(fd.get("confirm") ?? "").trim() !== order.orderNo) fail("請輸入正確的訂單編號確認");
+  const left = Math.round((order.total - (order.refundedAmount ?? 0)) * 100) / 100;
+  const amount = Math.round(num(fd.get("amount"), 0) * 100) / 100;
+  if (!(amount > 0) || amount > left + 0.001) fail(`退款金額要大於 0、不超過可退金額 ${left}`);
+  const channel = refundChannel(order);
+  const manual = fd.get("manual") === "on";
+  let ref = "";
+  if (channel === "manual" || manual) ref = "已手動退款";
+  else if (channel === "stripe") {
+    const r = await refundStripe({ paymentRef: order.paymentRef!, amount, currency: order.currency, orderNo: order.orderNo });
+    if (!r.ok) fail(r.error); else ref = r.ref;
+  } else {
+    const mtn = String(fd.get("merchantTradeNo") ?? "").trim() || order.merchantTradeNo || "";
+    if (!mtn) fail("缺少綠界特店交易編號（可在綠界廠商後台的交易明細查到），請填入後再退款");
+    const r = await refundEcpay({ merchantTradeNo: mtn, tradeNo: order.paymentRef!, amount, full: Math.abs(amount - order.total) < 0.01 && !order.refundedAmount });
+    if (!r.ok) fail(r.error); else { ref = r.ref; if (!order.merchantTradeNo) await db.update(schema.orders).set({ merchantTradeNo: mtn }).where(eq(schema.orders.id, id)); }
+  }
+  const refunded = Math.round(((order.refundedAmount ?? 0) + amount) * 100) / 100;
+  const at = Math.floor(Date.now() / 1000);
+  const stamp = new Date((at + 8 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ");
+  await db.update(schema.orders).set({
+    refundedAmount: refunded, refundedAt: at,
+    refundNote: [order.refundNote, `${stamp} 退款 ${amount} ${order.currency}・${ref}`].filter(Boolean).join("\n").slice(-2000),
+    ...(fd.get("cancel") === "on" ? { status: "cancelled" as const } : {}),
+  }).where(eq(schema.orders.id, id));
+  revalidatePath(back);
+  redirect(`${back}?refund=ok`);
 }
