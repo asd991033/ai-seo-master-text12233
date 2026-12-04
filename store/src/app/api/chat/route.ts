@@ -1,3 +1,4 @@
+import { site } from "@/config/site";
 import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -87,7 +88,22 @@ export async function POST(req: Request) {
       if (out.ui.handoff && sess) await escalate(sessionId, m.code, out.ui.handoff, last.text);
       return NextResponse.json({ text: out.text, ...out.ui });
     } catch (e) {
-      console.error("[chat] failed", (e as Error).message);
+      const msg = (e as Error).message;
+      console.error("[chat] failed", msg);
+      // AI 服務額度用完或暫時無法使用：直接轉真人客服（寄信通知店家），客人留在對話裡等回覆，不要只顯示錯誤
+      if (sessionId !== "anon") {
+        try {
+          const text = en
+            ? `Our assistant is temporarily unavailable, so I have passed your message to our team. We will reply here as soon as possible. For anything urgent, email ${site.contactEmail}.`
+            : `AI 客服暫時無法使用，已幫你轉給真人客服，我們會盡快在這裡回覆你。急件請來信 ${site.contactEmail}。`;
+          await db.insert(schema.chatLogs).values([
+            { sessionId, market: m.code, role: "user", text: last.text, page: page.path },
+            { sessionId, market: m.code, role: "assistant", text, page: page.path },
+          ]).catch(() => {});
+          await escalate(sessionId, m.code, `AI 客服無法回覆（${/402|credits|spending cap|quota/i.test(msg) ? "Google AI 額度用完" : "AI 服務錯誤"}）`, last.text);
+          return NextResponse.json({ text, handoff: "ai_unavailable", products: [], images: [], actions: [] });
+        } catch (e2) { console.error("[chat] handoff failed", (e2 as Error).message); }
+      }
       return NextResponse.json({ error: en ? "Sorry, I could not answer just now. Please try again, or email us." : "抱歉，剛剛沒辦法回覆，請再試一次，或來信讓我們協助。" }, { status: 502 });
     }
   });
