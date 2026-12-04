@@ -11,6 +11,9 @@ import { tr } from "./tr";
 import { localizeText, pricingFor, searchEn } from "./localize";
 import { coverAlt, coverFor } from "./covers";
 
+/** 海外站，或台灣站切成其他語言時，只列有多語翻譯的供應商商品（台灣自有商品只有中文） */
+const hcOnly = (m: { code: string; locale: string }) => m.code !== "tw" || m.locale !== "zh-TW";
+
 const { products, priceTiers, printPositions, printAreas, printPrices, printMethods, categories, shippingZones, shippingRates } = schema;
 
 export type Product = typeof products.$inferSelect;
@@ -49,7 +52,7 @@ export async function countProducts(opts: { category?: string; q?: string } = {}
 function productConds(opts: { category?: string; q?: string; featured?: boolean; exclude?: number }, m: Market) {
   const conds = [eq(products.active, true)];
   // 海外站（含同樣用中文的香港站）只上架 HiCustom 的商品（可寄送海外、有英文資料）
-  if (m.code !== "tw") conds.push(like(products.sku, "HC-%"));
+  if (hcOnly(m)) conds.push(like(products.sku, "HC-%"));
   // 選大分類時，底下所有子分類的商品都算
   const legacy = opts.category ? LEGACY_CATEGORIES[opts.category] : undefined;
   if (legacy) {
@@ -173,7 +176,7 @@ export async function categoryCounts(m: Market = currentMarket()): Promise<Categ
   const rows = await db
     .select({ id: categories.id, slug: categories.slug, name: categories.name, parentId: categories.parentId, sort: categories.sort, count: sql<number>`count(${products.id})` })
     .from(categories)
-    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(m.code !== "tw" ? [like(products.sku, "HC-%")] : [])))
+    .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true), ...(hcOnly(m) ? [like(products.sku, "HC-%")] : [])))
     .groupBy(categories.id);
   const images = await db.select({ id: categories.id, parentId: categories.parentId, image: sql<string | null>`(select json_extract(p2.images, '$[0]') from products p2 where p2.category_id = ${categories.id} and p2.active = 1 order by p2.popularity desc limit 1)` }).from(categories);
   // 分類名稱：中文站原樣，英文站用英文，其他語系再翻成當地語言

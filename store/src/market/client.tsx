@@ -3,12 +3,15 @@ import { createContext, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { localize, marketOf, moneyFmt, type Market, type MarketCode } from "@/config/markets";
 import { dictFor } from "@/i18n/dicts";
+import { withLang } from "@/config/languages";
 
-const Ctx = createContext<MarketCode>("tw");
-export function MarketProvider({ code, children }: { code: MarketCode; children: React.ReactNode }) {
-  return <Ctx.Provider value={code}>{children}</Ctx.Provider>;
+const Ctx = createContext<Market>(marketOf("tw"));
+/** lang：客戶自選的顯示語言（沒選就照國家站） */
+export function MarketProvider({ code, lang, children }: { code: MarketCode; lang?: string | null; children: React.ReactNode }) {
+  const m = useMemo(() => withLang(marketOf(code), lang), [code, lang]);
+  return <Ctx.Provider value={m}>{children}</Ctx.Provider>;
 }
-export const useMarket = (): Market => marketOf(useContext(Ctx));
+export const useMarket = (): Market => useContext(Ctx);
 export const useT = () => dictFor(useMarket());
 export function useMoney() {
   const m = useMarket();

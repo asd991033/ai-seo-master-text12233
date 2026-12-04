@@ -24,8 +24,9 @@ const LOCAL: Partial<Record<string, (m: Market) => Dict>> = { fr, es, it, de, "p
 const cacheByMarket = new Map<string, Dict>();
 /** 取得某個市場的字典（字典裡的運費、幣別文字會依市場帶入） */
 export function dictFor(m: Market): Dict {
-  let d = cacheByMarket.get(m.code);
-  if (!d) cacheByMarket.set(m.code, (d = LOCAL[m.locale]?.(m) ?? (m.locale === "zh-TW" ? (m.code === "tw" ? zhTW(m) : hongKong(zhTW(m))) : m.code === "us" ? american(en(m)) : en(m))));
+  const key = `${m.code}:${m.locale}`;
+  let d = cacheByMarket.get(key);
+  if (!d) cacheByMarket.set(key, (d = LOCAL[m.locale]?.(m) ?? (m.locale === "zh-TW" ? (m.code === "tw" ? zhTW(m) : hongKong(zhTW(m))) : m.code === "us" ? american(en(m)) : en(m))));
   return d;
 }
 /** 香港站沿用繁中字典，但把台灣才適用的付款方式、法規與發票用語換掉 */

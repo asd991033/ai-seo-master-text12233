@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={m.lang} className={inter.variable}>
       <body className="flex min-h-screen flex-col">
-        <MarketProvider code={m.code}>
+        <MarketProvider code={m.code} lang={m.locale}>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
