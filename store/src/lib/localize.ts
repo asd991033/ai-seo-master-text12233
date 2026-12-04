@@ -18,13 +18,18 @@ export function enData(): EnData {
   }
   return en;
 }
-/** 人工改寫的英文商品文案（catalog/copy/en.json：{ sku: { name, summary, description } }），優先於直譯 */
+/** 人工改寫的商品文案（catalog/copy/<語系>.json：{ sku: { name, summary, description } }），優先於直譯；瑞士德文用德文版並把 ß 換成 ss */
 type Copy = { name?: string; summary?: string; description?: string };
-let copyEn: Record<string, Copy> | null = null;
-const enCopy = (sku: string): Copy | undefined => {
-  if (!copyEn) { try { copyEn = JSON.parse(readFileSync(path.join(process.cwd(), "catalog", "copy", "en.json"), "utf8")); } catch { copyEn = {}; } }
-  return copyEn![sku];
-};
+const copies = new Map<string, Record<string, Copy>>();
+function copyOf(locale: string, sku: string): Copy | undefined {
+  const key = locale === "de-CH" ? "de" : locale;
+  let c = copies.get(key);
+  if (!c) { try { c = JSON.parse(readFileSync(path.join(process.cwd(), "catalog", "copy", `${key}.json`), "utf8")) as Record<string, Copy>; } catch { c = {}; } copies.set(key, c); }
+  const hit = c[sku];
+  if (!hit || locale !== "de-CH") return hit;
+  const ss = (x?: string) => x?.replace(/ß/g, "ss");
+  return { name: ss(hit.name), summary: ss(hit.summary), description: ss(hit.description) };
+}
 
 /** 英式拼字（英國、澳洲、紐西蘭、愛爾蘭等英文站）；美國、加拿大、菲律賓維持美式 */
 const isBritish = (m: Pick<Market, "code" | "locale">) => m.locale === "en" && !["us", "ca", "ph"].includes(m.code);
@@ -90,18 +95,23 @@ function withUnits<T extends Loc>(p: T, m: Market): T {
 }
 
 function translate<T extends Loc>(p: T, m: Market): T {
-  if (isZh(m.locale)) return p;
+  if (isZh(m.locale)) {
+    // 中文站：熱銷商品用改寫過的台灣用語文案
+    const z = copyOf(m.locale, p.sku);
+    if (!z) return p;
+    return { ...p, ...(z.name ? { name: z.name } : {}), ...(z.summary && p.summary !== undefined ? { summary: z.summary } : {}), ...(z.description && p.description !== undefined ? { description: z.description } : {}) };
+  }
   const colorNames = p.colors ? uniqueTerms(p.colors.map((c) => c.name), "en") : [];
   // 先換成英文；法、西、義、德、巴西站再由英文翻成當地語言（顏色、尺碼維持英文，當作款式鍵值）
   const L = m.locale;
   // 英文站：有人工改寫的文案就用改寫版；英式英文站再換成英式拼字與 personalised
-  const c = L === "en" ? enCopy(p.sku) : undefined, gb = isBritish(m);
+  const c = copyOf(L, p.sku), gb = isBritish(m);
   const en1 = (x: string) => (gb ? british(x) : x);
   return {
     ...p,
-    name: L === "en" ? (gb ? gbName(en1(c?.name ?? nameEn(p.sku, p.name))) : c?.name ?? nameEn(p.sku, p.name)) : tr(nameEn(p.sku, p.name), L),
-    ...(p.summary !== undefined ? { summary: L === "en" ? en1(c?.summary ?? textEn(p.summary)) : trLines(textEn(p.summary), L) } : {}),
-    ...(p.description !== undefined ? { description: L === "en" ? en1(c?.description ?? textEn(p.description)) : trLines(textEn(p.description), L) } : {}),
+    name: L === "en" ? (gb ? gbName(en1(c?.name ?? nameEn(p.sku, p.name))) : c?.name ?? nameEn(p.sku, p.name)) : c?.name ?? tr(nameEn(p.sku, p.name), L),
+    ...(p.summary !== undefined ? { summary: L === "en" ? en1(c?.summary ?? textEn(p.summary)) : c?.summary ?? trLines(textEn(p.summary), L) } : {}),
+    ...(p.description !== undefined ? { description: L === "en" ? en1(c?.description ?? textEn(p.description)) : c?.description ?? trLines(textEn(p.description), L) } : {}),
     ...(p.material !== undefined ? { material: p.material ? tr(term(p.material, "en"), L) : p.material } : {}),
     ...(p.sizeText !== undefined ? { sizeText: p.sizeText ? trLines(textEn(p.sizeText), L) : p.sizeText } : {}),
     ...(p.categoryName !== undefined ? { categoryName: p.categoryName ? tr(term(p.categoryName, "en"), L) : p.categoryName } : {}),
