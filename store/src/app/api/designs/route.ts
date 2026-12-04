@@ -14,8 +14,27 @@ type Incoming = {
   preview?: string | null;
   source?: string;
   parentId?: string | null;
-  positions: Record<string, { areaCode: string; json: unknown; pxPerMm: number; print: string; svg: string; mockup: string }>;
+  positions: Record<string, { areaCode: string; json: unknown; pxPerMm: number; print: string | string[]; svg: string; mockup: string }>;
 };
+
+/** 大印刷檔在手機上是分成橫條傳上來的，這裡由上而下接回一張 PNG */
+async function stitch(parts: Buffer[]): Promise<Buffer | null> {
+  const sharp = (await import("sharp")).default;
+  const metas = await Promise.all(parts.map((p) => sharp(p).metadata()));
+  const width = metas[0]?.width;
+  if (!width || metas.some((m) => m.width !== width || !m.height)) return null;
+  let top = 0;
+  const layers = parts.map((input, i) => { const l = { input, top, left: 0 }; top += metas[i].height!; return l; });
+  return sharp({ create: { width, height: top, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }, limitInputPixels: false }).composite(layers).png({ compressionLevel: 6 }).toBuffer();
+}
+
+/** 印刷檔的長寬比要和供應商的印刷區一致，否則送單後會被拉伸變形 */
+async function ratioOk(data: Buffer, pxW: number | null, pxH: number | null) {
+  if (!pxW || !pxH) return true;
+  const m = await (await import("sharp")).default(data).metadata().catch(() => null);
+  if (!m?.width || !m.height) return false;
+  return Math.abs(m.width / m.height / (pxW / pxH) - 1) < 0.02;
+}
 
 /** 儲存線上排版結果：每個位置的可編輯 JSON、300dpi 印刷 PNG、向量 SVG、示意圖合成 */
 export async function POST(req: Request) {
@@ -30,9 +49,13 @@ export async function POST(req: Request) {
 
   const data: (typeof schema.designs.$inferInsert)["data"] = {};
   for (const [code, p] of Object.entries(body.positions)) {
-    if (!positions.some((x) => x.code === code)) return NextResponse.json({ error: `未知的印刷位置 ${code}` }, { status: 400 });
-    const print = parseDataUrl(String(p.print ?? ""), PNG);
-    if (!print) return NextResponse.json({ error: "印刷檔格式錯誤" }, { status: 400 });
+    const pos = positions.find((x) => x.code === code);
+    if (!pos) return NextResponse.json({ error: `未知的印刷位置 ${code}` }, { status: 400 });
+    const raw = (Array.isArray(p.print) ? p.print : [p.print]).slice(0, 40).map((x) => parseDataUrl(String(x ?? ""), PNG));
+    if (!raw.length || raw.some((x) => !x)) return NextResponse.json({ error: "印刷檔格式錯誤，請重新整理頁面後再存一次" }, { status: 400 });
+    const print = raw.length === 1 ? raw[0]! : await stitch(raw.map((x) => x!.data)).then((data) => (data ? { ext: ".png", data } : null)).catch(() => null);
+    if (!print) return NextResponse.json({ error: "印刷檔合併失敗，請重新整理頁面後再存一次" }, { status: 400 });
+    if (!(await ratioOk(print.data, pos.pxW, pos.pxH))) return NextResponse.json({ error: "印刷檔尺寸異常，請重新整理頁面後再存一次" }, { status: 400 });
     const mockup = parseDataUrl(String(p.mockup ?? ""), PREVIEW);
     const svg = typeof p.svg === "string" && p.svg.includes("<svg") ? p.svg : null;
     data[code] = {

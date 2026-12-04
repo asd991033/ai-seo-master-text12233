@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { PrintSelection } from "./pricing";
+import { splitPath } from "@/config/markets";
 
 export type CartItem = {
   id: string;
@@ -27,7 +28,7 @@ export type CartItem = {
 };
 
 /** 各國站的購物車分開存（品名、顏色名稱與幣別都不同） */
-const marketSuffix = () => { const m = typeof window === "undefined" ? null : /^\/(us|sg|my|au|ae|uk)(\/|$)/.exec(window.location.pathname); return m ? `-${m[1]}` : ""; };
+const marketSuffix = () => { const code = typeof window === "undefined" ? "tw" : splitPath(window.location.pathname).market.code; return code === "tw" ? "" : `-${code}`; };
 
 type CartState = {
   items: CartItem[];

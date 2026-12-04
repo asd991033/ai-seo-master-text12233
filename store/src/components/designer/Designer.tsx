@@ -29,7 +29,7 @@ export type DesignerProduct = {
 
 type Fabric = typeof import("fabric");
 type Doc = { canvas: unknown; pxPerMm: number };
-type Output = { areaCode: string; json: unknown; pxPerMm: number; print: string; svg: string; flat: string };
+type Output = { areaCode: string; json: unknown; pxPerMm: number; print: string | string[]; svg: string; flat: string };
 type Sel =
   | { kind: "text"; text: string; fontFamily: string; pt: number; fill: string; bold: boolean; italic: boolean; align: string }
   | { kind: "image"; dpi: number }
@@ -40,6 +40,20 @@ const MAX_H = 600;
 const PX_PER_MM_300DPI = 300 / 25.4;
 const MAX_PRINT_PX = 4000;
 const SAFE_MM = 3;
+/** 手機瀏覽器（尤其 iPhone/iPad）單張畫布上限約 1677 萬像素，超過就輸出失敗或變空白。大印刷檔分成數條輸出，伺服器再接回原尺寸 */
+const MAX_STRIP_PX = 12_000_000;
+type Crop = { ax: number; ay: number; aw: number; ah: number; scale: number; pos: { pxW: number | null } };
+const printMultiplier = (q: Crop) => (q.pos.pxW ? Math.min(q.pos.pxW / q.aw, 8000 / Math.max(q.aw, q.ah)) : Math.min(PX_PER_MM_300DPI / q.scale, MAX_PRINT_PX / Math.max(q.aw, q.ah)));
+/** 輸出印刷檔（PNG）：小圖一張，大圖切成橫條（由上而下） */
+function exportPrint(c: { toDataURL: (o: { format: "png"; left: number; top: number; width: number; height: number; multiplier: number }) => string }, q: Crop): string[] {
+  const m = printMultiplier(q), W = Math.floor(q.aw * m + 1e-6), H = Math.floor(q.ah * m + 1e-6);
+  const rows = Math.max(1, Math.floor(MAX_STRIP_PX / Math.max(1, W)));
+  if (H <= rows) return [c.toDataURL({ format: "png", left: q.ax, top: q.ay, width: q.aw, height: q.ah, multiplier: m })];
+  const parts: string[] = [];
+  // 每條的高度取整數像素，多給 0.01 px 避免浮點誤差少一列
+  for (let y = 0; y < H; y += rows) parts.push(c.toDataURL({ format: "png", left: q.ax, top: q.ay + y / m, width: (W + 0.01) / m, height: (Math.min(rows, H - y) + 0.01) / m, multiplier: m }));
+  return parts;
+}
 const FONTS = [
   { v: "Noto Sans TC", n: "思源黑體" },
   { v: "Noto Serif TC", n: "思源宋體" },
@@ -472,12 +486,12 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       // 存起來的平面圖用於存檔效果圖（3D 貼圖），解析度要夠，否則整圈印刷的杯子會糊
       flats.current[q.pos.code] = cropCanvas(i, FLAT_PX);
       // 有供應商指定像素尺寸時照尺寸輸出，否則以 300 dpi 輸出
-      const multiplier = q.pos.pxW ? Math.min(q.pos.pxW / q.aw, 8000 / Math.max(q.aw, q.ah)) : Math.min(PX_PER_MM_300DPI / q.scale, MAX_PRINT_PX / Math.max(q.aw, q.ah));
+      const parts = exportPrint(canvas, q);
       outputs.current[q.pos.code] = {
         areaCode: q.area.code,
         json,
         pxPerMm: q.scale,
-        print: canvas.toDataURL({ format: "png", left: q.ax, top: q.ay, width: q.aw, height: q.ah, multiplier }),
+        print: parts.length === 1 ? parts[0] : parts,
         svg: canvas.toSVG({ viewBox: { x: q.ax, y: q.ay, width: q.aw, height: q.ah }, width: `${q.area.widthMm}mm`, height: `${q.area.heightMm}mm` }),
         flat: canvas.toDataURL({ format: "png", multiplier: Math.min(2, 1000 / Math.max(q.W, q.H)) }),
       };
@@ -589,10 +603,10 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     if (light) pendingFull.current.add(q.pos.code);
     else {
       pendingFull.current.delete(q.pos.code);
-      const multiplier = q.pos.pxW ? Math.min(q.pos.pxW / q.aw, 8000 / Math.max(q.aw, q.ah)) : Math.min(PX_PER_MM_300DPI / q.scale, MAX_PRINT_PX / Math.max(q.aw, q.ah));
+      const parts = exportPrint(sc, q);
       outputs.current[q.pos.code] = {
         areaCode: q.area.code, json, pxPerMm: q.scale,
-        print: sc.toDataURL({ format: "png", ...crop, multiplier }),
+        print: parts.length === 1 ? parts[0] : parts,
         svg: sc.toSVG({ viewBox: { x: q.ax, y: q.ay, width: q.aw, height: q.ah }, width: `${q.area.widthMm}mm`, height: `${q.area.heightMm}mm` }),
         flat: sc.toDataURL({ format: "png", multiplier: Math.min(2, 1000 / Math.max(q.W, q.H)) }),
       };
