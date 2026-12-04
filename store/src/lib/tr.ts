@@ -289,6 +289,8 @@ export function trStats() {
 
 /** 匯出某語系目前所有的翻譯（英文原文 → 譯文），給人工整理與校對用 */
 export function trExport(l: TrLocale): Record<string, string> { return Object.fromEntries(cache(l)); }
+/** 已經用 AI 校稿過的英文原文 */
+export const trReviewed = (l: TrLocale): string[] => [...reviewed(l)];
 /** 某語系還沒翻譯的英文原文 */
 export function trMissing(l: TrLocale): string[] {
   const c = cache(l), seen = pending.get(l) ?? new Set<string>();
