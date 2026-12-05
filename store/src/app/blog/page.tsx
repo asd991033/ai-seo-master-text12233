@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { metaExtra } from "@/i18n/meta-extra";
+import { fitDesc } from "@/lib/meta-fit";
 import { initMarket } from "@/market/server";
 import { t } from "@/i18n";
 import { listPosts } from "@/lib/blog";
@@ -8,8 +10,9 @@ import { PostCard } from "@/components/PostCard";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
-  await initMarket();
-  return { title: t.blog.title, description: t.blog.lead, alternates: alts("/blog"), openGraph: { title: t.blog.title, description: t.blog.lead, type: "website" } };
+  const m = await initMarket();
+  const title = metaExtra(m.locale).blog, description = fitDesc(t.blog.lead);
+  return { title, description, alternates: alts("/blog"), openGraph: { title, description, type: "website", images: ["/eg/hero-2.jpg"] } };
 }
 
 export default async function BlogIndex() {

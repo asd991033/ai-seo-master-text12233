@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/OrderDetail";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
-  return { title: t.nav.account };
+  return { title: t.nav.account, robots: { index: false, follow: true } };
 }
 
 export default async function AccountPage() {

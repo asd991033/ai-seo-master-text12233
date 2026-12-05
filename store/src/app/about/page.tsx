@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { metaExtra } from "@/i18n/meta-extra";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import { initMarket } from "@/market/server";
 import { t } from "@/i18n";
 import { site } from "@/config/site";
@@ -10,8 +12,8 @@ import { currentMarket as __cm } from "@/market/server";
 const T = (s: string) => tr(s, __cm().locale);
 
 export async function generateMetadata(): Promise<Metadata> {
-  await initMarket();
-  return { title: t.about.title, description: t.about.metaDesc, alternates: alts("/about") };
+  const m = await initMarket();
+  return { title: metaExtra(m.locale).about, description: fitDesc(t.about.metaDesc), alternates: alts("/about") };
 }
 
 /** 關於我們：海外站的公司地址只在這一頁顯示（頁尾與其他頁面不顯示） */

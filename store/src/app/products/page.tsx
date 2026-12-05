@@ -1,4 +1,5 @@
 import { seoCategory } from "@/config/seo-local";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import Link from "@/components/Link";
 import { currentMarket, initMarket } from "@/market/server";
 import { JsonLd } from "@/components/JsonLd";
@@ -23,7 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const title = seo?.title ?? (cat ? t.meta.catTitle(cat.name) : sp.q ? t.products.resultFor(sp.q) : t.products.title);
   const description = seo?.description ?? (cat ? t.meta.catDesc(cat.name, cat.count) : t.meta.allDesc);
   // 搜尋結果與排序頁不收錄，避免重複內容
-  return { title, description, alternates: alts(cat ? `/products?category=${encodeURIComponent(cat.slug)}` : "/products"), ...(sp.q || sp.sort ? { robots: { index: false, follow: true } } : {}) };
+  return { title: fitTitle(title), description: fitDesc(description), alternates: alts(cat ? `/products?category=${encodeURIComponent(cat.slug)}` : "/products"), ...(sp.q || sp.sort ? { robots: { index: false, follow: true } } : {}) };
 }
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SP> }) {

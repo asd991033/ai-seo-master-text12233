@@ -1,9 +1,10 @@
 import Link from "@/components/Link";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentMarket, initMarket } from "@/market/server";
 import { t } from "@/i18n";
-import { abs, alts, baseUrl, breadcrumbLd, shippingLd } from "@/lib/seo";
+import { abs, alts, baseUrl, breadcrumbLd, returnPolicyLd, shippingLd } from "@/lib/seo";
 import { fmtMoney } from "@/lib/format";
 import { site } from "@/config/site";
 import { JsonLd } from "@/components/JsonLd";
@@ -36,8 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? (en ? `${d.title}: ${T(`a ${ch.name} gift by Kindmark`)}${d.fromPrice != null ? `, ${fmtMoney(d.fromPrice)}` : ""}. ${T("Add your own names and message; the original character artwork stays as is.")}` : `${d.title}：Kindmark 原創角色 ${ch.name} 送禮款${d.fromPrice != null ? `，${fmtMoney(d.fromPrice)}` : ""}。名字和祝福語都能改成你的，角色圖案為原創不可修改。`)
     : ch
     ? (en ? `${d.title}: ${T(`official ${ch.name} merch by Kindmark`)}${d.fromPrice != null ? `, ${fmtMoney(d.fromPrice)}` : ""}. ${T("An original designer-toy character, printed to order.")}` : `${d.title}：Kindmark 原創角色 ${ch.name} 官方周邊${d.fromPrice != null ? `，${fmtMoney(d.fromPrice)}` : ""}。潮玩風原創角色，下單後印製。`)
-    : t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null)).slice(0, 155);
-  return { title: t.designs.metaTitle(d.title, d.productName), description, alternates: alts(`/designs/${d.slug}`), openGraph: { title: d.title, description, type: "website", images: d.images.slice(0, 1) } };
+    : t.designs.metaDesc(d.title, d.productName, d.fromPrice != null ? fmtMoney(d.fromPrice) : null));
+  return { title: fitTitle(d.title, t.designs.metaTitle(d.title, d.productName)), description: fitDesc(description), alternates: alts(`/designs/${d.slug}`), openGraph: { title: d.title, description, type: "website", images: d.images.slice(0, 1) } };
 }
 
 /** 設計款單品頁：獨立商品頁，直接下單或打開排版修改 */
@@ -61,7 +62,7 @@ export default async function DesignPage({ params }: Props) {
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${d.title}｜${p.name}`, sku: `${p.sku}-${d.slug}`, description: d.description || d.title,
     image: d.images.slice(0, 4).map((u) => abs(u)), brand: { "@type": "Brand", name: site.brand }, url: abs(`/designs/${d.slug}`),
-    ...(d.fromPrice != null ? { offers: { "@type": "Offer", priceCurrency: mkt.currency, price: d.fromPrice, availability: "https://schema.org/InStock", url: abs(`/designs/${d.slug}`), itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${baseUrl()}/#org` }, shippingDetails: shippingLd() } } : {}),
+    ...(d.fromPrice != null ? { offers: { "@type": "Offer", priceCurrency: mkt.currency, price: d.fromPrice, availability: "https://schema.org/InStock", url: abs(`/designs/${d.slug}`), itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${baseUrl()}/#org` }, shippingDetails: shippingLd(), hasMerchantReturnPolicy: returnPolicyLd() } } : {}),
   };
   return (
     <>

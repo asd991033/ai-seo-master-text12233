@@ -1,8 +1,9 @@
 import { unitFor } from "@/lib/units";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import Link from "@/components/Link";
 import { currentMarket, initMarket } from "@/market/server";
 import { JsonLd } from "@/components/JsonLd";
-import { alts, abs, baseUrl, breadcrumbLd, faqLd, shippingLd } from "@/lib/seo";
+import { alts, abs, baseUrl, breadcrumbLd, faqLd, returnPolicyLd, shippingLd } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { t } from "@/i18n";
@@ -37,8 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return {};
   const range = priceRange(p.pricing.tiers);
   // 說明帶入價格、起訂量與運送資訊，搜尋結果與 AI 摘要才有具體內容可引用
-  const description = t.meta.productDesc(p.summary || p.name, range ? fmtMoney(range.min) : null, p.pricing.moq).slice(0, 155);
-  return { title: t.meta.productTitle(p.name, p.pricing.moq), description, alternates: alts(`/products/${p.slug}`), openGraph: { title: p.name, description, type: "website", images: [p.sampleImage ?? p.images[0]].filter(Boolean) as string[] } };
+  const description = fitDesc(t.meta.productDesc(noEndPunct(p.summary || p.name), range ? fmtMoney(range.min) : null, p.pricing.moq));
+  return { title: fitTitle(p.name, t.meta.productTitle(p.name, p.pricing.moq)), description, alternates: alts(`/products/${p.slug}`), openGraph: { title: p.name, description, type: "website", images: [p.sampleImage ?? p.images[0]].filter(Boolean) as string[] } };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -55,7 +56,7 @@ export default async function ProductPage({ params }: Props) {
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.summary || p.name, image: gallery.slice(0, 4).map((u) => abs(u)),
     ...(p.categoryName ? { category: p.parentCategory ? `${p.parentCategory.name} > ${p.categoryName}` : p.categoryName } : {}), brand: { "@type": "Brand", name: site.brand },
-    ...(range ? { offers: { "@type": "Offer", priceCurrency: currentMarket().currency, price: [...p.pricing.tiers].sort((a, b) => a.minQty - b.minQty)[0].unitPrice, availability: "https://schema.org/InStock", url: abs(`/products/${p.slug}`), itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${baseUrl()}/#org` }, shippingDetails: shippingLd() } } : {}),
+    ...(range ? { offers: { "@type": "Offer", priceCurrency: currentMarket().currency, price: [...p.pricing.tiers].sort((a, b) => a.minQty - b.minQty)[0].unitPrice, availability: "https://schema.org/InStock", url: abs(`/products/${p.slug}`), itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${baseUrl()}/#org` }, shippingDetails: shippingLd(), hasMerchantReturnPolicy: returnPolicyLd() } } : {}),
     url: abs(`/products/${p.slug}`), ...(p.material ? { material: p.material } : {}),
     // 有公開評價時才輸出評分
     ...(reviews.count ? {

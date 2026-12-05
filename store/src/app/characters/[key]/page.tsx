@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { currentMarket, initMarket } from "@/market/server";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const en = currentMarket().locale !== "zh-TW";
   const title = `${c.name} ${en ? T(c.nick.en) : c.nick.zh}｜${en ? T("Kindmark Original Characters") : "Kindmark 原創角色"}`;
   const description = (en ? T(c.tagline.en) : c.tagline.zh) + (en ? T(" Mugs, totes, cushions and wall art featuring ") + c.name + "." : ` ${c.name} 系列馬克杯、帆布袋、抱枕與掛畫，一件起訂。`);
-  return { title, description: description.slice(0, 155), alternates: alts(`/characters/${c.key}`), openGraph: { title, description, type: "website", images: [c.images.hero] } };
+  return { title: fitTitle(title), description: fitDesc(description), alternates: alts(`/characters/${c.key}`), openGraph: { title, description, type: "website", images: [c.images.hero] } };
 }
 
 /** 角色名字跑馬燈（潮玩品牌常見的大字橫幅） */

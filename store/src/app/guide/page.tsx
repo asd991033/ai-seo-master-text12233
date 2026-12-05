@@ -1,4 +1,5 @@
 import { tr } from "@/lib/tr";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import type { Metadata } from "next";
 import { term } from "@/i18n/terms";
 import { initMarket } from "@/market/server";
@@ -11,7 +12,7 @@ import { t } from "@/i18n";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
-  return { title: t.guide.title, description: t.guide.metaDesc, alternates: alts("/guide") };
+  return { title: t.guide.title, description: fitDesc(t.guide.metaDesc), alternates: alts("/guide") };
 }
 
 export default async function GuidePage() {

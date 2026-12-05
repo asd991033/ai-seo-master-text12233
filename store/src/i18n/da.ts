@@ -153,7 +153,7 @@ export default function da(m: Market): Dict {
       addCart: "Læg i kurv", buyNow: "Køb nu", edit: "Tilpas dette design", editHint: "Skift teksten, tilføj et navn eller flyt rundt på elementerne, før du bestiller.",
       included: "Designet er inkluderet i prisen", sliderEyebrow: "Færdige designs", sliderTitle: "Vælg et design og bestil", sliderAll: "Se alle designs", empty: "Nye designs er på vej.",
       metaTitle: (t: string, p: string) => `${t} | ${p}-design`, metaDesc: (t: string, p: string, price: string | null) => `${t}: et originalt ${p}-design fra Kindmark${price ? `, fra ${price}` : ""}. Bestil det, som det er, eller tilpas det online.`,
-      zoneMetaTitle: "Færdige designs | Originale illustrationer klar til bestilling", zoneMetaDesc: "Originale designs til muleposer, krus og gaver fra Kindmark. Bestil som det er, eller gør det personligt med dit eget navn.",
+      zoneMetaTitle: "Færdige designs klar til bestilling", zoneMetaDesc: "Originale designs til muleposer, krus og gaver fra Kindmark. Bestil som det er, eller gør det personligt med dit eget navn.",
       alt: (t: string, p: string) => `${t} | forhåndsvisning af ${p}-design`,
     },
     products: {

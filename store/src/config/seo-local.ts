@@ -142,7 +142,7 @@ const PACKS: Record<Variant, Pack> = {
     cats: GB,
   },
   de: {
-    home: { title: "Personalisierte Geschenke & Fotogeschenke selbst gestalten – ab 1 Stück | Kindmark", desc: (m) => `Tassen, T-Shirts, Fotodecken, Taschen und mehr mit eigenem Foto, Logo oder Text bedrucken lassen. Online gestalten mit Live-Vorschau, ab 1 Stück bestellen, Versand nach ${m.countryName}.` },
+    home: { title: "Personalisierte Geschenke & Fotogeschenke ab 1 Stück | Kindmark", desc: (m) => `Tassen, T-Shirts, Fotodecken, Taschen und mehr mit eigenem Foto, Logo oder Text bedrucken lassen. Online gestalten mit Live-Vorschau, ab 1 Stück bestellen, Versand nach ${m.countryName}.` },
     catDesc: (p, n, m) => `${p}: ${n} Produkte online mit Foto, Logo oder Text gestalten. Ab 1 Stück, mit Live-Vorschau, Versand nach ${m.countryName}.`,
     cats: DE,
   },

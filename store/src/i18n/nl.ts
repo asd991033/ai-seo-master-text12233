@@ -153,7 +153,7 @@ export default function nl(m: Market): Dict {
       addCart: "In winkelwagen", buyNow: "Nu kopen", edit: "Dit ontwerp aanpassen", editHint: "Pas de tekst aan, voeg een naam toe of verplaats elementen voordat je bestelt.",
       included: "Ontwerp inbegrepen in de prijs", sliderEyebrow: "Kant-en-klare ontwerpen", sliderTitle: "Kies een ontwerp en bestel", sliderAll: "Alle ontwerpen bekijken", empty: "Er komen binnenkort nieuwe ontwerpen aan.",
       metaTitle: (t: string, p: string) => `${t} | ontwerp voor ${p}`, metaDesc: (t: string, p: string, price: string | null) => `${t}: een origineel ontwerp voor ${p} van Kindmark${price ? `, vanaf ${price}` : ""}. Bestel het zoals het is of pas het online aan.`,
-      zoneMetaTitle: "Kant-en-klare ontwerpen | Originele illustraties, direct te bestellen", zoneMetaDesc: "Originele ontwerpen voor totebags, mokken en cadeaus van Kindmark. Bestel ze zoals ze zijn of personaliseer ze met je eigen naam.",
+      zoneMetaTitle: "Kant-en-klare ontwerpen, direct te bestellen", zoneMetaDesc: "Originele ontwerpen voor totebags, mokken en cadeaus van Kindmark. Bestel ze zoals ze zijn of personaliseer ze met je eigen naam.",
       alt: (t: string, p: string) => `${t} | voorbeeld van ontwerp voor ${p}`,
     },
     products: {

@@ -1,4 +1,5 @@
 import { SERIES_PHOTO } from "@/config/occasions";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import Link from "@/components/Link";
 import { term } from "@/i18n/terms";
 import { tr } from "@/lib/tr";
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const m = await initMarket();
   // 有在地搜尋用語的市場（美、英、澳、德、法、日…）用當地人搜尋的說法當標題與說明
   const seo = seoHome(m);
-  const title = seo?.title ?? `${site.brand}｜${t.home.eyebrow}`, description = seo?.description ?? t.home.lead;
+  const title = seo?.title ?? `${site.brand}｜${t.home.eyebrow}`, description = fitDesc(seo?.description ?? t.home.lead);
   return { ...(seo ? { title: { absolute: seo.title } } : {}), description, alternates: alts("/"), openGraph: { title, description, type: "website", images: ["/eg/hero-2.jpg"] } };
 }
 
@@ -75,7 +76,7 @@ export default async function Home() {
             {[["/designs?type=gift", t.designs.gift, t.designs.giftLead, SERIES_PHOTO.gift], ["/designs?type=art", t.designs.art, t.designs.artLead, SERIES_PHOTO.art]].filter(([, , , img]) => img).map(([href, title, lead, img]) => (
               <Link key={href} href={href!} className="group relative flex min-h-[150px] overflow-hidden rounded-[18px] bg-ink text-white md:min-h-[180px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...responsive(img!, [640, 1080], 1080)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${String(href).includes("type=art") ? "object-[72%_25%] opacity-95 group-hover:opacity-90" : "object-[50%_68%] opacity-70 group-hover:opacity-60"}`} />
+                <img {...responsive(img!, [640, 1080], 1080)} sizes="(min-width: 768px) 50vw, 100vw" alt={title} className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${String(href).includes("type=art") ? "object-[72%_25%] opacity-95 group-hover:opacity-90" : "object-[50%_68%] opacity-70 group-hover:opacity-60"}`} />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                 <span className="relative mt-auto p-5">
                   <span className="block text-[21px] font-bold md:text-[24px]">{title} →</span>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import { initMarket } from "@/market/server";
 import { t } from "@/i18n";
 import { site } from "@/config/site";
@@ -11,7 +12,7 @@ const T = (s: string) => tr(s, __cm().locale);
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
-  return { title: t.returns.title, description: t.returns.metaDesc, alternates: alts("/returns") };
+  return { title: t.returns.title, description: fitDesc(t.returns.metaDesc), alternates: alts("/returns") };
 }
 
 /** 政策最後修訂日（內容有改就更新這裡） */

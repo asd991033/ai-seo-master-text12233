@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import { initMarket } from "@/market/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await initMarket();
   const p = await getPost(decodeURIComponent((await params).slug));
   if (!p) return {};
-  const title = p.seoTitle || p.title, description = p.seoDescription || p.excerpt;
+  const title = fitTitle(p.seoTitle || p.title), description = fitDesc(p.seoDescription || p.excerpt);
   return {
     title, description, alternates: alts(`/blog/${p.slug}`, true),
     openGraph: { title, description, type: "article", publishedTime: new Date(p.publishedAt * 1000).toISOString(), modifiedTime: new Date(p.updatedAt * 1000).toISOString(), images: p.coverUrl ? [p.coverUrl] : undefined },

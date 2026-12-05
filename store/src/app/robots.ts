@@ -2,7 +2,8 @@ import { marketList } from "@/config/markets";
 import type { MetadataRoute } from "next";
 import { baseUrl } from "@/lib/seo";
 
-const PRIVATE = ["/admin", "/api", "/cart", "/checkout", "/account", "/design", "/orders", "/d/", "/login", "/register"];
+// 注意：robots 是前綴比對，"/design" 會連 "/designs"（設計款專區）一起擋掉，所以要寫 "/design/"
+const PRIVATE = ["/admin", "/api", "/cart", "/checkout", "/account", "/design/", "/orders", "/d/", "/login", "/register"];
 /** AI 搜尋與問答引擎的爬蟲：明確允許，讓它們能讀取並引用商品與文章內容 */
 const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "CCBot"];
 

@@ -68,3 +68,11 @@ export const shippingLd = () => ({
   shippingDestination: { "@type": "DefinedRegion", addressCountry: currentMarket().country },
   deliveryTime: { "@type": "ShippingDeliveryTime", transitTime: { "@type": "QuantitativeValue", minValue: Number(currentMarket().shipping.days.split(/[–-]/)[0]) || 3, maxValue: Number(currentMarket().shipping.days.split(/[–-]/)[1]) || 5, unitCode: "DAY" } },
 });
+
+/** 退貨政策（商品結構化資料用）：客製商品不接受改變心意退貨；瑕疵、損壞或與訂單不符可免費重製或退款，詳見退換貨頁 */
+export const returnPolicyLd = () => ({
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: currentMarket().country,
+  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+  merchantReturnLink: abs("/returns"),
+});

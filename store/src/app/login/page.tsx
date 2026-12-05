@@ -11,7 +11,7 @@ import { findHint } from "@/lib/find-hint";
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
-  return { title: t.auth.login };
+  return { title: t.auth.login, robots: { index: false, follow: true } };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {

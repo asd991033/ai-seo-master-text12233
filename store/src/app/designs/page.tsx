@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import type { Metadata } from "next";
 import { currentMarket, initMarket } from "@/market/server";
 import { t } from "@/i18n";
@@ -32,11 +33,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const o = occasionByKey(sp.for);
   if (o) {
     const g = guideOf(o.key, en);
-    return { title: g ? `${g.title}｜${((en) ? T(occasionName(o, true)) : occasionName(o, false))}` : `${((en) ? T(occasionName(o, true)) : occasionName(o, false))}｜${t.designs.gift}`, description: (g?.intro[0] ?? `${(en ? T(occasionTag(o, true)) : occasionTag(o, false))}。${t.designs.giftLead}`).slice(0, 155), alternates: alts(`/designs?for=${o.key}`) };
+    return { title: g ? `${g.title}｜${((en) ? T(occasionName(o, true)) : occasionName(o, false))}` : `${((en) ? T(occasionName(o, true)) : occasionName(o, false))}｜${t.designs.gift}`, description: fitDesc(g?.intro[0] ?? `${(en ? T(occasionTag(o, true)) : occasionTag(o, false))}。${t.designs.giftLead}`), alternates: alts(`/designs?for=${o.key}`) };
   }
-  if (sp.type === "gift") return { title: `${t.designs.gift}｜${t.designs.title}`, description: t.designs.giftLead, alternates: alts("/designs?type=gift") };
-  if (sp.type === "art") return { title: `${t.designs.art}｜${t.designs.title}`, description: t.designs.artLead, alternates: alts("/designs?type=art") };
-  return { title: t.designs.zoneMetaTitle, description: t.designs.zoneMetaDesc, alternates: alts("/designs") };
+  if (sp.type === "gift") return { title: `${t.designs.gift}｜${t.designs.title}`, description: fitDesc(t.designs.giftLead), alternates: alts("/designs?type=gift") };
+  if (sp.type === "art") return { title: `${t.designs.art}｜${t.designs.title}`, description: fitDesc(t.designs.artLead), alternates: alts("/designs?type=art") };
+  return { title: t.designs.zoneMetaTitle, description: fitDesc(t.designs.zoneMetaDesc), alternates: alts("/designs") };
 }
 
 const Grid = ({ list }: { list: Card[] }) => (
@@ -90,7 +91,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
         <Link key={o.key} href={`/designs?for=${o.key}`} className="group relative aspect-[4/3] overflow-hidden rounded-[14px] bg-sand">
           {(SERIES_PHOTO[o.key] ?? l[0]?.image) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img {...responsive(SERIES_PHOTO[o.key] ?? l[0].image!, [256, 384], 384)} sizes="(min-width: 1024px) 240px, 45vw" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]" />
+            <img {...responsive(SERIES_PHOTO[o.key] ?? l[0].image!, [256, 384], 384)} sizes="(min-width: 1024px) 240px, 45vw" alt={((en) ? T(occasionName(o, true)) : occasionName(o, false))} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]" />
           )}
           <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
           <span className="absolute inset-x-3 bottom-2.5 text-white">
@@ -106,7 +107,7 @@ export default async function DesignsPage({ searchParams }: { searchParams: Prom
     <Link href={href} className="group relative flex min-h-[190px] overflow-hidden rounded-[18px] bg-ink text-white" data-testid={testId}>
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img {...responsive(img, [640, 1080], 1080)} sizes="(min-width: 768px) 50vw, 100vw" alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${String(href).includes("type=art") ? "object-[72%_25%] opacity-95 group-hover:opacity-90" : "object-[50%_68%] opacity-70 group-hover:opacity-60"}`} />
+        <img {...responsive(img, [640, 1080], 1080)} sizes="(min-width: 768px) 50vw, 100vw" alt={title} className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${String(href).includes("type=art") ? "object-[72%_25%] opacity-95 group-hover:opacity-90" : "object-[50%_68%] opacity-70 group-hover:opacity-60"}`} />
       )}
       <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
       <span className="relative mt-auto p-5 md:p-6">

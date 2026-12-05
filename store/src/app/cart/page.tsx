@@ -5,7 +5,7 @@ import { CartView } from "@/components/CartView";
 
 export async function generateMetadata(): Promise<Metadata> {
   await initMarket();
-  return { title: t.cart.title };
+  return { title: t.cart.title, robots: { index: false, follow: true } };
 }
 
 export default async function CartPage() {
