@@ -49,7 +49,7 @@ T 恤、帽 T、帽子適合做成團隊款。服裝類要留意尺寸，下單�
 
 ## 運費與到貨時間
 
-每張訂單運費 NT$160，商品金額滿 NT$2,000 免運。生產天數標示在各商品頁，出貨後運送約 3–5 個工作天。有固定活動日期的話，建議至少提早兩週下單。`,
+每張訂單運費 NT$150，商品金額滿 NT$1,490 免運。生產天數標示在各商品頁，出貨後運送約 3–5 個工作天。有固定活動日期的話，建議至少提早兩週下單。`,
   },
   {
     slug: "print-file-preparation",
@@ -139,7 +139,7 @@ Logo 如果帶著白色底，印在有顏色的商品上就會出現一塊白色
 
 ## 訂購數量與價格
 
-所有杯款都是一件起訂，適合先做一個確認效果，再追加數量；數量越多單價越低，商品頁選好數量就能看到單價。每張訂單運費 NT$160，滿 NT$2,000 免運。
+所有杯款都是一件起訂，適合先做一個確認效果，再追加數量；數量越多單價越低，商品頁選好數量就能看到單價。每張訂單運費 NT$150，滿 NT$1,490 免運。
 
 想看有哪些款式，可以到[全部商品](/products)的「環保杯/馬克杯/水壺」分類瀏覽。`,
   },
@@ -177,6 +177,33 @@ const SHIPPING_V2: Record<string, [RegExp, string][]> = {
   my: [[/RM400\b/g, "RM200"], [/RM39\b/g, "RM22"]],
   ae: [[/AED 550\b/g, "AED 300"], [/AED 55\b/g, "AED 32"]],
 };
+/** 2026-12 依各國可接受的運費重新調整（調研後）：把文章裡的運費與免運門檻換成新數字（只做一次） */
+const SHIPPING_V3: Record<string, [RegExp, string][]> = {
+  us: [[/\$75\b/g, "$59"]],
+  uk: [[/£50\b/g, "£45"]],
+  au: [[/A\$9\.99/g, "A$9.95"], [/A\$99\b/g, "A$89"]],
+  sg: [[/S\$9\.90/g, "S$6.90"], [/S\$80\b/g, "S$69"]],
+  my: [[/RM22\b/g, "RM14.90"], [/RM200\b/g, "RM149"]],
+  ae: [[/AED 32\b/g, "AED 29"], [/AED 300\b/g, "AED 249"]],
+  tw: [[/NT\$2,000/g, "NT$1,490"], [/NT\$160\b/g, "NT$150"]],
+};
+async function applyShipping(KEY: string, table: Record<string, [RegExp, string][]>) {
+  const [done] = await db.select().from(schema.settings).where(eq(schema.settings.key, KEY));
+  if (done) return;
+  let changed = 0;
+  for (const [market, rules] of Object.entries(table)) {
+    const fix = (t: string | null) => (t == null ? t : rules.reduce((x, [re, to]) => x.replace(re, () => to), t));
+    for (const p of await db.select().from(schema.posts).where(eq(schema.posts.market, market))) {
+      const next = { content: fix(p.content)!, excerpt: fix(p.excerpt)!, seoDescription: fix(p.seoDescription) };
+      if (next.content === p.content && next.excerpt === p.excerpt && next.seoDescription === p.seoDescription) continue;
+      await db.update(schema.posts).set(next).where(eq(schema.posts.id, p.id));
+      changed++;
+    }
+  }
+  await db.insert(schema.settings).values({ key: KEY, value: String(changed) }).onConflictDoNothing();
+  if (changed) console.log(`[posts] ${KEY}: updated shipping amounts in ${changed} post(s)`);
+}
+
 async function applyShippingV2() {
   const KEY = "posts_shipping_v2";
   const [done] = await db.select().from(schema.settings).where(eq(schema.settings.key, KEY));
@@ -208,4 +235,5 @@ export async function seedPosts() {
     if (!hit.length) { await db.insert(schema.posts).values({ ...p, publishedAt: now - n * 60, updatedAt: now - n * 60 }); n++; }
   }
   await applyShippingV2();
+  await applyShipping("posts_shipping_v3", SHIPPING_V3);
 }
