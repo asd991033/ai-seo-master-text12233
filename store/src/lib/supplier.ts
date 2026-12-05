@@ -79,14 +79,21 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
     const fmt = (ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 19).replace("T", " ");
     // 物流方式：有指定就用指定的名稱，否則由 HiCustom 依帳號的預設規則配對
     // 海外訂單不套用台灣的預設物流（E特快），可用 HICUSTOM_LOGISTICS_SG 這類變數指定各國的物流名稱
-    const logistics = (opts.logistics ?? "").trim().slice(0, 60) || (overseas ? process.env[`HICUSTOM_LOGISTICS_${order.country}`]?.trim() : process.env.HICUSTOM_LOGISTICS?.trim()) || "";
+    // HICUSTOM_LOGISTICS 可用逗號列出多個（例：顺丰标快-广东,顺丰标快-浙江），依序使用；「物流方式不可用」時自動換下一個
+    const tried = order.supplierLogisticsTried ?? [];
+    const logistics = (opts.logistics ?? "").trim().slice(0, 60) || nextLogistics(overseas ? order.country : null, tried) || "";
+    // 重新送單時供應商的外部訂單編號要不同（加上 -2、-3…）
+    const attempt = (order.supplierAttempts ?? 0) + 1, suffix = attempt > 1 ? `-${attempt}` : "";
+    for (const l of lines) l.out_item_id = `${l.out_item_id}${suffix}`;
     const res = await createOrder({
       ...(logistics ? { logistics_company_name: logistics } : {}),
-      order_items: lines, out_order_id: order.orderNo, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: (order.note ?? "").slice(0, 200),
+      order_items: lines, out_order_id: `${order.orderNo}${suffix}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: (order.note ?? "").slice(0, 200),
       order_time: fmt(order.createdAt), payment_time: fmt(order.createdAt), ...(overseas ? {} : { subtotal: order.goodsTotal + order.printTotal, shipping_amount: order.shippingFee, grand_total: order.total }),
       address: { country: order.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: order.contactName, lastname: "", email: order.contactEmail },
     });
+    const triedNow = logistics ? [...tried.filter((x) => x !== logistics), logistics] : tried;
     await db.update(schema.orders).set({
+      supplierLogisticsTried: triedNow, supplierAttempts: attempt,
       supplierOrderId: res.order_id, supplierStatus: res.status, supplierSyncedAt: now(),
       supplierCost: res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}）` : null,
       supplierNote: (res.error_msg || "").replace(/<br\s*\/?>/g, "；") || "已建立，請到 HiCustom 後台完成付款後才會開始生產",
@@ -95,6 +102,35 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
     await note(id, e instanceof HicustomError ? e.message : `送單失敗：${(e as Error).message}`);
   }
   done();
+  // 指定的物流不能用：自動換下一個物流重新送單（沒有指定物流名稱時不重試）
+  if (!opts.logistics) await retryIfNoLogistics(id);
+}
+
+/** 依序取還沒試過的物流方式 */
+export function logisticsList(country: string | null): string[] {
+  const raw = (country ? process.env[`HICUSTOM_LOGISTICS_${country}`] : process.env.HICUSTOM_LOGISTICS) ?? "";
+  return raw.split(/[,，\n]/).map((x) => x.trim()).filter(Boolean);
+}
+const nextLogistics = (country: string | null, tried: string[]) => logisticsList(country).find((x) => !tried.includes(x));
+const NO_LOGISTICS = /物流方式不可用/;
+
+/**
+ * HiCustom 回「物流方式不可用」（訂單建立了但是錯誤單、不會生產）：
+ * 改用下一個還沒試過的物流方式重新建立一張供應商訂單。原本的錯誤單沒付款，不會產生費用，可在 HiCustom 後台刪除。
+ */
+export async function retryIfNoLogistics(id: number): Promise<boolean> {
+  const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
+  if (!order?.supplierOrderId || order.supplierStatus !== -1 || !NO_LOGISTICS.test(order.supplierNote ?? "") || order.status === "cancelled" || !order.paid) return false;
+  const next = nextLogistics(order.country !== "TW" ? order.country : null, order.supplierLogisticsTried ?? []);
+  if (!next || (order.supplierAttempts ?? 1) >= 5) return false;
+  const old = order.supplierOrderId;
+  await db.update(schema.orders).set({ supplierOrderId: null, supplierStatus: null, supplierNote: null, supplierAttempts: order.supplierAttempts ?? 1 }).where(eq(schema.orders.id, id));
+  console.log(`[supplier] ${order.orderNo}: ${old} 物流方式不可用，改用「${next}」重新送單`);
+  await sendOrderToSupplier(id, { manual: true, logistics: next });
+  // 新的單如果還是不能用，再換下一個
+  const [after] = await db.select({ status: schema.orders.supplierStatus, note: schema.orders.supplierNote }).from(schema.orders).where(eq(schema.orders.id, id));
+  if (after?.status === -1 && NO_LOGISTICS.test(after.note ?? "")) return retryIfNoLogistics(id);
+  return true;
 }
 
 /** 向 HiCustom 查詢這張訂單的狀態與物流單號，並回寫到本站訂單 */
@@ -115,7 +151,9 @@ export async function syncOrderFromSupplier(id: number) {
     }).where(eq(schema.orders.id, id));
   } catch (e) {
     await note(id, `同步失敗：${(e as Error).message}`);
+    return;
   }
+  await retryIfNoLogistics(id);
 }
 
 /** 定時工作：同步所有已送單、還沒結束的訂單（物流單號、生產與出貨狀態） */

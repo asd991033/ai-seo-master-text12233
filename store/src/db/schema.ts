@@ -324,6 +324,9 @@ export const orders = sqliteTable("orders", {
   supplierNote: text("supplier_note"),
   supplierCost: text("supplier_cost"),
   supplierSyncedAt: integer("supplier_synced_at"),
+  /** 已試過的物流方式（「物流方式不可用」時會自動換下一個重新送單）；送單次數 */
+  supplierLogisticsTried: text("supplier_logistics_tried", { mode: "json" }).$type<string[]>(),
+  supplierAttempts: integer("supplier_attempts"),
   createdAt: integer("created_at").notNull().default(now),
 });
 
