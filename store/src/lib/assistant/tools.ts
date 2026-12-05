@@ -164,9 +164,14 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     case "get_product_details": {
       const p = await productBySku(S(args.sku, 30), m);
       if (!p) return { error: "not found" };
+      // 全幅印花（整個商品表面都印你的圖，例如全印帆布袋）：顏色選項只是提把／滾邊等配件的顏色，商品本身的底色就是印上去的設計，可以是任何顏色（含白色、米白）
+      // 與商品頁的「全幅印花」判斷相同
+      const allOver = p.colors.length <= 1 && p.positions.length > 0 && p.methods.some((x) => x.code === "transfer" || x.code === "sublimation");
       return {
         sku: p.sku, name: p.name, url: localize(`/products/${p.slug}`, m), category: p.categoryName, summary: strip(p.summary, 300), description: strip(p.description, 900),
-        material: p.material, size: p.sizeText, colours: p.colors.map((x) => x.name), sizes: p.sizes, min_qty: p.pricing.moq, production_days: p.leadDays,
+        material: p.material, size: p.sizeText, colours: p.colors.map((x) => x.name),
+        ...(allOver ? { all_over_print: true, colour_note: "ALL-OVER PRINT: the customer's design (with any background colour they want — white, off-white, beige, any colour) covers the whole product surface. The colour option above is only the trim/handles/straps/base material colour, NOT the colour of the finished product. Never tell the customer this product is 'only black' or only one colour; explain the body can be any colour because it is printed, and the option name refers to the handles/trim." } : {}),
+        sizes: p.sizes, min_qty: p.pricing.moq, production_days: p.leadDays,
         // 「起」價與商品卡、商品頁一致（最大數量級距的單價）；指定數量時用對應級距
         from_price: (() => { const r = priceRange(p.pricing.tiers); return r ? money(r.min) : null; })(),
         price_tiers: p.pricing.tiers.map((t) => ({ from_qty: t.minQty, unit_price_printing_included: money(t.unitPrice) })),
