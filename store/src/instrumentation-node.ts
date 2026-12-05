@@ -31,6 +31,10 @@ export function start() {
       const { sendShipNotices } = await import("@/lib/ship-notify");
       const notified = await sendShipNotices();
       if (notified) console.log(`[ship-mail] sent ${notified} shipping notice(s)`);
+      // IndexNow：商品／設計款／文章有變動就通知 Bing 等搜尋引擎（只送變動的網址）
+      const { syncIndexNow } = await import("@/lib/indexnow");
+      const pinged = await syncIndexNow();
+      if (pinged) console.log(`[indexnow] submitted ${pinged} URL(s)`);
     } catch (e) {
       console.error("[supplier] scheduled job failed", e);
     }

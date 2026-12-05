@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { savePhotos } from "@/lib/photo-upload";
+import { queueIndexNow } from "@/lib/indexnow";
 
 const MAX = 12;
 
@@ -18,6 +19,7 @@ export async function addRealPhotos(fd: FormData) {
   const added = await savePhotos(fd.getAll("photos"), "real", Math.max(0, MAX - have.length));
   await db.update(schema.products).set({ realPhotos: [...have, ...added] }).where(eq(schema.products.id, id));
   revalidatePath("/admin/photos");
+  queueIndexNow();
   redirect(`/admin/photos?sku=${encodeURIComponent(p.sku)}&added=${added.length}`);
 }
 

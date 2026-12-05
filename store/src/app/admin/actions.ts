@@ -9,6 +9,7 @@ import { derivePrices } from "@/lib/importer";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { trackPaid } from "@/lib/on-paid";
+import { queueIndexNow } from "@/lib/indexnow";
 import { refundChannel, refundEcpay, refundStripe } from "@/lib/refund";
 
 const num = (v: FormDataEntryValue | null, d = 0) => {
@@ -42,6 +43,7 @@ export async function toggleProduct(fd: FormData) {
   if (!p) return;
   await db.update(schema.products).set({ [field]: !p[field] }).where(eq(schema.products.id, id));
   revalidatePath("/admin/products");
+  queueIndexNow();
 }
 
 /** 整區運費表以表單內容取代（空白列略過） */
@@ -135,6 +137,7 @@ export async function savePost(fd: FormData) {
     savedId = row.id;
   }
   revalidatePath("/blog");
+  queueIndexNow();
   redirect(`/admin/blog?edit=${savedId}`);
 }
 
@@ -143,6 +146,7 @@ export async function deletePost(fd: FormData) {
   const id = Number(fd.get("id")) || 0;
   if (id) await db.delete(schema.posts).where(eq(schema.posts.id, id));
   revalidatePath("/blog");
+  queueIndexNow();
   redirect("/admin/blog");
 }
 

@@ -9,10 +9,13 @@ const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude
 
 const ALL_PRIVATE = [...PRIVATE, ...marketList.filter((m) => m.prefix).map((m) => m.prefix.slice(1)).flatMap((c) => PRIVATE.filter((x) => !/^\/(admin|api|d\/)/.test(x)).map((x) => `/${c}${x}`))];
 
+/** 站內搜尋與排序的組合幾乎無限（頁面本身已 noindex），不讓爬蟲進去浪費爬取額度；?for=、?type=、單獨的 ?category= 仍可爬 */
+const PARAMS = ["/*?q=", "/*&q=", "/*?sort=", "/*&sort="];
+
 export default function robots(): MetadataRoute.Robots {
   const base = baseUrl();
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ALL_PRIVATE }, { userAgent: AI_BOTS, allow: ["/", "/llms.txt"], disallow: ALL_PRIVATE }],
+    rules: [{ userAgent: "*", allow: "/", disallow: [...ALL_PRIVATE, ...PARAMS] }, { userAgent: AI_BOTS, allow: ["/", "/llms.txt"], disallow: [...ALL_PRIVATE, ...PARAMS] }],
     sitemap: `${base}/sitemap.xml`,
     host: base,
   };
