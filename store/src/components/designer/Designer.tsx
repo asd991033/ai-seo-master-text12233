@@ -815,7 +815,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
     if (!ready || !g || artPlaced.current) return;
     artPlaced.current = true;
     type TextSpec = { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean };
-    type Face = { code: string; art?: string; text?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number; texts?: TextSpec[] };
+    type Face = { code: string; art?: string; text?: string; tc?: string; bg?: string | null; fit?: string | null; pos?: string; size?: number; texts?: TextSpec[] };
     let art: string | null = null, auto: { text?: string; chat?: boolean; bg?: string | null; fit?: string | null; faces?: Face[]; angles?: boolean } | null = null;
     try {
       art = sessionStorage.getItem(`design-art:${product.slug}`); sessionStorage.removeItem(`design-art:${product.slug}`);
@@ -848,7 +848,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
           const cx = pos === "left" ? 0.3 : pos === "right" ? 0.7 : 0.5;
           const band = tall && pos !== "center" ? 0.3 : 1;
           if (okUrl(f.art)) await placeImage(f.art, text ? { y: cy - 0.1 * band, h: 0.68 * band, x: cx, w: size } : { y: cy, h: band * (pos === "center" ? 1 : 0.8), x: cx, w: size }, q, f.fit === "cover" && !text);
-          if (text) addText(text, okUrl(f.art) ? { y: cy + 0.37 * band, h: 0.2 * band } : { y: cy, h: band }, q);
+          if (text) addText(text, okUrl(f.art) ? { y: cy + 0.37 * band, h: 0.2 * band } : { y: cy, h: band }, q, f.tc && /^#[0-9a-f]{6}$/i.test(f.tc) ? { color: f.tc } : undefined);
           // 設計款的可改文字：每段文字有自己的字型、顏色、位置與大小（存成可編輯的文字物件，客戶可以改字）
           for (const x of f.texts ?? []) {
             if (!x.text?.trim()) continue;

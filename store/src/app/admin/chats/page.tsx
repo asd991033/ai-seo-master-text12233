@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const fmt = (sec: number) => new Date(sec * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false });
 const PHOTO = /\n?\[photo: (\/files\/uploads\/[\w-]+\.(?:png|jpe?g|webp))\]/;
 const DESIGN = /\n?\[design: ([\w-]+)\]/;
+const PREVIEW = /\n?\[preview: [\w-]+\]/;
 const okId = (v: unknown) => (typeof v === "string" && /^[\w-]{8,64}$/.test(v) ? v : null);
 
 async function reply(fd: FormData) {
@@ -94,7 +95,7 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
             const meta = metaOf(r.meta);
             const photo = PHOTO.exec(r.text)?.[1];
             const design = DESIGN.exec(r.text)?.[1];
-            const text = r.text.replace(PHOTO, "").replace(DESIGN, "").trim();
+            const text = r.text.replace(PHOTO, "").replace(DESIGN, "").replace(PREVIEW, "").trim();
             const who = r.role === "user" ? "客戶" : r.role === "staff" ? "客服人員（你）" : "AI";
             const tone = r.role === "user" ? "ml-auto bg-sand" : r.role === "staff" ? "border-ink bg-ink text-white" : "bg-white";
             return (
@@ -106,7 +107,7 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
                   ? <DesignShots key={k} id={l.designId} label={`AI 排版示意圖${l.sku ? `・${l.sku}` : ""}`} />
                   : <div key={k} className="mb-2 text-xs text-danger">排版失敗{l.sku ? `（${l.sku}）` : ""}：{l.failed}</div>)}
                 {design && <DesignShots id={design} label="✓ 客戶已確認排版" />}
-                <div className="whitespace-pre-wrap">{text}</div>
+                <div className="whitespace-pre-wrap">{text.replace(/\*\*(.+?)\*\*/g, "$1")}</div>
                 {!!meta.images?.length && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,7 +149,7 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
   const rank = (k: string) => (stateOf.get(k)?.needsHuman ? 0 : stateOf.get(k)?.mode === "human" ? 1 : 2);
   const list = ids.sort((a, b) => rank(a) - rank(b) || sessions.get(b)!.last - sessions.get(a)!.last).slice(0, 200);
   const waiting = states.filter((x) => x.needsHuman).length;
-  const clean = (t: string) => t.replace(PHOTO, " 📷").replace(DESIGN, " ✓排版");
+  const clean = (t: string) => t.replace(PHOTO, " 📷").replace(DESIGN, " ✓排版").replace(PREVIEW, "");
   return (
     <>
       <AutoRefresh seconds={10} />

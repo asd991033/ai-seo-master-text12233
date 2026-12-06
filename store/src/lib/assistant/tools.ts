@@ -27,7 +27,7 @@ export type ChatUi = { handoff?: string | null; choices?: ChatChoice[]; products
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
 /** tracking：客戶瀏覽器的 GA／廣告點擊／Meta 追蹤資料，客服下單時跟著訂單存，轉換才歸因得到廣告來源 */
-type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string; tracking?: Record<string, unknown> };
+type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string; tracking?: Record<string, unknown>; designs?: { id: string; confirmed: boolean }[] };
 
 /** 未登入查訂單每天最多試幾次（防止亂猜訂單編號） */
 const GUEST_LOOKUPS = 5;
@@ -62,6 +62,7 @@ export const TOOL_DECLARATIONS = [
   { name: "send_order_links", description: "Email the customer links to ALL orders placed with an email address (works for guest orders, which do not appear in a member account). Use when the customer can't find their order, doesn't know the order number, or is signed in but their account shows no orders. If not signed in, ask for the email used when ordering; if signed in and no email is given, the account email is used. The links go only to that inbox, so nothing is revealed in chat.", parameters: { type: "OBJECT", properties: {
     email: { type: "STRING", description: "The email address used when ordering." },
   } } },
+  { name: "notify_store", description: "Send this conversation to the store staff (they get an email and see it in the admin chat list, and reply in this chat or by email). Use for anything only staff can do: cancel / change / refund an order, quality complaints or reprints, payment problems, an order you cannot find but the customer insists exists, or when the customer asks for a person. Call it once per issue, with a short summary.", parameters: { type: "OBJECT", properties: { summary: { type: "STRING", description: "One or two sentences for staff in Traditional Chinese: what the customer wants, order number and contact details they gave." } }, required: ["summary"] } },
   { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use ONLY when the customer explicitly says it is a company / corporate / wholesale order, or wants 500 pieces or more.", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
@@ -84,6 +85,7 @@ export const TOOL_DECLARATIONS = [
   { name: "preview_layout", description: "Lay the artwork and/or text out on the product with the real online designer and show the customer a preview image of the result (on their screen, takes a few seconds). Use this BEFORE place_order for products that can be designed online. The customer then presses a confirm button; their next message will contain [design: ID] — pass that ID as design_id to place_order.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" }, artwork_url: { type: "STRING", description: "Image from create_artwork, remove_background or the customer's uploaded photo/logo (/files/uploads/...)." },
     text: { type: "STRING", description: "ONLY the exact words the customer wants printed (a name, slogan). Never put instructions or descriptions here. Max 40 characters." },
+    text_color: { type: "STRING", description: "Colour of the printed text as a hex code (e.g. #FFFFFF). Default: white on dark products/backgrounds, black on light ones." },
     background: { type: "STRING", description: "Background / base colour of the print area as a hex code, e.g. #FF8C00 for orange, when the customer wants a coloured background (full-print products like mats, blankets, cases). Omit for none." },
     fit: { type: "STRING", description: "'cover' = the image fills the whole print area (full-bleed); 'contain' (default) = the whole image is visible, centred." },
     position: { type: "STRING", description: "Which print position (face) the top-level artwork/text goes on, by name from get_product_details print_positions (default: the first one)." },
@@ -91,13 +93,14 @@ export const TOOL_DECLARATIONS = [
     scale: { type: "NUMBER", description: "Artwork width as a percent of the print area width (10-100, default 80). Use larger for small-looking logos." },
     faces: { type: "ARRAY", description: "Designs for OTHER faces of the same product (e.g. the back / B面). Each face is laid out directly on that face, never put in notes.", items: { type: "OBJECT", properties: {
       position: { type: "STRING", description: "Print position name from print_positions, e.g. B面." },
-      artwork_url: { type: "STRING" }, text: { type: "STRING", description: "Only words to print." }, background: { type: "STRING", description: "Hex colour." }, fit: { type: "STRING" },
+      artwork_url: { type: "STRING" }, text: { type: "STRING", description: "Only words to print." }, text_color: { type: "STRING", description: "Hex colour of the text." }, background: { type: "STRING", description: "Hex colour." }, fit: { type: "STRING" },
       placement: { type: "STRING", description: "center, top, bottom, left or right." }, scale: { type: "NUMBER", description: "Percent of print width, 10-100." },
     }, required: ["position"] } },
     color: { type: "STRING", description: "Product colour/style option name from get_product_details (not the background)." }, size: { type: "STRING" }, qty: { type: "NUMBER" },
   }, required: ["sku"] } },
   { name: "place_order", description: "Create the order directly in this chat and give the customer a payment button. For products that can be designed online, first show a layout with preview_layout and wait for the customer to confirm it (design_id). Then call with confirm=false to get the exact total (server-priced) and the list of missing details; show the summary and get the customer's explicit OK; then call again with the same values and confirm=true. The artwork file (and text) is attached to the order; our team places it on the product and checks it before production.", parameters: { type: "OBJECT", properties: {
-    sku: { type: "STRING" }, color: { type: "STRING", description: "Exact colour/style name from get_product_details." }, size: { type: "STRING", description: "Exact size name." }, qty: { type: "NUMBER" },
+    sku: { type: "STRING" }, color: { type: "STRING", description: "Exact colour/style name from get_product_details." }, size: { type: "STRING", description: "Exact size name (one size only)." }, qty: { type: "NUMBER" },
+    sizes: { type: "ARRAY", description: "Several sizes in one order (e.g. S 2, M 5, L 3): one entry per size, all with the same layout. Use instead of size/qty.", items: { type: "OBJECT", properties: { size: { type: "STRING" }, qty: { type: "NUMBER" } }, required: ["size", "qty"] } },
     artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Text to print, if any." },
     design_id: { type: "STRING", description: "The confirmed layout from preview_layout ([design: ID] in the customer's message). Required for products that can be designed online." },
     name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" },
@@ -138,7 +141,9 @@ async function uploadOk(url: string): Promise<boolean> {
 const MISSING_IMAGE = "That image URL does not exist. Use ONLY the exact URL from the customer's [photo: …] message or one returned by a tool (create_artwork / remove_background). If there is none, ask the customer to upload the image again.";
 
 /** 線上客服每人每天最多直接開幾張訂單 */
-const CHAT_ORDERS = 5;
+const CHAT_ORDERS = Math.max(1, Number(process.env.CHAT_ORDER_LIMIT) || 5);
+/** 找不到商品時給模型的說明：SKU 一定要照抄，不可以自己編 */
+const NO_SKU = "product not found: that SKU does not exist. SKUs must be copied exactly from a tool result or from [products shown: …] / [layout preview: …] in the conversation (they look like HC-XXXXXX). Never invent one; if unsure, call search_products with the product name.";
 
 /** 執行一個工具；回傳給模型的資料（JSON） */
 export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown> {
@@ -163,7 +168,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "get_product_details": {
       const p = await productBySku(S(args.sku, 30), m);
-      if (!p) return { error: "not found" };
+      if (!p) return { error: NO_SKU };
       // 全幅印花（整個商品表面都印你的圖，例如全印帆布袋）：顏色選項只是提把／滾邊等配件的顏色，商品本身的底色就是印上去的設計，可以是任何顏色（含白色、米白）
       // 與商品頁的「全幅印花」判斷相同
       const allOver = p.colors.length <= 1 && p.positions.length > 0 && p.methods.some((x) => x.code === "transfer" || x.code === "sublimation");
@@ -248,7 +253,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "prepare_design": {
       const p = await productBySku(S(args.sku, 30), m);
-      if (!p) return { error: "product not found" };
+      if (!p) return { error: NO_SKU };
       const en = m.locale !== "zh-TW";
       const art = S(args.artwork_url, 200);
       if (art && !(await uploadOk(art))) return { error: MISSING_IMAGE };
@@ -283,15 +288,23 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
     }
     case "preview_layout": {
       const p = await productBySku(S(args.sku, 30), m);
-      if (!p) return { error: "product not found" };
+      if (!p) return { error: NO_SKU };
       if (!p.positions.length) return { error: "This product has no online designer; order it with the artwork file attached (place_order without design_id)." };
       // 每一面各自的設計（主設計＋其他面），位置要是這個商品真的有的面
       const posOf = (name: string) => { const n = name.trim().toLowerCase(); return n ? p.positions.find((x) => x.name.toLowerCase() === n || x.code.toLowerCase() === n || x.name.toLowerCase().includes(n) || n.includes(x.name.toLowerCase())) ?? null : p.positions[0]; };
       const okUrl = (u: string) => /^\/files\/uploads\/[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/.test(u);
-      const rawFaces = [{ position: S(args.position, 40), artwork_url: args.artwork_url, text: args.text, background: args.background, fit: args.fit, placement: args.placement, scale: args.scale }, ...(Array.isArray(args.faces) ? (args.faces as Args[]).slice(0, 8) : [])];
-      const faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number }[] = [];
+      // 商品有多種顏色時一定要先問客戶要哪一色（不然預覽會用預設色，客戶以為是他要的顏色）
+      const color = S(args.color, 60), size = S(args.size, 60);
+      const hitC = p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase());
+      if (color && !hitC) return { error: `colour "${color}" not found; options: ${p.colors.map((x) => x.name).join(", ")}` };
+      if (!hitC && p.colors.length > 1) return { error: `This product comes in several colours: ${p.colors.map((x) => x.name).join(", ")}. Ask the customer which colour they want (do not pick one yourself), then call again with color.` };
+      const prodColor = hitC ?? p.colors[0];
+      const dark = (hex?: string) => { const m2 = /^#?([0-9a-f]{6})$/i.exec(hex ?? ""); if (!m2) return false; const n = parseInt(m2[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 110; };
+      const rawFaces = [{ position: S(args.position, 40), artwork_url: args.artwork_url, text: args.text, text_color: args.text_color, background: args.background, fit: args.fit, placement: args.placement, scale: args.scale }, ...(Array.isArray(args.faces) ? (args.faces as Args[]).slice(0, 8) : [])];
+      const faces: { code: string; art?: string; text?: string; tc?: string; bg?: string; fit?: string; pos?: string; size?: number }[] = [];
       for (const f of rawFaces) {
-        const art = S(f.artwork_url, 200), text = S(f.text, 40), bgc = S(f.background, 20).toLowerCase(), fit = S(f.fit, 10);
+        const art = S(f.artwork_url, 200), text = S(f.text, 40), bgc = S(f.background, 20).toLowerCase(), fit = S(f.fit, 10), tcIn = S(f.text_color, 20).toLowerCase();
+        if (tcIn && !/^#[0-9a-f]{6}$/.test(tcIn)) return { error: "text_color must be a hex colour like #FFFFFF" };
         if (!art && !text && !bgc) continue;
         const pos = posOf(S(f.position, 40));
         if (!pos) return { error: `This product has no print position "${S(f.position, 40)}". It only has: ${p.positions.map((x) => x.name).join(", ")}. Tell the customer that face is not available.` };
@@ -308,14 +321,13 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
           autoBg = file ? (await solidEdgeColor(file.data)) ?? "" : "";
         }
         const bgFinal = bgc || autoBg;
-        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text } : {}), ...(bgFinal ? { bg: bgFinal } : {}), ...(fit === "cover" ? { fit } : {}),
+        // 文字顏色：沒指定時依底色（或商品顏色）自動黑白，避免黑衣服印黑字看不到
+        const tc = text ? tcIn || (dark(bgFinal || prodColor?.hex) ? "#ffffff" : "#111111") : "";
+        faces.push({ code: pos.code, ...(art ? { art } : {}), ...(text ? { text, tc } : {}), ...(bgFinal ? { bg: bgFinal } : {}), ...(fit === "cover" ? { fit } : {}),
           ...(["center", "top", "bottom", "left", "right"].includes(place) ? { pos: place } : {}), ...(Number.isFinite(scale) && scale >= 10 && scale <= 100 ? { size: Math.round(scale) } : {}) });
       }
       if (!faces.length) return { error: "Need artwork_url and/or text for at least one face." };
       const q = new URLSearchParams({ auto: "1", chat: "1", faces: JSON.stringify(faces) });
-      const color = S(args.color, 60), size = S(args.size, 60);
-      const hitC = p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase());
-      if (color && !hitC) return { error: `colour "${color}" not found; options: ${p.colors.map((x) => x.name).join(", ")}` };
       if (hitC) q.set("color", hitC.name);
       const hitS = p.sizes.find((x) => x.toLowerCase() === size.toLowerCase());
       if (size && !hitS) return { error: `size "${size}" not found; options: ${p.sizes.join(", ")}` };
@@ -324,31 +336,56 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (qty != null && qty >= p.pricing.moq) q.set("qty", String(Math.floor(qty)));
       c.ui.layout = { url: `${localize(`/products/${p.slug}`, m)}?${q}`, sku: p.sku, name: p.name };
       // 實際套用的設定：AI 只能照這份描述，不可以說出沒有套用的設定（例如沒設底色卻說「已設定藍底」）
-      const applied = faces.map((f) => ({ face: p.positions.find((x) => x.code === f.code)?.name, artwork: !!f.art, text: f.text ?? null, background: f.bg ?? null, background_from_artwork: !!f.bg && !rawFaces.some((r) => S(r.background, 20).toLowerCase() === f.bg), fill: f.fit === "cover" ? "fills the whole area" : "whole image visible", placement: f.pos ?? "default", scale_percent: f.size ?? 80 }));
+      const applied = faces.map((f) => ({ face: p.positions.find((x) => x.code === f.code)?.name, product_colour: prodColor?.name ?? null, artwork: !!f.art, text: f.text ?? null, text_colour: f.tc ?? null, background: f.bg ?? null, background_from_artwork: !!f.bg && !rawFaces.some((r) => S(r.background, 20).toLowerCase() === f.bg), fill: f.fit === "cover" ? "fills the whole area" : "whole image visible", placement: f.pos ?? "default", scale_percent: f.size ?? 80 }));
       return { preview_started: true, product: p.name, applied, note: "Describe the layout ONLY with the settings in applied (do not claim any colour, size or position that is not listed). If background_from_artwork is true, say the background colour was matched to the artwork's own background so the whole piece is that colour. The layout preview (one image per face) is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
     }
     case "place_order": {
-      const p = await productBySku(S(args.sku, 30), m);
-      if (!p) return { error: "product not found" };
+      let p = await productBySku(S(args.sku, 30), m);
+      if (!p) {
+        // SKU 打錯（模型偶爾會自己編）：用這段對話最後確認的排版找回商品
+        for (const id of [S(args.design_id, 40), ...[...(c.designs ?? [])].reverse().map((d) => d.id)].filter(Boolean)) {
+          const [d] = await db.select({ productId: schema.designs.productId }).from(schema.designs).where(eq(schema.designs.id, id));
+          const [row] = d ? await db.select({ sku: schema.products.sku }).from(schema.products).where(eq(schema.products.id, d.productId)) : [];
+          if (row && (p = await productBySku(row.sku, m))) break;
+        }
+      }
+      if (!p) return { error: NO_SKU };
       const en = m.locale !== "zh-TW";
       const problems: string[] = [];
       const color = S(args.color, 60), size = S(args.size, 60);
       const colorName = p.colors.length ? (p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase())?.name ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
-      if (p.colors.length > 1 && !colorName) problems.push(`choose a colour/style: ${p.colors.map((x) => x.name).join(", ")}`);
-      const sizeName = p.sizes.length ? (p.sizes.find((x) => x.toLowerCase() === size.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null)) : null;
-      if (p.sizes.length > 1 && !sizeName) problems.push(`choose a size: ${p.sizes.join(", ")}`);
-      const qty = Math.floor(N(args.qty) ?? 0);
-      if (qty < p.pricing.moq) problems.push(`quantity must be at least ${p.pricing.moq}`);
+      if (p.colors.length > 1 && !colorName) problems.push(`colour missing: pass color (use the colour the customer already chose for the preview; ask only if they never said one): ${p.colors.map((x) => x.name).join(", ")}`);
+      const findSize = (x: string) => (p.sizes.length ? (p.sizes.find((y) => y.toLowerCase() === x.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null)) : null);
+      // 多個尺寸（例如 S 2 件、M 5 件）：每個尺寸一行，同一個排版
+      const breakdown = (Array.isArray(args.sizes) ? (args.sizes as Args[]) : []).map((x) => ({ size: S(x.size, 60), qty: Math.floor(N(x.qty) ?? 0) })).filter((x) => x.qty > 0);
+      const sizeLines: { sizeName: string | null; qty: number }[] = breakdown.length ? breakdown.map((x) => ({ sizeName: findSize(x.size), qty: x.qty })) : [{ sizeName: findSize(size), qty: Math.floor(N(args.qty) ?? 0) }];
+      if (p.sizes.length > 1 && sizeLines.some((x) => !x.sizeName)) problems.push(`choose a size for every line (use sizes=[{size, qty}] for several sizes): ${p.sizes.join(", ")}`);
+      const sizeName = sizeLines[0].sizeName;
+      const qty = sizeLines.reduce((a, x) => a + x.qty, 0);
+      if (sizeLines.some((x) => x.qty < p.pricing.moq)) problems.push(`quantity per size must be at least ${p.pricing.moq}`);
       const art = S(args.artwork_url, 200), text = S(args.text, 80);
       if (art && !(await uploadOk(art))) return { ok: false, problems: [MISSING_IMAGE] };
       const okArt = !!art;
-      const designId = S(args.design_id, 40);
+      // 排版：用 AI 給的 design_id；沒給或給錯時，自動用這段對話裡客戶最後確認（或打字同意）的那一個同商品排版
       let design: typeof schema.designs.$inferSelect | undefined;
-      if (designId) {
-        [design] = await db.select().from(schema.designs).where(eq(schema.designs.id, designId));
-        if (!design || design.productId !== p.id) problems.push("design_id is not a layout of this product; make a new preview_layout");
-      } else if (p.positions.length) problems.push("show the layout first with preview_layout and wait for the customer to confirm it ([design: ID])");
+      const given = S(args.design_id, 40);
+      const candidates = [...new Set([given, ...[...(c.designs ?? [])].reverse().map((d) => d.id)].filter(Boolean))];
+      let other: typeof schema.designs.$inferSelect | undefined;
+      for (const id of candidates) {
+        const [d] = await db.select().from(schema.designs).where(eq(schema.designs.id, id));
+        if (d?.productId === p.id) { design = d; break; }
+        if (d && !other && id === (c.designs ?? []).at(-1)?.id) other = d;
+      }
+      if (!design && p.positions.length) {
+        if (other) {
+          const [op] = await db.select({ sku: schema.products.sku, name: schema.products.name }).from(schema.products).where(eq(schema.products.id, other.productId));
+          problems.push(`the customer's confirmed layout is for ${op?.sku} "${op?.name}", not ${p.sku}: call place_order with sku ${op?.sku}`);
+        } else problems.push("no confirmed layout for this product yet: show it with preview_layout and ask the customer to press the ✓ confirm button under the preview (or say OK)");
+      }
       if (!design && !okArt && !text) problems.push("artwork_url (create_artwork or an uploaded image) and/or text to print is needed");
+      // 備註不可以夾帶設計修改（換色、改字、放大…）：工廠照確認的排版印，不會看備註
+      const noteIn = S(args.note, 1500);
+      if (/(改|換|變)(成|為)?.{0,12}色|顏色|色號|放大|縮小|字體|改字|換字|移到|位置|去背|recolou?r|colou?r|bigger|smaller|font|move the|change the (logo|text|design)/i.test(noteIn)) problems.push("the note contains design changes, which are NOT allowed: the factory prints the confirmed layout exactly and never reads notes. Remove them from note. If the customer wants the change, make a new preview with the change (create_artwork for recolouring, preview_layout for size/position/text) and get it confirmed; if you cannot do it, tell them honestly it will be printed exactly as the confirmed preview");
       if (problems.length) return { ok: false, problems };
       // 有確認過的排版：印刷面跟著排版上有設計的面（例如 A面＋B面），價格才會正確
       const designFaces = design ? Object.entries(design.data ?? {}) : [];
@@ -358,14 +395,17 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
             return methodCode ? [{ positionCode: code, areaCode: d.areaCode, methodCode, colors: 1 }] : [];
           })
         : defaultPrints(p);
-      const line = { id: "chat", productId: p.id, qty, colorName, sizeName, prints };
-      const priced = await priceCart([line], null);
-      const l = priced.lines[0];
-      if (!l?.ok) return { ok: false, problems: [l && !l.ok ? l.error : "cannot price this product"] };
+      const lines = sizeLines.map((x, i) => ({ id: `chat${i}`, productId: p.id, qty: x.qty, colorName, sizeName: x.sizeName, prints }));
+      const priced = await priceCart(lines, null);
+      const bad = priced.lines.find((x) => !x.ok);
+      if (bad || priced.lines.length !== lines.length) return { ok: false, problems: [bad && !bad.ok ? bad.error : "cannot price this product"] };
+      const quotes = priced.lines.flatMap((x) => (x.ok ? [x.quote] : []));
+      const l = priced.lines[0] as Extract<(typeof priced.lines)[number], { ok: true }>;
       const ship = priced.shipping.find((x) => x.mode === "air") ?? priced.shipping.find((x) => x.flat);
-      const total = computeTotals([l.quote], ship?.fee ?? 0, 0);
+      const total = computeTotals(quotes, ship?.fee ?? 0, 0);
       const money2 = moneyFmt(m);
-      const summary = { layout_confirmed: !!design, product: p.name, colour: colorName, size: sizeName, qty, print: l.labels?.join(" + "), unit_price: money2(l.quote.unitAllIn), items_total: money2(l.quote.total), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
+      const itemsTotal = quotes.reduce((a, q) => a + q.total, 0);
+      const summary = { layout_confirmed: !!design, product: p.name, colour: colorName, ...(lines.length > 1 ? { sizes: lines.map((x, i) => ({ size: x.sizeName, qty: x.qty, unit_price: money2(quotes[i].unitAllIn) })) } : { size: sizeName, unit_price: money2(l.quote.unitAllIn) }), qty, print: l.labels?.join(" + "), items_total: money2(itemsTotal), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
       const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20) };
       const missing = (["name", "phone", "email", "address", ...(m.code === "tw" ? [] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]);
       if (c0.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c0.email)) missing.push("email (invalid)" as never);
@@ -373,10 +413,13 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (missing.length) return { ok: false, missing_details: missing };
       const key = `chatorder:${c.who}`, day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
       const [u] = await db.select({ n: schema.aiUsage.count }).from(schema.aiUsage).where(and(eq(schema.aiUsage.who, key), eq(schema.aiUsage.day, day)));
-      if ((u?.n ?? 0) >= CHAT_ORDERS) return { ok: false, error: "Order limit in chat reached for today; ask the customer to order on the product page or contact us." };
+      if ((u?.n ?? 0) >= CHAT_ORDERS) {
+        c.ui.actions.push({ label: en ? `Order ${p.name} on the product page` : `到商品頁下單：${p.name}`, url: localize(`/products/${p.slug}`, m), kind: "design" });
+        return { ok: false, error: "Order limit in chat reached for today. A button to the product page is shown below your message: tell the customer to use it (they design and check out there) or contact us." };
+      }
       const note = [design ? "" : text ? `${en ? "Text to print" : "印刷文字"}：${text}` : "", S(args.note, 1500), design ? (en ? "(Ordered via online chat; layout confirmed by the customer)" : "（線上客服下單，客戶已確認排版）") : en ? "(Ordered via online chat; please lay out the attached artwork)" : "（線上客服下單，請依附件設計檔排版）"].filter(Boolean).join("\n");
       const phone = c0.phone.startsWith("+") ? c0.phone.replace(/[^\d+ ]/g, "") : intlPhone(m.dial, c0.phone);
-      const r = await placeOrder({ items: [{ ...line, designId: design?.id ?? null, artworkUrl: !design && okArt ? art : null }], contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, c.tracking ?? {});
+      const r = await placeOrder({ items: lines.map((line) => ({ ...line, designId: design?.id ?? null, artworkUrl: !design && okArt ? art : null })), contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, c.tracking ?? {});
       if (!("orderNo" in r.body)) return { ok: false, error: r.body.error };
       await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
       const payTotal = money2(r.body.total);
@@ -399,6 +442,12 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         const code = e instanceof AiError ? e.code : "provider";
         return { error: code === "limit" || code === "cap" ? "The daily limit of 5 AI designs is used up; they can use the original image or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
       }
+    }
+    case "notify_store": {
+      const summary = S(args.summary, 300);
+      if (!summary) return { error: "summary is required" };
+      c.ui.handoff = summary;
+      return { notified: true, note: "The store staff have been notified with this summary. Tell the customer their request has been passed to our staff, who will reply in this chat (and by email if they gave one) — do not promise a time, a refund or a result." };
     }
     case "show_bulk_link": {
       // 只有客戶自己提到公司／批發／大量，或數量 500 以上才給企業採購按鈕（模型有時會主動推薦，造成干擾）

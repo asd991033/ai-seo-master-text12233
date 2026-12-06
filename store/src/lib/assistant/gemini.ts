@@ -43,7 +43,9 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   await attachPhotos(contents);
   const pref: { model?: string } = {};
-  let seen = "", emptyRetries = 0;
+  let seen = "", emptyRetries = 0, claimRetries = 0, orderPlaced = false;
+  // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
+  const designs = opts.history.filter((h) => h.role === "user").flatMap((h) => [...h.text.matchAll(/\[(design|preview): ([\w-]{6,40})\]/g)].map((x) => ({ id: x[2], confirmed: x[1] === "design" })));
   const en = opts.m.locale !== "zh-TW";
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // 最後兩輪不再允許呼叫工具，強制用文字回覆，避免整則失敗
@@ -53,7 +55,9 @@ export async function chat(opts: { key: string; base: string; system: string; hi
     const parts = cand?.content?.parts ?? [];
     const calls = parts.filter((p) => p.functionCall);
     if (!calls.length) {
-      const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
+      let text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
+      // 模型偶爾把工具參數（JSON）當成回覆：視為沒有回覆，請它重講
+      if (/^\s*[{[][\s\S]*[}\]]\s*$/.test(text)) { try { JSON.parse(text); text = ""; } catch { /* 不是 JSON */ } }
       if (!text) {
         // 模型偶爾只回思考、沒有文字：請它直接回覆客戶，再試一次
         if (emptyRetries++ < 2 && round < MAX_ROUNDS - 1) {
@@ -64,6 +68,12 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
       }
       // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
+      // 沒有真的建立訂單卻說「訂單已建立／訂單編號…」：退回去要它照實處理（這是最嚴重的錯誤：客人以為下單了）
+      if (!orderPlaced && claimsOrder(text) && claimRetries++ < 2 && round < MAX_ROUNDS - 1) {
+        contents.push({ role: "model", parts });
+        contents.push({ role: "user", parts: [{ text: "(System check: NO order exists. place_order with confirm=true has NOT succeeded in this turn, so you must not say the order was created or give any order number. If the customer has clearly confirmed the summary, call place_order now with confirm=true and the same values (design_id from the confirmed layout). Otherwise reply honestly with what is still needed. Do not mention this check.)" }] });
+        continue;
+      }
       const fixed = stripPseudoTools(text, TOOL_DECLARATIONS.map((d) => d.name));
       const lastUser = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
       const wantsStyles = fixed.called.includes("show_style_options") || (!ui.choices?.length && /\[photo: /.test(lastUser) && !used.includes("create_artwork") && /風格|style/i.test(fixed.text));
@@ -71,6 +81,8 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         await runTool("show_style_options", {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text });
         used.push("show_style_options");
       }
+      // 對話紀錄裡的內部標記（商品、排版編號）不可以出現在給客人的回覆
+      fixed.text = fixed.text.replace(/\[(?:products shown|layout preview|preview|design|image|photo):[^\]]*\]/gi, "").replace(/\[\s*:[^\]\n]*\]?/g, "").replace(/[ \t]+\n/g, "\n").trim();
       const finalText = fixed.text || (opts.m.locale !== "zh-TW" ? "Please pick an option below." : "請從下方選一個。");
       return { text: cleanLinks(finalText, seen + JSON.stringify(ui)), ui, tools: used, model: pref.model ?? "" };
     }
@@ -81,7 +93,9 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       const fc = p.functionCall!;
       used.push(fc.name);
       let result: unknown;
-      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, designs, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      if (fc.name === "place_order" && (result as { order_no?: string } | null)?.order_no) orderPlaced = true;
+      if (process.env.CHAT_DEBUG === "1") console.log(`[chat-debug] ${fc.name} ${JSON.stringify(fc.args ?? {}).slice(0, 400)} => ${JSON.stringify(result).slice(0, 600)}`);
       seen += JSON.stringify(result);
       results.push({ functionResponse: { name: fc.name, ...(fc.id ? { id: fc.id } : {}), response: { result } } });
     }
@@ -91,6 +105,9 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
   throw new Error("too many tool rounds");
 }
+
+/** 回覆裡宣稱已經建立訂單（各語系的說法） */
+export const claimsOrder = (t: string) => /訂單(已|已經)?(成功)?(建立|成立|完成)|訂單編號|單號[:：]|order (has been |was )?(successfully )?(created|placed|confirmed)|order (number|no\.?|#)\s*[:：#]?\s*[A-Z0-9]|注文(が|を)?(完了|確定|作成)|注文番号|주문(이)? ?(완료|생성)|주문 ?번호|commande (a été )?(créée|passée|confirmée)|Bestellung (wurde )?(aufgegeben|erstellt|bestätigt)|Bestellnummer|pedido (fue |ha sido )?(creado|realizado|confirmado)|número de pedido|ordine (è stato )?(creato|effettuato)|numero d'ordine/i.test(t);
 
 const hasUi = (ui: ChatUi) => !!(ui.products.length || ui.images.length || ui.actions.length || ui.layout || ui.choices?.length);
 const fallbackText = (en: boolean) => (en ? "Here is the result below. Let me know if you would like any changes." : "結果在下方，請看看是否需要調整，有任何想改的地方直接告訴我。");

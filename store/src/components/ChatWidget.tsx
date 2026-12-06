@@ -19,6 +19,8 @@ type Saved = { sessionId: string; messages: Msg[]; mode?: "ai" | "human"; waitin
 
 const PHOTO_TAG = /\n?\[photo: (\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp))\]/;
 const DESIGN_TAG = /\n?\[design: ([\w-]{6,40})\]/;
+/** 客戶打字回覆時，附上畫面上最新、還沒按確認的排版（客人常直接打「OK／可以」而不按按鈕） */
+const PREVIEW_TAG = /\n?\[preview: ([\w-]{6,40})\]/;
 /** 背景排版最多等多久 */
 const LAYOUT_TIMEOUT = 150_000;
 /** 自己調整：同一個商品頁，帶著設計圖但不自動執行 */
@@ -252,7 +254,11 @@ export function ChatWidget() {
   async function send(textIn?: string) {
     const text = (textIn ?? input).trim();
     if ((!text && !photo) || busy) return;
-    const body = (text || c.photo) + (photo ? `\n[photo: ${photo}]` : "");
+    let body = (text || c.photo) + (photo ? `\n[photo: ${photo}]` : "");
+    if (!DESIGN_TAG.test(body)) {
+      const lastLayout = [...state.messages].reverse().find((x) => x.layout?.state === "done" && x.layout.designId)?.layout?.designId;
+      if (lastLayout && !state.messages.some((x) => x.role === "user" && x.text.includes(`[design: ${lastLayout}]`))) body += `\n[preview: ${lastLayout}]`;
+    }
     const userMsg: Msg = { role: "user", text: body };
     const messages = [...state.messages, userMsg];
     setState((s) => ({ ...s, messages }));
@@ -268,7 +274,7 @@ export function ChatWidget() {
           market: m.code, sessionId: state.sessionId,
           page: { path: window.location.pathname, sku: el?.dataset.sku ?? null, name: el?.dataset.name ?? null },
           // AI 做的圖也放進對話紀錄，模型才知道確切的圖片網址（不會自己編）
-          messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text + (x.images ?? []).map((u) => `\n[image: ${u}]`).join("") })),
+          messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text + (x.images ?? []).map((u) => `\n[image: ${u}]`).join("") + (x.products?.length ? `\n[products shown: ${x.products.map((p) => `${p.sku} ${p.name}`).join("; ")}]` : "") + (x.layout?.sku ? `\n[layout preview: ${x.layout.sku} ${x.layout.name}]` : "") })),
           // 整段對話出現過的所有圖片（較早的訊息不會送出，但圖片仍要能用）
           images: [...new Set(messages.flatMap((x) => [...x.text.matchAll(/\[photo: (\/files\/uploads\/[\w-]+\.(?:png|jpe?g|webp))\]/g)].map((r) => r[1]).concat(x.images ?? [])))].slice(-30),
         }),
@@ -339,7 +345,7 @@ export function ChatWidget() {
             {state.messages.map((msg, i) => {
               const ph = PHOTO_TAG.exec(msg.text)?.[1];
               const confirmed = DESIGN_TAG.test(msg.text);
-              const shown = msg.text.replace(PHOTO_TAG, "").replace(DESIGN_TAG, "").trim();
+              const shown = msg.text.replace(PHOTO_TAG, "").replace(DESIGN_TAG, "").replace(PREVIEW_TAG, "").trim();
               return msg.role === "user" ? (
                 <div key={i} className="ml-auto max-w-[85%] space-y-1.5 text-right">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
