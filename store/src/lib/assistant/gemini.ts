@@ -45,6 +45,12 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const pref: { model?: string } = {};
   let seen = "", emptyRetries = 0, claimRetries = 0, orderPlaced = false;
   // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
+  // 排版預覽時選的顏色／尺寸（下單沒帶時沿用，不要再問客戶一次）
+  const previewOpts: Record<string, { color?: string; size?: string }> = {};
+  for (const h of opts.history) for (const x of h.text.matchAll(/\[layout preview: (HC-[\w-]+)([^\]]*)\]/g)) {
+    const color = /\| colour: ([^|\]]{1,40})/.exec(x[2])?.[1]?.trim(), size = /\| size: ([^|\]]{1,40})/.exec(x[2])?.[1]?.trim();
+    previewOpts[x[1]] = { ...(color ? { color } : {}), ...(size ? { size } : {}) };
+  }
   const designs = opts.history.filter((h) => h.role === "user").flatMap((h) => [...h.text.matchAll(/\[(design|preview): ([\w-]{6,40})\]/g)].map((x) => ({ id: x[2], confirmed: x[1] === "design" })));
   const en = opts.m.locale !== "zh-TW";
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -93,7 +99,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
       const fc = p.functionCall!;
       used.push(fc.name);
       let result: unknown;
-      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, designs, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
+      try { result = await runTool(fc.name, fc.args ?? {}, { m: opts.m, who: opts.who, isMember: opts.isMember, user: opts.user, tracking: opts.tracking, ui, designs, previewOpts, lastUser: [...opts.history].reverse().find((h) => h.role === "user")?.text }); } catch (e) { console.error("[chat] tool failed", fc.name, e); result = { error: "temporary error" }; }
       if (fc.name === "place_order" && (result as { order_no?: string } | null)?.order_no) orderPlaced = true;
       if (process.env.CHAT_DEBUG === "1") console.log(`[chat-debug] ${fc.name} ${JSON.stringify(fc.args ?? {}).slice(0, 400)} => ${JSON.stringify(result).slice(0, 600)}`);
       seen += JSON.stringify(result);
@@ -107,7 +113,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
 }
 
 /** 回覆裡宣稱已經建立訂單（各語系的說法） */
-export const claimsOrder = (t: string) => /訂單(已|已經)?(成功)?(建立|成立|完成)|訂單編號|單號[:：]|order (has been |was )?(successfully )?(created|placed|confirmed)|order (number|no\.?|#)\s*[:：#]?\s*[A-Z0-9]|注文(が|を)?(完了|確定|作成)|注文番号|주문(이)? ?(완료|생성)|주문 ?번호|commande (a été )?(créée|passée|confirmée)|Bestellung (wurde )?(aufgegeben|erstellt|bestätigt)|Bestellnummer|pedido (fue |ha sido )?(creado|realizado|confirmado)|número de pedido|ordine (è stato )?(creato|effettuato)|numero d'ordine/i.test(t);
+export const claimsOrder = (t: string) => /訂單(已|已經)?(成功)?(建立|成立|完成)|(已|已經)(為您|幫您|替您)?(成功)?(建立|成立|送出|完成)[^。！\n]{0,30}(訂單|下單)|(點擊|點選|按下?)下方的?[「『*\s]*(立即付款|付款)|(press|click|tap) the \*{0,2}pay now\*{0,2} button below|訂單編號|單號[:：]|order (has been |was )?(successfully )?(created|placed|confirmed)|order (number|no\.?|#)\s*[:：#]?\s*[A-Z0-9]|注文(が|を)?(完了|確定|作成)|注文番号|주문(이)? ?(완료|생성)|주문 ?번호|commande (a été )?(créée|passée|confirmée)|Bestellung (wurde )?(aufgegeben|erstellt|bestätigt)|Bestellnummer|pedido (fue |ha sido )?(creado|realizado|confirmado)|número de pedido|ordine (è stato )?(creato|effettuato)|numero d'ordine/i.test(t);
 
 const hasUi = (ui: ChatUi) => !!(ui.products.length || ui.images.length || ui.actions.length || ui.layout || ui.choices?.length);
 const fallbackText = (en: boolean) => (en ? "Here is the result below. Let me know if you would like any changes." : "結果在下方，請看看是否需要調整，有任何想改的地方直接告訴我。");

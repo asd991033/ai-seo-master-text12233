@@ -11,7 +11,7 @@ import { bulkUrl } from "@/config/markets";
 type Card = { sku: string; name: string; price: string | null; url: string; image: string | null };
 type Action = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 背景排版：running 進行中、done 完成（有示意圖與設計編號）、failed 失敗 */
-type Layout = { reason?: string; state: "running" | "done" | "failed"; url: string; sku: string; name: string; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
+type Layout = { reason?: string; state: "running" | "done" | "failed"; url: string; sku: string; name: string; color?: string; size?: string; designId?: string; previewUrl?: string; previews?: string[]; faces?: string[]; draft?: Draft | null };
 type Choice = { label: string; text: string };
 type Msg = { role: "user" | "assistant" | "staff"; sid?: number; text: string; photo?: string; choices?: Choice[]; products?: Card[]; images?: string[]; actions?: Action[]; layout?: Layout; error?: boolean };
 /** mode：ai 由 AI 回覆；human 已轉真人客服（AI 暫停）。lastStaff：已收到的真人客服訊息編號 */
@@ -274,12 +274,12 @@ export function ChatWidget() {
           market: m.code, sessionId: state.sessionId,
           page: { path: window.location.pathname, sku: el?.dataset.sku ?? null, name: el?.dataset.name ?? null },
           // AI 做的圖也放進對話紀錄，模型才知道確切的圖片網址（不會自己編）
-          messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text + (x.images ?? []).map((u) => `\n[image: ${u}]`).join("") + (x.products?.length ? `\n[products shown: ${x.products.map((p) => `${p.sku} ${p.name}`).join("; ")}]` : "") + (x.layout?.sku ? `\n[layout preview: ${x.layout.sku} ${x.layout.name}]` : "") })),
+          messages: messages.filter((x) => !x.error).slice(-16).map((x) => ({ role: x.role, text: x.text + (x.images ?? []).map((u) => `\n[image: ${u}]`).join("") + (x.products?.length ? `\n[products shown: ${x.products.map((p) => `${p.sku} ${p.name}`).join("; ")}]` : "") + (x.layout?.sku ? `\n[layout preview: ${x.layout.sku} ${x.layout.name}${x.layout.color ? ` | colour: ${x.layout.color}` : ""}${x.layout.size ? ` | size: ${x.layout.size}` : ""}]` : "") })),
           // 整段對話出現過的所有圖片（較早的訊息不會送出，但圖片仍要能用）
           images: [...new Set(messages.flatMap((x) => [...x.text.matchAll(/\[photo: (\/files\/uploads\/[\w-]+\.(?:png|jpe?g|webp))\]/g)].map((r) => r[1]).concat(x.images ?? [])))].slice(-30),
         }),
       });
-      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role" | "layout"> & { error?: string; prefill?: Record<string, string> | null; layout?: { url: string; sku: string; name: string } | null }) | null;
+      const json = (await res.json().catch(() => null)) as (Omit<Msg, "role" | "layout"> & { error?: string; prefill?: Record<string, string> | null; layout?: { url: string; sku: string; name: string; color?: string; size?: string } | null }) | null;
       if (res.ok && (json as { human?: boolean } | null)?.human) {
         // 真人客服處理中：訊息已送到後台，回覆會由同步帶進來
         setState((s) => ({ ...s, mode: "human" }));

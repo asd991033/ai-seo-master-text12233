@@ -18,7 +18,7 @@ import { placeOrder } from "@/lib/place-order";
 /** 給畫面顯示的內容（商品卡、AI 圖、開始排版按鈕），由工具呼叫產生，跟模型的文字回覆一起回傳 */
 export type ChatCard = { sku: string; name: string; price: string | null; url: string; image: string | null };
 /** 背景排版工作：聊天視窗在隱藏的排版器裡把設計排到商品上，存成設計後把示意圖顯示給客戶確認 */
-export type LayoutJob = { url: string; sku: string; name: string };
+export type LayoutJob = { url: string; sku: string; name: string; color?: string; size?: string };
 export type ChatAction = { label: string; url: string; kind?: "pay" | "order" | "design" | "external" };
 /** 讓客戶直接點選的選項（點了就送出 text） */
 export type ChatChoice = { label: string; text: string };
@@ -27,7 +27,7 @@ export type ChatUi = { handoff?: string | null; choices?: ChatChoice[]; products
 /** user：已登入的會員（只能查自己帳號的訂單）；未登入為 null */
 export type ChatUser = { id: number; email: string } | null;
 /** tracking：客戶瀏覽器的 GA／廣告點擊／Meta 追蹤資料，客服下單時跟著訂單存，轉換才歸因得到廣告來源 */
-type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string; tracking?: Record<string, unknown>; designs?: { id: string; confirmed: boolean }[] };
+type Ctx = { m: Market; who: string; isMember: boolean; user: ChatUser; ui: ChatUi; lastUser?: string; tracking?: Record<string, unknown>; designs?: { id: string; confirmed: boolean }[]; previewOpts?: Record<string, { color?: string; size?: string }> };
 
 /** 未登入查訂單每天最多試幾次（防止亂猜訂單編號） */
 const GUEST_LOOKUPS = 5;
@@ -334,7 +334,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (hitS) q.set("size", hitS);
       const qty = N(args.qty);
       if (qty != null && qty >= p.pricing.moq) q.set("qty", String(Math.floor(qty)));
-      c.ui.layout = { url: `${localize(`/products/${p.slug}`, m)}?${q}`, sku: p.sku, name: p.name };
+      c.ui.layout = { url: `${localize(`/products/${p.slug}`, m)}?${q}`, sku: p.sku, name: p.name, ...(hitC ? { color: hitC.name } : {}), ...(hitS ? { size: hitS } : {}) };
       // 實際套用的設定：AI 只能照這份描述，不可以說出沒有套用的設定（例如沒設底色卻說「已設定藍底」）
       const applied = faces.map((f) => ({ face: p.positions.find((x) => x.code === f.code)?.name, product_colour: prodColor?.name ?? null, artwork: !!f.art, text: f.text ?? null, text_colour: f.tc ?? null, background: f.bg ?? null, background_from_artwork: !!f.bg && !rawFaces.some((r) => S(r.background, 20).toLowerCase() === f.bg), fill: f.fit === "cover" ? "fills the whole area" : "whole image visible", placement: f.pos ?? "default", scale_percent: f.size ?? 80 }));
       return { preview_started: true, product: p.name, applied, note: "Describe the layout ONLY with the settings in applied (do not claim any colour, size or position that is not listed). If background_from_artwork is true, say the background colour was matched to the artwork's own background so the whole piece is that colour. The layout preview (one image per face) is being created on the customer's screen with confirm / adjust buttons. Tell them briefly to check the preview and press 確認 if they like it. Do NOT call place_order until their message contains [design: ID]." };
@@ -353,9 +353,11 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const en = m.locale !== "zh-TW";
       const problems: string[] = [];
       const color = S(args.color, 60), size = S(args.size, 60);
-      const colorName = p.colors.length ? (p.colors.find((x) => x.name.toLowerCase() === color.toLowerCase())?.name ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
+      // 沒帶顏色時，用這段對話裡同商品最後一次排版預覽的顏色（客戶已經選過，不要再問）
+      const pick = (x: string) => p.colors.find((y) => y.name.toLowerCase() === x.toLowerCase())?.name;
+      const colorName = p.colors.length ? (pick(color) ?? pick(c.previewOpts?.[p.sku]?.color ?? "") ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
       if (p.colors.length > 1 && !colorName) problems.push(`colour missing: pass color (use the colour the customer already chose for the preview; ask only if they never said one): ${p.colors.map((x) => x.name).join(", ")}`);
-      const findSize = (x: string) => (p.sizes.length ? (p.sizes.find((y) => y.toLowerCase() === x.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null)) : null);
+      const findSize = (x: string) => (p.sizes.length ? (p.sizes.find((y) => y.toLowerCase() === x.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null) ?? (x ? null : p.sizes.find((y) => y === c.previewOpts?.[p.sku]?.size) ?? null)) : null);
       // 多個尺寸（例如 S 2 件、M 5 件）：每個尺寸一行，同一個排版
       const breakdown = (Array.isArray(args.sizes) ? (args.sizes as Args[]) : []).map((x) => ({ size: S(x.size, 60), qty: Math.floor(N(x.qty) ?? 0) })).filter((x) => x.qty > 0);
       const sizeLines: { sizeName: string | null; qty: number }[] = breakdown.length ? breakdown.map((x) => ({ sizeName: findSize(x.size), qty: x.qty })) : [{ sizeName: findSize(size), qty: Math.floor(N(args.qty) ?? 0) }];
