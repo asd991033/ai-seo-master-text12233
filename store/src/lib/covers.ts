@@ -28,6 +28,17 @@ export function coverFor(sku: string, sample: string | null): string | null {
   return v ? `/lifestyle/v2/${sku}.webp?v=${v}` : sample;
 }
 
+/**
+ * 分享與商品資料檔（Meta 目錄、Google Merchant）用的主圖：同一張新封面的 1080×1080 JPG 版
+ * （由 app/lifestyle/v2/[file] 從 webp 轉出）。商品頁 og:image 和 feed 的 g:image_link 都用這個函式，換圖時兩邊一起變。
+ * ?v= 用 webp 的內容雜湊：換圖＝網址改變，Meta／Google 才會重新抓圖。沒有新封面時回傳原本的封面。
+ */
+export function shareImageFor(sku: string, sample: string | null): string | null {
+  const v = list().get(sku);
+  return v ? `/lifestyle/v2/${sku}.jpg?v=${v}` : sample;
+}
+export const hasCover = (sku: string) => list().has(sku);
+
 /** 新封面的描述性 alt（印了什麼、什麼情境），沒有新封面時回傳 null，沿用原本的說明 */
 export function coverAlt(sku: string, locale: string): string | null {
   if (!list().has(sku)) return null;

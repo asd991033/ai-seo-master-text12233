@@ -6,6 +6,7 @@ import { dictFor } from "@/i18n";
 import { withMarket } from "@/market/server";
 import { digitsOf, localize, toLocal, type Market } from "@/config/markets";
 import { localizeText } from "@/lib/localize";
+import { shareImageFor } from "@/lib/covers";
 
 export const dynamic = "force-dynamic";
 const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!);
@@ -38,8 +39,9 @@ async function feed(req: Request, m: Market) {
   const items = rows.flatMap((row) => {
     const p = { ...localizeText({ ...row, categoryName: row.category }, m) };
     const material = (p.material ?? "").replace(/[（(].*?[）)]/g, "").trim();
-    // 主圖優先用印上範例圖案的成品圖：畫面乾淨，沒有「YOUR DESIGN HERE」這類疊加文字
-    const imgs = [...(p.sample ? [p.sample] : []), ...((p.images ?? []) as string[])].map((u) => (u.startsWith("/") ? base + u : u));
+    // 主圖和商品頁 og:image 同一張（新版情境封面的 JPG 版）；沒有新封面時用印上範例圖案的成品圖
+    const main = shareImageFor(row.sku, p.sample);
+    const imgs = [...(main ? [main] : []), ...((p.images ?? []) as string[])].map((u) => (u.startsWith("/") ? base + u : u));
     if (!p.price || !imgs[0]) return [];
     const desc = `${T.feedDesc(p.name)}${plain((p.description || p.summary || "").replace(/[【】｜＊]/g, " "))}`.slice(0, 4800);
     return [`<item><g:id>${esc(p.sku)}</g:id><g:title>${esc(T.feedTitle(p.name, material).slice(0, 150))}</g:title><g:description>${esc(desc)}</g:description><g:link>${base}${localize(`/products/${esc(p.slug)}`, m)}</g:link><g:image_link>${esc(imgs[0])}</g:image_link>${imgs.slice(1, 6).map((u) => `<g:additional_image_link>${esc(u)}</g:additional_image_link>`).join("")}<g:availability>in_stock</g:availability><g:price>${price(p.price)} ${m.currency}</g:price><g:content_language>${m.lang.slice(0, 2)}</g:content_language><g:target_country>${m.country}</g:target_country><g:brand>${esc(site.brand)}</g:brand><g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:is_bundle>no</g:is_bundle>${p.categoryName ? `<g:product_type>${esc(p.categoryName)}</g:product_type>` : ""}${ship(toLocal(p.price, m))}<g:min_handling_time>3</g:min_handling_time><g:max_handling_time>7</g:max_handling_time></item>`];

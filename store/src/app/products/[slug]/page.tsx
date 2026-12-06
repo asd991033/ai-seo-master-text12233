@@ -1,4 +1,5 @@
 import { unitFor } from "@/lib/units";
+import { shareImageFor } from "@/lib/covers";
 import { fitDesc, fitTitle, noEndPunct } from "@/lib/meta-fit";
 import Link from "@/components/Link";
 import { currentMarket, initMarket } from "@/market/server";
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const range = priceRange(p.pricing.tiers);
   // 說明帶入價格、起訂量與運送資訊，搜尋結果與 AI 摘要才有具體內容可引用
   const description = fitDesc(t.meta.productDesc(noEndPunct(p.summary || p.name), range ? fmtMoney(range.min) : null, p.pricing.moq));
-  return { title: fitTitle(p.name, t.meta.productTitle(p.name, p.pricing.moq)), description, alternates: alts(`/products/${p.slug}`), openGraph: { title: p.name, description, type: "website", images: [p.sampleImage ?? p.images[0]].filter(Boolean) as string[] } };
+  return { title: fitTitle(p.name, t.meta.productTitle(p.name, p.pricing.moq)), description, alternates: alts(`/products/${p.slug}`), openGraph: { title: p.name, description, type: "website", images: [shareImageFor(p.sku, p.sampleImage) ?? p.images[0]].filter(Boolean) as string[] } };
 }
 
 export default async function ProductPage({ params }: Props) {

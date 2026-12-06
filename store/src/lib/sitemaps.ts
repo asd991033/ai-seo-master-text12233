@@ -6,6 +6,7 @@ import { localize, marketList, type Market } from "@/config/markets";
 import { marketReady } from "@/lib/market-ready";
 import { OCCASIONS } from "@/config/occasions";
 import { CHARACTERS } from "@/config/characters";
+import { coverFor } from "@/lib/covers";
 
 /**
  * Sitemap 依國家站拆檔：/sitemap.xml 是索引，/sitemaps/{cc}.xml 是各國家的網址。
@@ -48,7 +49,7 @@ async function entriesFor(): Promise<{ common: Entry[]; posts: { market: string;
     { path: "/returns", priority: 0.3, changefreq: "yearly" },
     ...cats.map((c) => ({ path: `/products?category=${encodeURIComponent(c.slug)}`, priority: 0.7, changefreq: "weekly", lastmod: inCat(c.id) })),
     ...dps.map((d) => ({ path: `/designs/${d.slug}`, priority: 0.6, changefreq: "weekly", image: img(d.cover), lastmod: d.createdAt })),
-    ...products.map((p) => ({ path: `/products/${p.slug}`, priority: 0.6, changefreq: "weekly", image: img(p.sample ?? (p.images as string[] | null)?.[0]), lastmod: p.createdAt, twOnly: !p.sku.startsWith("HC-") })),
+    ...products.map((p) => ({ path: `/products/${p.slug}`, priority: 0.6, changefreq: "weekly", image: img(coverFor(p.sku, p.sample) ?? (p.images as string[] | null)?.[0]), lastmod: p.createdAt, twOnly: !p.sku.startsWith("HC-") })),
   ];
   const blogTime = new Map<string, number>();
   for (const p of posts) blogTime.set(p.market, Math.max(blogTime.get(p.market) ?? 0, p.updatedAt));
