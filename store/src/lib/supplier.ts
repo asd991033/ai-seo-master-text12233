@@ -82,7 +82,8 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
     // 物流方式：有指定就用指定的名稱，否則由 HiCustom 依帳號的預設規則配對
     // 海外訂單不套用台灣的預設物流（E特快），可用 HICUSTOM_LOGISTICS_SG 這類變數指定各國的物流名稱
     // HICUSTOM_LOGISTICS 可用逗號列出多個（例：顺丰标快-广东,顺丰标快-浙江），依序使用；「物流方式不可用」時自動換下一個
-    const tried = order.supplierLogisticsTried ?? [];
+    // 自動換物流重試（有指定 logistics）時沿用「試過」清單；重新送單則從頭開始，之前成功過的物流才不會被跳過
+    const tried = opts.logistics ? (order.supplierLogisticsTried ?? []) : [];
     const logistics = (opts.logistics ?? "").trim().slice(0, 60) || nextLogistics(overseas ? order.country : null, tried) || "";
     // 重新送單時供應商的外部訂單編號要不同（加上 -2、-3…）
     const attempt = (order.supplierAttempts ?? 0) + 1, suffix = attempt > 1 ? `-${attempt}` : "";
@@ -124,7 +125,7 @@ export async function retryIfNoLogistics(id: number): Promise<boolean> {
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
   if (!order?.supplierOrderId || order.supplierStatus !== -1 || !NO_LOGISTICS.test(order.supplierNote ?? "") || order.status === "cancelled" || !order.paid) return false;
   const next = nextLogistics(order.country !== "TW" ? order.country : null, order.supplierLogisticsTried ?? []);
-  if (!next || (order.supplierAttempts ?? 1) >= 5) return false;
+  if (!next || (order.supplierLogisticsTried ?? []).length >= 8) return false;
   const old = order.supplierOrderId;
   await db.update(schema.orders).set({ supplierOrderId: null, supplierStatus: null, supplierNote: null, supplierAttempts: order.supplierAttempts ?? 1 }).where(eq(schema.orders.id, id));
   console.log(`[supplier] ${order.orderNo}: ${old} 物流方式不可用，改用「${next}」重新送單`);

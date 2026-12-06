@@ -163,3 +163,21 @@ export async function oneoffRelayout() {
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
   console.log(`[oneoff-relayout] item ${it.id} -> design ${d.id}; old supplier order ${old ?? "-"}; new ${after?.supplierOrderId ?? "-"} note=${after?.supplierNote ?? "-"}`);
 }
+
+/** 第四步：上一步重送時，之前成功過的物流（顺丰标快-福建）已在「試過」清單裡被跳過，其餘都不可用。改用它重送 */
+export async function oneoffRelayoutSend() {
+  const K = "oneoff_relayout_li_send_v1";
+  const [done] = await db.select().from(schema.settings).where(eq(schema.settings.key, K));
+  if (done) return;
+  await db.insert(schema.settings).values({ key: K, value: "run" }).onConflictDoNothing();
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, "G20261206111235"));
+  if (!o || !o.paid || o.status === "cancelled" || o.supplierStatus !== -1 || !/物流方式不可用/.test(o.supplierNote ?? "")) {
+    console.log(`[oneoff-relayout] send skipped: status=${o?.status} supplierStatus=${o?.supplierStatus ?? "-"} note=${o?.supplierNote ?? "-"}`);
+    return;
+  }
+  const old = o.supplierOrderId;
+  await db.update(schema.orders).set({ supplierOrderId: null, supplierStatus: null, supplierNote: null, supplierCost: null }).where(eq(schema.orders.id, o.id));
+  await sendOrderToSupplier(o.id, { manual: true, logistics: "顺丰标快-福建" });
+  const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
+  console.log(`[oneoff-relayout] resent with 顺丰标快-福建: old ${old ?? "-"} -> ${after?.supplierOrderId ?? "-"} note=${after?.supplierNote ?? "-"} cost=${after?.supplierCost ?? "-"}`);
+}
