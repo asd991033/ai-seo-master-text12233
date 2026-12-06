@@ -14,6 +14,8 @@ export const site = {
   defaultZone: process.env.NEXT_PUBLIC_DEFAULT_ZONE ?? "TW",
   /** 統一運費：每張訂單固定收 fee，商品金額（不含運費）滿 freeOver 免運。fee 設為負數則改用重量／材積計價 */
   flatShipping: { fee: Number(process.env.NEXT_PUBLIC_SHIP_FEE ?? "150"), freeOver: Number(process.env.NEXT_PUBLIC_SHIP_FREE_OVER ?? "1490"), days: process.env.NEXT_PUBLIC_SHIP_DAYS ?? "3–5" },
+  /** 營運公司（法定名稱與統一編號）：AI 客服回答公司資料、關於我們頁都用這裡，不可另外杜撰 */
+  company: { name: "以泰國際企業有限公司", taxId: "90569145" },
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "hello@leogift99.com",
   contactPhone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "02-8789-9996",
   /** 公司地址（顯示用）與拆開的欄位（結構化資料用） */

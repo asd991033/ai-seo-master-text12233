@@ -26,7 +26,7 @@ const ctx = "https://schema.org";
 export const telE164 = (tel: string) => (/^0\d/.test(tel) ? `+886-${tel.slice(1)}` : tel);
 
 export const organizationLd = () => ({
-  "@context": ctx, "@type": "Organization", "@id": `${baseUrl()}/#org`, name: site.brand, url: baseUrl(), logo: abs("/icon.svg"),
+  "@context": ctx, "@type": "Organization", "@id": `${baseUrl()}/#org`, name: site.brand, legalName: site.company.name, taxID: site.company.taxId, url: baseUrl(), logo: abs("/icon.svg"),
   email: site.contactEmail, ...(currentMarket().locale !== "zh-TW" ? {} : { telephone: telE164(site.contactPhone) }),
   // 海外站不輸出台灣的電話與地址
   ...(currentMarket().locale !== "zh-TW" ? {} : { address: { "@type": "PostalAddress", streetAddress: site.address.street, addressLocality: site.address.locality, addressRegion: site.address.region, postalCode: site.address.postalCode, addressCountry: site.address.country } }),
