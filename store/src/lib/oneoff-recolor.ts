@@ -141,3 +141,25 @@ export async function oneoffResend() {
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
   console.log(`[oneoff-recolor] sent to supplier: ${after?.supplierOrderId ?? "-"} note=${after?.supplierNote ?? "-"}`);
 }
+
+/** 第三步：客戶要求 Logo 去背、放在包身中間（避開翻蓋接縫）。換上新排版（已在正式站產生並人工確認），重新送單 */
+export async function oneoffRelayout() {
+  const K = "oneoff_relayout_li_v1", DESIGN = "843da84e746439f44d1d0cfe";
+  const [done] = await db.select().from(schema.settings).where(eq(schema.settings.key, K));
+  if (done) return;
+  await db.insert(schema.settings).values({ key: K, value: "run" }).onConflictDoNothing();
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, "G20261206111235"));
+  const [d] = await db.select().from(schema.designs).where(eq(schema.designs.id, DESIGN));
+  const items = o ? await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id)) : [];
+  const it = items.find((x) => d && x.productId === d.productId);
+  if (!o || !d || !it || o.status === "cancelled" || (o.supplierStatus != null && o.supplierStatus >= 3 && o.supplierStatus !== 7)) {
+    console.log(`[oneoff-relayout] skipped: order=${!!o} design=${!!d} item=${!!it} status=${o?.status} supplierStatus=${o?.supplierStatus ?? "-"}`);
+    return;
+  }
+  await db.update(schema.orderItems).set({ designId: d.id, previewUrl: d.previewUrl ?? it.previewUrl, supplierProductCode: null, supplierStockId: null }).where(eq(schema.orderItems.id, it.id));
+  const old = o.supplierOrderId;
+  await db.update(schema.orders).set({ supplierOrderId: null, supplierStatus: null, supplierNote: null, supplierCost: null }).where(eq(schema.orders.id, o.id));
+  if (o.paid) await sendOrderToSupplier(o.id, { manual: true });
+  const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
+  console.log(`[oneoff-relayout] item ${it.id} -> design ${d.id}; old supplier order ${old ?? "-"}; new ${after?.supplierOrderId ?? "-"} note=${after?.supplierNote ?? "-"}`);
+}
