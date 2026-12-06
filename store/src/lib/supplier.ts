@@ -28,7 +28,9 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
   if (order.supplierOrderId) { await note(id, "這張訂單已經送過了，請用「同步狀態」更新"); return done(); }
   const postcode = order.country !== "TW" ? (opts.postcode ?? "").trim().slice(0, 12) : (opts.postcode ?? "").replace(/\D/g, "").slice(0, 6);
   const overseas = order.country !== "TW";
-  const addr = overseas ? { region: order.region || order.city || "", city: order.city || "", street: order.address, postcode: order.postcode ?? "" } : parseTwAddress(order.address, postcode || order.postcode);
+  // 台灣地址：線上客服下單時縣市、區可能分開存在 city／region，地址欄只有路名，要合併再判斷
+  const twFull = [order.city, order.region].filter((x) => x && !order.address.replace(/臺/g, "台").includes(x.replace(/臺/g, "台"))).join("") + order.address;
+  const addr = overseas ? { region: order.region || order.city || "", city: order.city || "", street: order.address, postcode: order.postcode ?? "" } : (parseTwAddress(order.address, postcode || order.postcode) ?? parseTwAddress(twFull, postcode || order.postcode));
   if (!addr) { await note(id, `無法從收件地址「${order.address}」判斷縣市與鄉鎮市區。請填正確的郵遞區號（3 碼即可）再送出，或把地址改成「縣市＋鄉鎮市區＋路名」的格式（例：台北市信義區市府路1號）`); return done(); }
   const zip = postcode || order.postcode || addr.postcode;
   if (!zip) { await note(id, "請填寫郵遞區號再送出"); return done(); }

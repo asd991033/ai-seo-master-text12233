@@ -7,7 +7,7 @@ const has = (v: unknown, want: Record<string, string>) => {
   for (const [k, x] of Object.entries(want)) assert.equal((v as Record<string, string>)[k], x, k);
 };
 
-test("標準格式", () => assert.deepEqual(parseTwAddress("台北市信義區市府路1號"), { postcode: "", region: "TPE", city: "信義區", street: "市府路1號" }));
+test("標準格式（沒寫郵遞區號時自動補上）", () => assert.deepEqual(parseTwAddress("台北市信義區市府路1號"), { postcode: "110", region: "TPE", city: "信義區", street: "市府路1號" }));
 test("郵遞區號＋臺＋空白", () => has(parseTwAddress("110 臺北市 信義區 市府路1號"), { postcode: "110", region: "TPE", city: "信義區" }));
 test("台灣開頭、舊縣名", () => has(parseTwAddress("台灣台北縣板橋區縣民大道1號"), { region: "NWT", city: "板橋區", street: "縣民大道1號" }));
 test("沒寫縣、只寫縣轄市", () => has(parseTwAddress("彰化市中山路二段1號"), { region: "CHA", city: "彰化市", street: "中山路二段1號" }));

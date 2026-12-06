@@ -11,6 +11,8 @@ const OLD: Record<string, string> = { 台北縣: "新北市", 桃園縣: "桃園
 /** 3 碼郵遞區號 → [縣市, 鄉鎮市區][]（新竹市、嘉義市幾個區共用一個郵遞區號） */
 const zipTable = ZIP as unknown as Record<string, [string, string][]>;
 const pairs = Object.values(zipTable).flat().filter(([c]) => TW_REGION[c]);
+/** 縣市＋鄉鎮市區 → 3 碼郵遞區號（地址沒寫郵遞區號時補上） */
+const zipOf = new Map(Object.entries(zipTable).flatMap(([z, list]) => list.map(([c, d]) => [`${c}${d}`, z] as const)).reverse());
 
 export type TwAddress = { postcode: string; region: string; city: string; street: string };
 
@@ -45,7 +47,7 @@ export function parseTwAddress(raw: string, postcodeHint?: string | null): TwAdd
   if (found.length) {
     const [c, d] = found[0];
     const street = rest.slice(d.length);
-    if (street) return { postcode: zip, region: TW_REGION[c], city: d, street };
+    if (street) return { postcode: zip || (zipOf.get(`${c}${d}`) ?? ""), region: TW_REGION[c], city: d, street };
   }
 
   // 3. 用郵遞區號反查（地址只寫路名，或縣市區寫法特殊）；共用郵遞區號的幾個區無法分辨時用第一個（同縣市，不影響配送）
@@ -53,7 +55,7 @@ export function parseTwAddress(raw: string, postcodeHint?: string | null): TwAdd
   if (z) {
     const [c, d] = z;
     const street = rest.startsWith(d) ? rest.slice(d.length) : rest;
-    if (street) return { postcode: zip, region: TW_REGION[c], city: d, street };
+    if (street) return { postcode: zip || (zipOf.get(`${c}${d}`) ?? ""), region: TW_REGION[c], city: d, street };
   }
   return null;
 }

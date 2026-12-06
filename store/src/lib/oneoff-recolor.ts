@@ -126,11 +126,11 @@ export async function oneoffRecolor() {
 
 /** 第二步：上一步改好圖（綠色面積小，被安全門檻擋下沒送），人工確認新圖正確後重新送單 */
 export async function oneoffResend() {
-  const K = "oneoff_recolor_champagne_send_v1";
+  const K = "oneoff_recolor_champagne_send_v2";
   const [done] = await db.select().from(schema.settings).where(eq(schema.settings.key, K));
   if (done) return;
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.orderNo, "G20261206111235"));
-  if (!o || !o.paid || o.status === "cancelled" || o.supplierOrderId || !(o.supplierNote ?? "").startsWith("改圖")) {
+  if (!o || !o.paid || o.status === "cancelled" || o.supplierOrderId || !/^改圖|無法從收件地址/.test(o.supplierNote ?? "")) {
     console.log(`[oneoff-recolor] resend skipped: ${o ? `paid=${o.paid} status=${o.status} supplierOrderId=${o.supplierOrderId ?? "-"} note=${o.supplierNote ?? "-"}` : "order not found"}`);
     await db.insert(schema.settings).values({ key: K, value: "skip" }).onConflictDoNothing();
     return;
