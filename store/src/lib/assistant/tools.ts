@@ -101,7 +101,7 @@ export const TOOL_DECLARATIONS = [
     artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Text to print, if any." },
     design_id: { type: "STRING", description: "The confirmed layout from preview_layout ([design: ID] in the customer's message). Required for products that can be designed online." },
     name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" },
-    postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING" }, note: { type: "STRING", description: "Extra notes for the order (layout wishes, per-size breakdown, wanted date)." },
+    postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING" }, note: { type: "STRING", description: "ONLY logistics notes: per-size quantity breakdown, wanted delivery date. NEVER design changes (colours, text, size, position, recolouring the artwork): those must already be in the confirmed layout, because the factory prints the confirmed layout exactly and does not read notes." },
     confirm: { type: "BOOLEAN", description: "false = quote only; true = create the order (only after the customer agreed to the summary)." },
   }, required: ["sku", "qty"] } },
   { name: "fill_checkout", description: "Save the customer's contact and delivery details so the checkout form is filled in for them. Only use details the customer gave in this chat. The customer still reviews the order and pays on the checkout page.", parameters: { type: "OBJECT", properties: {
