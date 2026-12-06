@@ -11,7 +11,7 @@ import { ItemThumb, ShippingPicker, TotalsBox, useCartQuote } from "./CartView";
 
 type Defaults = { name: string; phone: string; email: string; company: string; taxId: string };
 
-export function CheckoutForm({ defaults: base, online = false }: { defaults: Defaults; online?: boolean }) {
+export function CheckoutForm({ defaults: base, online = false, paypal = false }: { defaults: Defaults; online?: boolean; paypal?: boolean }) {
   const t = useT();
   const fmtMoney = useMoney();
   const market = useMarket();
@@ -141,9 +141,25 @@ export function CheckoutForm({ defaults: base, online = false }: { defaults: Def
         </section>
         <section className="card space-y-3 p-5">
           <h2 className="text-lg font-bold">{t.checkout.payment}</h2>
-          <div className="rounded-xl border border-forest bg-forest/5 p-3" data-testid="pay-online">
-            <span className="font-medium">{t.checkout.online}</span><span className="block text-xs text-mute">{online ? t.checkout.onlineHint : t.checkout.onlineOff}</span>
-          </div>
+          {paypal ? (
+            // 兩種付款方式讓客戶選：原本的金流（Stripe／綠界）或 PayPal
+            <div className="space-y-2" role="radiogroup">
+              {online && (
+                <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-online">
+                  <input type="radio" name="payMethod" value="main" defaultChecked className="mt-1 accent-forest" />
+                  <span><span className="font-medium">{t.checkout.online}</span><span className="block text-xs text-mute">{t.checkout.onlineHint}</span></span>
+                </label>
+              )}
+              <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-paypal">
+                <input type="radio" name="payMethod" value="paypal" defaultChecked={!online} className="mt-1 accent-forest" />
+                <span><span className="font-medium">{t.checkout.paypal}</span><span className="block text-xs text-mute">{t.checkout.paypalHint}</span></span>
+              </label>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-forest bg-forest/5 p-3" data-testid="pay-online">
+              <span className="font-medium">{t.checkout.online}</span><span className="block text-xs text-mute">{online ? t.checkout.onlineHint : t.checkout.onlineOff}</span>
+            </div>
+          )}
         </section>
       </div>
       <aside className="card h-fit space-y-5 p-5 lg:sticky lg:top-24">

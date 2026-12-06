@@ -248,7 +248,7 @@ export default function ko(m: Market): Dict {
     checkout: {
       title: "주문/결제", contact: "배송 정보", name: "받는 분 이름", phone: "휴대폰 번호", email: "이메일", company: "회사명(선택)", taxId: "사업자등록번호(선택)",
       address: "상세 주소", postcode: "우편번호", note: "주문 메모(선택)", notePh: "예: 사이즈별 수량, 희망 수령일…", payment: "결제 수단",
-      onlineOff: "현재 온라인 결제를 일시적으로 이용할 수 없습니다. 주문을 완료하려면 문의해 주세요.", online: "카드 결제(Stripe)", onlineHint: `주문 후 Stripe 보안 결제 페이지로 이동해 ${m.currency}(으)로 결제합니다. 결제가 완료되면 시안 검수와 제작이 시작됩니다.`, submit: "주문하기", returnsNotice: "모든 상품은 고객님의 디자인으로 주문제작되므로 단순 변심에 의한 반품이 불가하며, 불량 또는 오배송 상품은 무상으로 재제작하거나 환불해 드립니다. 주문하시면 다음 내용을 읽고 동의한 것으로 간주됩니다: ", submitting: "주문 처리 중…",
+      onlineOff: "현재 온라인 결제를 일시적으로 이용할 수 없습니다. 주문을 완료하려면 문의해 주세요.", online: "카드 결제(Stripe)", onlineHint: `주문 후 Stripe 보안 결제 페이지로 이동해 ${m.currency}(으)로 결제합니다. 결제가 완료되면 시안 검수와 제작이 시작됩니다.`, paypal: "PayPal로 결제", paypalHint: "주문 후 PayPal 페이지로 이동해 PayPal 계정 또는 카드로 결제합니다. 결제가 완료되면 디자인 확인과 제작이 시작됩니다.", submit: "주문하기", returnsNotice: "모든 상품은 고객님의 디자인으로 주문제작되므로 단순 변심에 의한 반품이 불가하며, 불량 또는 오배송 상품은 무상으로 재제작하거나 환불해 드립니다. 주문하시면 다음 내용을 읽고 동의한 것으로 간주됩니다: ", submitting: "주문 처리 중…",
       agree: "주문 시 확정된 디자인대로 제작되는 것에 동의합니다.", failed: "주문을 완료하지 못했습니다",
     },
     order: {

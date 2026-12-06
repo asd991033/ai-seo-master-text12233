@@ -426,6 +426,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
       const payTotal = money2(r.body.total);
       if (r.body.payUrl) c.ui.actions.push({ label: `${en ? "Pay now" : "前往付款"} ${payTotal}`, url: r.body.payUrl, kind: "pay" });
+      if (r.body.paypalUrl) c.ui.actions.push({ label: `PayPal ${payTotal}`, url: r.body.paypalUrl, kind: "pay" });
       c.ui.actions.push({ label: `${en ? "View order" : "查看訂單"} ${r.body.orderNo}`, url: r.body.orderUrl, kind: "order" });
       return { ok: true, order_no: r.body.orderNo, total: payTotal, payment_button_shown: !!r.body.payUrl, note: "Order created and waiting for payment. Tell the customer to press the payment button (the order page link also lets them pay later). Production starts after payment and our artwork check." };
     }

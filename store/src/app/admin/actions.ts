@@ -10,7 +10,7 @@ import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { trackPaid } from "@/lib/on-paid";
 import { queueIndexNow } from "@/lib/indexnow";
-import { refundChannel, refundEcpay, refundStripe } from "@/lib/refund";
+import { refundChannel, refundEcpay, refundPaypal, refundStripe } from "@/lib/refund";
 
 const num = (v: FormDataEntryValue | null, d = 0) => {
   const n = Number(v);
@@ -206,6 +206,9 @@ export async function refundOrder(fd: FormData) {
   if (channel === "manual" || manual) ref = "已手動退款";
   else if (channel === "stripe") {
     const r = await refundStripe({ paymentRef: order.paymentRef!, amount, currency: order.currency, orderNo: order.orderNo });
+    if (!r.ok) fail(r.error); else ref = r.ref;
+  } else if (channel === "paypal") {
+    const r = await refundPaypal({ paymentRef: order.paymentRef!, amount, currency: order.currency, orderNo: order.orderNo });
     if (!r.ok) fail(r.error); else ref = r.ref;
   } else {
     const mtn = String(fd.get("merchantTradeNo") ?? "").trim() || order.merchantTradeNo || "";

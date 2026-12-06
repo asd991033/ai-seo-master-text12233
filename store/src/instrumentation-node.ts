@@ -8,6 +8,9 @@ export function start() {
       const { syncStripePayments } = await import("@/lib/stripe-sync");
       const paid = await syncStripePayments();
       if (paid) console.log(`[stripe] confirmed ${paid} payment(s)`);
+      const { syncPaypalPayments } = await import("@/lib/paypal-sync");
+      const ppPaid = await syncPaypalPayments();
+      if (ppPaid) console.log(`[paypal] confirmed ${ppPaid} payment(s)`);
       // 補送瀏覽器沒送出的「購買」轉換（ATM／超商付款、追蹤碼被擋）
       const { sendMissedPurchases } = await import("@/lib/ga-server");
       const tracked = await sendMissedPurchases();

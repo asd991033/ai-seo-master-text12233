@@ -1,6 +1,7 @@
 import "server-only";
 import { checkMac, ecpayConfig } from "./ecpay";
 import { stripeConfig, toMinor } from "./stripe";
+import { paypalApi, paypalValue } from "./paypal";
 
 /**
  * 線上退款：
@@ -59,8 +60,22 @@ export async function refundStripe(o: { paymentRef: string; amount: number; curr
 }
 
 /** 這張訂單能不能線上退款，以及用哪個管道 */
-export function refundChannel(o: { paymentMethod: string; paymentRef: string | null }): "ecpay" | "stripe" | "manual" {
+export function refundChannel(o: { paymentMethod: string; paymentRef: string | null }): "ecpay" | "stripe" | "paypal" | "manual" {
   if (o.paymentMethod === "stripe" && o.paymentRef) return "stripe";
+  if (o.paymentMethod === "paypal" && o.paymentRef?.startsWith("ppc_")) return "paypal";
   if (/^ecpay:Credit/i.test(o.paymentMethod) && o.paymentRef) return "ecpay";
   return "manual";
+}
+
+/** PayPal：對收款編號（paymentRef 的 ppc_…）建立退款，可部分退 */
+export async function refundPaypal(o: { paymentRef: string; amount: number; currency: string; orderNo: string }): Promise<RefundResult> {
+  try {
+    const capture = o.paymentRef.replace(/^ppc_/, "");
+    const r = await paypalApi<{ id: string; status: string }>("POST", `/v2/payments/captures/${encodeURIComponent(capture)}/refund`,
+      { amount: { value: paypalValue(o.amount, o.currency), currency_code: o.currency.toUpperCase() }, note_to_payer: `Refund for order ${o.orderNo}`.slice(0, 255) },
+      `refund-${o.orderNo}-${paypalValue(o.amount, o.currency)}-${Math.floor(Date.now() / 60000)}`);
+    return r.status === "FAILED" || r.status === "CANCELLED" ? { ok: false, error: `PayPal 退款 ${r.status}` } : { ok: true, ref: `PayPal ${r.id}（${r.status}）` };
+  } catch (e) {
+    return { ok: false, error: `PayPal 退款失敗：${(e as Error).message}` };
+  }
 }

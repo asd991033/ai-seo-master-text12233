@@ -133,11 +133,12 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
                 <label><span className="label">輸入訂單編號 {order.orderNo} 確認</span><input name="confirm" className="input w-56" autoComplete="off" /></label>
                 <label className="flex items-center gap-2 pb-2"><input type="checkbox" name="cancel" defaultChecked />同時取消訂單</label>
                 {ch !== "manual" && <label className="flex items-center gap-2 pb-2" title="已在金流後台或用匯款退過，只記錄不再呼叫金流"><input type="checkbox" name="manual" />只記錄（已手動退）</label>}
-                <button className="rounded-[12px] border border-danger px-4 py-2 text-danger hover:bg-danger hover:text-white">{ch === "manual" ? "記錄已退款" : ch === "stripe" ? "用 Stripe 退款" : "用綠界退刷"}</button>
+                <button className="rounded-[12px] border border-danger px-4 py-2 text-danger hover:bg-danger hover:text-white">{ch === "manual" ? "記錄已退款" : ch === "stripe" ? "用 Stripe 退款" : ch === "paypal" ? "用 PayPal 退款" : "用綠界退刷"}</button>
               </form>
             )}
             <p className="text-xs text-mute">
               {ch === "stripe" && "會直接退回客人的信用卡，通常 5–10 個工作天入帳。"}
+              {ch === "paypal" && "會直接退回客人的 PayPal 帳戶（或原付款卡），PayPal 會通知客人。"}
               {ch === "ecpay" && "綠界信用卡：已關帳的交易可退全額或部分；當天尚未關帳的交易只能全額退（會改為放棄授權）。"}
               {ch === "manual" && "這筆不是信用卡／Stripe 付款（例如 ATM、超商代碼），金流不能原路退回：請跟客人要帳戶自行匯款，再按「記錄已退款」。"}
               退款不會自動取消 HiCustom 的訂單，已送單的話請到 HiCustom 後台處理。

@@ -9,6 +9,8 @@ import { initMarket } from "@/market/server";
 import { getUser, requireUser } from "@/lib/auth";
 import { keyQs, orderFor } from "@/lib/order-access";
 import { checkOrderPayment } from "@/lib/stripe-sync";
+import { checkPaypalPayment } from "@/lib/paypal-sync";
+import { paypalEnabled } from "@/lib/paypal";
 import { ecpayEnabled } from "@/lib/ecpay";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
@@ -26,12 +28,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const found = await orderFor(orderNo, sp.key);
   if (!found) { await requireUser(`/orders/${orderNo}`); notFound(); }
   // 客戶剛從 Stripe 付款頁回來：直接向 Stripe 查證，不必等通知送到
-  const order = sp.paid === "1" && !found.paid && (await checkOrderPayment(found)) ? (await orderFor(orderNo, sp.key)) ?? found : found;
+  const order = sp.paid === "1" && !found.paid && (await (found.paymentRef?.startsWith("pp_") ? checkPaypalPayment(found) : checkOrderPayment(found))) ? (await orderFor(orderNo, sp.key)) ?? found : found;
   const guest = !(await getUser()), k = keyQs(order, "&");
   const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id));
   const reviewItems = await orderReviewState(order, items);
   const isNew = sp.new === "1", paidBack = sp.paid === "1";
-  const stripe = marketOf(order.market).payment === "stripe", canPay = stripe ? stripeEnabled() : ecpayEnabled();
+  const stripe = marketOf(order.market).payment === "stripe", mainPay = stripe ? stripeEnabled() : ecpayEnabled(), paypal = paypalEnabled(order.currency), canPay = mainPay || paypal;
   return (
     <div className="container-x py-10">
       {isNew && <p className="mb-6 rounded-2xl bg-forest px-5 py-4 text-white">{t.order.thanks}</p>}
@@ -57,8 +59,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       })()}
       {!order.paid && order.status === "pending_payment" && canPay && (
         <div className="card mb-8 flex flex-wrap items-center justify-between gap-4 border-gold bg-gold/5 p-5" data-testid="pay-now">
-          <div><div className="font-bold">{t.order.payOnline}</div><p className="mt-1 text-xs text-mute">{t.checkout.onlineHint}</p></div>
-          <a href={`/api/${stripe ? "stripe" : "ecpay"}/pay?orderNo=${order.orderNo}${k}`} className="btn-primary px-6 py-3">{t.order.payNow}</a>
+          <div><div className="font-bold">{t.order.payOnline}</div><p className="mt-1 text-xs text-mute">{mainPay ? t.checkout.onlineHint : t.checkout.paypalHint}</p></div>
+          <div className="flex flex-wrap gap-3">
+            {mainPay && <a href={`/api/${stripe ? "stripe" : "ecpay"}/pay?orderNo=${order.orderNo}${k}`} className="btn-primary px-6 py-3">{paypal ? t.checkout.online : t.order.payNow}</a>}
+            {paypal && <a href={`/api/paypal/pay?orderNo=${order.orderNo}${k}`} className="rounded-full bg-[#ffc439] px-6 py-3 font-bold text-[#003087] hover:brightness-95" data-testid="pay-paypal">{t.checkout.paypal}</a>}
+          </div>
         </div>
       )}
       {!order.paid && order.status === "pending_payment" && !canPay && (
