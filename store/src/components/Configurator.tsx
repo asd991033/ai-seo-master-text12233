@@ -62,13 +62,14 @@ export function Configurator({ p }: { p: ConfigProduct }) {
       setAiArt(true);
     }
     // 多面設計（例如 A面＋B面）：faces=[{code, art, text, bg, fit}]，先把這些面勾起來
-    let faces: { code: string; art?: string; text?: string; bg?: string; fit?: string; pos?: string; size?: number; texts?: { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean }[] }[] = [];
+    let faces: { code: string; art?: string; text?: string; tc?: string; bg?: string; fit?: string; pos?: string; size?: number; texts?: { text: string; font?: string; color?: string; x?: number; y?: number; size?: number; width?: number; bold?: boolean }[] }[] = [];
     try {
       const raw = JSON.parse(sp.get("faces") ?? "[]");
       if (Array.isArray(raw)) faces = raw.slice(0, 8).filter((f) => f && typeof f.code === "string" && p.positions.some((x) => x.code === f.code)).map((f) => ({
         code: f.code,
         ...(typeof f.art === "string" && /^\/files\/uploads\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(f.art) ? { art: f.art } : {}),
         ...(typeof f.text === "string" && f.text.trim() ? { text: f.text.slice(0, 40) } : {}),
+        ...(typeof f.tc === "string" && /^#[0-9a-f]{6}$/i.test(f.tc) ? { tc: f.tc } : {}),
         ...(typeof f.bg === "string" && /^#[0-9a-f]{6}$/i.test(f.bg) ? { bg: f.bg } : {}),
         ...(f.fit === "cover" ? { fit: "cover" } : {}),
         ...(["center", "top", "bottom", "left", "right"].includes(f.pos) ? { pos: f.pos } : {}),

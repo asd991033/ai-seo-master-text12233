@@ -71,6 +71,10 @@ export function start() {
   setInterval(translate, 10 * 60 * 1000);
   g.__supplierTimer = setInterval(run, 30 * 60 * 1000);
   setTimeout(run, 60 * 1000);
+  // 一次性修正（李小姐訂單：綠色換香檳金），執行過就不會再跑
+  setTimeout(async () => {
+    try { await (await import("@/lib/oneoff-recolor")).oneoffRecolor(); } catch (e) { console.error("[oneoff-recolor] failed", e); }
+  }, 20 * 1000);
 
   // 每天自動清理磁碟：先刪超過 10 天沒下單的設計稿，再刪沒有被任何資料用到的舊上傳圖
   // （設計稿刪掉後，只被它用到的上傳圖也會變成沒用到，同一輪一起清掉）
