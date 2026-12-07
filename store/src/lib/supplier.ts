@@ -66,7 +66,8 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
           const file = await readSiteFile(d.printUrl);
           if (!file) throw new HicustomError(`「${it.name}」的印刷檔讀取失敗（${posCode}）`);
           const area = info.product_description?.print_areas?.find((a) => a.id === view.id);
-          const small = await shrinkPrintFile(file);
+          const small = await shrinkPrintFile(file, { width: Math.ceil(view.pa.pxW), height: Math.ceil(view.pa.pxH) });
+          console.log(`[supplier] ${order.orderNo} ${posCode}: print file ${(file.length / 1048576).toFixed(1)}MB -> ${small.ext} ${(small.data.length / 1048576).toFixed(1)}MB`);
           const gallery = await uploadGallery(small.data, `${order.orderNo}-${it.id}-${posCode}.${small.ext}`, `${order.orderNo}-${it.id}-${posCode}`, small.type);
           // 印刷檔與供應商的印刷區同比例：放在原點、寬高等於印刷區，就會剛好填滿
           cfgs.push({ view_id: view.id, gallery_code: gallery, width: area?.width ?? Math.ceil(view.pa.pxW), height: area?.height ?? Math.ceil(view.pa.pxH), top_x: 0, top_y: 0 });
@@ -174,5 +175,28 @@ export async function sendPendingToSupplier() {
   const rows = await db.select({ id: schema.orders.id }).from(schema.orders)
     .where(and(eq(schema.orders.paid, true), isNull(schema.orders.supplierOrderId), isNull(schema.orders.supplierNote), eq(schema.orders.status, "reviewing")));
   for (const r of rows) await sendOrderToSupplier(r.id);
-  return rows.length;
+  return rows.length + (await retryNetworkFailures());
+}
+
+/**
+ * 連不上 HiCustom（逾時、網路斷線）是暫時性的：每次定時工作自動再送一次，最多 6 次，
+ * 每次失敗會在原因後面記「已自動重試 n 次」；超過次數就留給人工按「送到 HiCustom」。
+ */
+const NETWORK = /^連不上 HiCustom/;
+const MAX_AUTO_RETRY = 6;
+export const retriesOf = (note: string | null) => Number(/已自動重試 (\d+) 次/.exec(note ?? "")?.[1] ?? 0);
+async function retryNetworkFailures() {
+  const rows = await db.select({ id: schema.orders.id, note: schema.orders.supplierNote, syncedAt: schema.orders.supplierSyncedAt }).from(schema.orders)
+    .where(and(eq(schema.orders.paid, true), isNull(schema.orders.supplierOrderId), eq(schema.orders.status, "reviewing")));
+  let n = 0;
+  for (const r of rows) {
+    if (!NETWORK.test(r.note ?? "") || retriesOf(r.note) >= MAX_AUTO_RETRY || now() - (r.syncedAt ?? 0) < 20 * 60) continue;
+    const tries = retriesOf(r.note) + 1;
+    await db.update(schema.orders).set({ supplierNote: null }).where(eq(schema.orders.id, r.id));
+    await sendOrderToSupplier(r.id);
+    const [after] = await db.select({ note: schema.orders.supplierNote, sent: schema.orders.supplierOrderId }).from(schema.orders).where(eq(schema.orders.id, r.id));
+    if (!after?.sent && NETWORK.test(after?.note ?? "")) await note(r.id, `${(after!.note ?? "").replace(/（已自動重試 \d+ 次）$/, "")}（已自動重試 ${tries} 次）`);
+    n++;
+  }
+  return n;
 }

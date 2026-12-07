@@ -43,7 +43,7 @@ async function call<T>(method: "GET" | "POST", pathname: string, opts: { query?:
   // 只有「讀取」和「上傳圖片」重試；建立商品、建立訂單不重試，避免對方其實已經收到而重複建立
   const retryable = method === "GET" || pathname === "/api/v1/gallery";
   for (let attempt = 0; attempt < (retryable ? 2 : 1) && !r; attempt++) {
-    try { r = await fetch(`${BASE}${pathname}?${q}`, { ...init, signal: AbortSignal.timeout(240_000) }); }
+    try { r = await fetch(`${BASE}${pathname}?${q}`, { ...init, signal: AbortSignal.timeout(pathname === "/api/v1/gallery" ? 420_000 : 240_000) }); }
     catch (e) { lastErr = e; }
   }
   if (!r) throw new HicustomError(`連不上 HiCustom（${pathname.split("/").pop()}）：${(lastErr as Error)?.message ?? "逾時"}`);
@@ -66,20 +66,30 @@ export const productTypeInfo = (id: number) => call<ProductTypeInfo>("GET", `/ap
 
 /** 上傳一張印刷圖到圖庫，回傳圖片編碼 */
 /**
- * 上傳前把印刷檔縮小：整面不透明的圖（滿版設計）轉成高品質 JPEG，檔案通常只剩原本的一兩成。
- * 大尺寸商品的 PNG 動輒十幾 MB，從主機傳到 HiCustom 太慢會逾時。有透明區域的圖維持 PNG（透明處不能變成白色）。
+ * 上傳前把印刷檔縮小（HiCustom 在中國，從主機上傳大檔很慢，十幾 MB 的 PNG 常常逾時）：
+ *  1. 比供應商印刷區還大的圖，縮到印刷區的像素大小（對方本來就會縮成這個大小，畫質不變）
+ *  2. 整面不透明的圖（滿版設計）轉成高品質 JPEG，檔案通常只剩原本的一兩成
+ *  3. 有透明區域的圖維持 PNG（透明處不能變成白色），但用最高壓縮重新存檔（瀏覽器輸出的 PNG 幾乎沒壓縮）
  */
-export async function shrinkPrintFile(data: Buffer): Promise<{ data: Buffer; ext: "png" | "jpg"; type: string }> {
+export async function shrinkPrintFile(data: Buffer, target?: { width: number; height: number }): Promise<{ data: Buffer; ext: "png" | "jpg"; type: string }> {
   const keep = { data, ext: "png" as const, type: "image/png" };
-  if (data.length < 3 * 1024 * 1024) return keep;
   try {
     const sharp = (await import("sharp")).default;
+    const meta = await sharp(data, { limitInputPixels: false }).metadata();
+    const W = meta.width ?? 0, H = meta.height ?? 0;
+    const tw = target && target.width > 0 ? Math.round(target.width) : 0, th = target && target.height > 0 ? Math.round(target.height) : 0;
+    const resize = tw && th && W > tw * 1.02 ? { width: tw, height: th, fit: "fill" as const } : null;
+    if (!resize && data.length < 3 * 1024 * 1024) return keep;
+    const base = () => { const img = sharp(data, { limitInputPixels: false }); return resize ? img.resize(resize) : img; };
     const stats = await sharp(data, { limitInputPixels: false }).stats();
     const alpha = stats.channels.length === 4 ? stats.channels[3] : null;
     // 平均不透明度接近 100% 才算整面不透明（邊緣少量反鋸齒的半透明像素不算）
-    if (alpha && alpha.mean < 254) return keep;
-    const jpg = await sharp(data, { limitInputPixels: false }).flatten({ background: "#ffffff" }).jpeg({ quality: 93, chromaSubsampling: "4:4:4" }).toBuffer();
-    return jpg.length < data.length ? { data: jpg, ext: "jpg", type: "image/jpeg" } : keep;
+    if (!alpha || alpha.mean >= 254) {
+      const jpg = await base().flatten({ background: "#ffffff" }).jpeg({ quality: 93, chromaSubsampling: "4:4:4" }).toBuffer();
+      if (jpg.length < data.length || resize) return { data: jpg, ext: "jpg", type: "image/jpeg" };
+    }
+    const png = await base().png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
+    return png.length < data.length || resize ? { data: png, ext: "png", type: "image/png" } : keep;
   } catch (e) {
     console.error("[hicustom] shrink failed, uploading original", e);
     return keep;
