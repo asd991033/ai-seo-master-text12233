@@ -38,6 +38,8 @@ const GROUP_OF = new Map(Object.entries(AREA).flatMap(([g, cs]) => cs.map((c) =>
 
 /** 可以選的寄送國家代碼 */
 export const DESTINATIONS: string[] = [...new Set([...marketList.map((m) => m.country), ...Object.values(AREA).flat()])];
+/** 這個國家有自己的站（例如日本 → 日本站）就回傳那個站 */
+export const siteFor = (country: string): Market | undefined => OWN.get(country.toUpperCase());
 export const isDestination = (c: string | null | undefined): c is string => !!c && DESTINATIONS.includes(c);
 
 /** 國家名稱（依語系，例如 zh-TW「日本」、fr-FR「Japon」） */

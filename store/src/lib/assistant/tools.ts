@@ -11,6 +11,7 @@ import { AI_STYLES } from "@/lib/ai-styles";
 import { readStored, saveRandom, storedExists } from "@/lib/storage";
 import { solidEdgeColor } from "@/lib/edge-color";
 import { bulkUrl, intlPhone } from "@/config/markets";
+import { countryName, isDestination, shippingTo, siteFor } from "@/config/destinations";
 import { priceCart } from "@/lib/checkout";
 import { computeTotals, type PrintSelection } from "@/lib/pricing";
 import { placeOrder } from "@/lib/place-order";
@@ -63,6 +64,7 @@ export const TOOL_DECLARATIONS = [
     email: { type: "STRING", description: "The email address used when ordering." },
   } } },
   { name: "notify_store", description: "Send this conversation to the store staff (they get an email and see it in the admin chat list, and reply in this chat or by email). Use for anything only staff can do: cancel / change / refund an order, quality complaints or reprints, payment problems, an order you cannot find but the customer insists exists, or when the customer asks for a person. Call it once per issue, with a short summary.", parameters: { type: "OBJECT", properties: { summary: { type: "STRING", description: "One or two sentences for staff in Traditional Chinese: what the customer wants, order number and contact details they gave." } }, required: ["summary"] } },
+  { name: "get_shipping", description: "Shipping to a destination country (we ship to many countries, not only this store's own). If that country has its own store of ours (e.g. Japan), shows a button to that store and tells you to recommend ordering there; otherwise returns the fee, free-shipping threshold and delivery days. Use for any question or order about shipping to another country, instead of guessing.", parameters: { type: "OBJECT", properties: { country: { type: "STRING", description: "2-letter ISO code, e.g. JP, US, HK, TW." }, sku: { type: "STRING", description: "The product being discussed, if any (the button to that country's store then opens this product)." }, artwork_url: { type: "STRING", description: "The customer's uploaded logo/photo or created artwork, if any (carried over to that country's store)." }, qty: { type: "NUMBER" } }, required: ["country"] } },
   { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use ONLY when the customer explicitly says it is a company / corporate / wholesale order, or wants 500 pieces or more.", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
   { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
@@ -100,7 +102,8 @@ export const TOOL_DECLARATIONS = [
   }, required: ["sku"] } },
   { name: "place_order", description: "Create the order directly in this chat and give the customer a payment button. For products that can be designed online, first show a layout with preview_layout and wait for the customer to confirm it (design_id). Then call with confirm=false to get the exact total (server-priced) and the list of missing details; show the summary and get the customer's explicit OK; then call again with the same values and confirm=true. The artwork file (and text) is attached to the order; our team places it on the product and checks it before production.", parameters: { type: "OBJECT", properties: {
     sku: { type: "STRING" }, color: { type: "STRING", description: "Exact colour/style name from get_product_details." }, size: { type: "STRING", description: "Exact size name (one size only)." }, qty: { type: "NUMBER" },
-    sizes: { type: "ARRAY", description: "Several sizes in one order (e.g. S 2, M 5, L 3): one entry per size, all with the same layout. Use instead of size/qty.", items: { type: "OBJECT", properties: { size: { type: "STRING" }, qty: { type: "NUMBER" } }, required: ["size", "qty"] } },
+    sizes: { type: "ARRAY", description: "Several sizes, colours and/or designs in one order (e.g. S 2, M 5, L 3; or Black 200 + White 200; or design A 200 + design B 200): one entry per line; lines without design_id use the main layout. Use instead of size/qty/color.", items: { type: "OBJECT", properties: { size: { type: "STRING" }, color: { type: "STRING", description: "Exact colour name, when the lines differ in colour." }, design_id: { type: "STRING", description: "This line's own confirmed layout, when the customer ordered several different designs of the same product (e.g. black-background version 200 + white-background version 200: preview and confirm each, then one line per design)." }, qty: { type: "NUMBER" } }, required: ["qty"] } },
+    country: { type: "STRING", description: "Destination country as a 2-letter ISO code (TW, JP, US, HK…) when the customer wants it shipped to a country other than this store's own. Shipping is then priced for that country." },
     artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Text to print, if any." },
     design_id: { type: "STRING", description: "The confirmed layout from preview_layout ([design: ID] in the customer's message). Required for products that can be designed online." },
     name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" },
@@ -146,6 +149,29 @@ const CHAT_ORDERS = Math.max(1, Number(process.env.CHAT_ORDER_LIMIT) || 5);
 const NO_SKU = "product not found: that SKU does not exist. SKUs must be copied exactly from a tool result or from [products shown: …] / [layout preview: …] in the conversation (they look like HC-XXXXXX). Never invent one; if unsure, call search_products with the product name.";
 
 /** 執行一個工具；回傳給模型的資料（JSON） */
+/** 寄送國家有自己的站（例如台灣站客人要寄日本 → 日本站）：顯示前往那個站的按鈕（帶著商品與客戶的圖），並回傳給 AI 的說明 */
+async function localSite(country: string, args: Args, c: Ctx) {
+  const site = siteFor(country);
+  if (!site || site.code === c.m.code) return null;
+  const en = c.m.locale !== "zh-TW";
+  const p = S(args.sku, 30) ? await productBySku(S(args.sku, 30), site) : null;
+  const art = S(args.artwork_url, 200);
+  const q = new URLSearchParams();
+  if (p && /^\/files\/uploads\/[A-Za-z0-9._-]+$/.test(art) && (await uploadOk(art))) q.set("art", art);
+  const qty = Math.floor(N(args.qty) ?? 0);
+  if (p && qty >= p.pricing.moq && qty <= 100000) q.set("qty", String(qty));
+  const qs = q.toString();
+  const url = `${localize(p ? `/products/${p.slug}` : "/", site)}${qs ? `?${qs}` : ""}`;
+  const name = countryName(country, c.m.lang);
+  if (!c.ui.actions.some((x) => x.url === url)) c.ui.actions.push({ label: (en ? `Order on our ${name} store${p ? `: ${p.name}` : ""}` : `前往${name}站下單${p ? `：${p.name}` : ""}`).slice(0, 60), url });
+  const money3 = moneyFmt(site);
+  return {
+    use_local_store: true, country: name, button_shown: true,
+    local_store_shipping: { fee_per_order: money3(site.shipping.fee), free_over: money3(site.shipping.freeOver), delivery_days_after_dispatch: site.shipping.days },
+    note: `We have a dedicated ${name} store. Recommend the customer to order there (local currency, local delivery and payment): a button to it is shown below your message${p ? " and opens this product with their artwork" : ""}. Do not create the order in this chat and do not quote a total from this store. You may quote the local store's shipping above.`,
+  };
+}
+
 export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown> {
   const { m } = c, money = moneyFmt(m);
   switch (name) {
@@ -356,11 +382,15 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       // 沒帶顏色時，用這段對話裡同商品最後一次排版預覽的顏色（客戶已經選過，不要再問）
       const pick = (x: string) => p.colors.find((y) => y.name.toLowerCase() === x.toLowerCase())?.name;
       const colorName = p.colors.length ? (pick(color) ?? pick(c.previewOpts?.[p.sku]?.color ?? "") ?? (p.colors.length === 1 ? p.colors[0].name : null)) : null;
-      if (p.colors.length > 1 && !colorName) problems.push(`colour missing: pass color (use the colour the customer already chose for the preview; ask only if they never said one): ${p.colors.map((x) => x.name).join(", ")}`);
+      const linesHaveColour = Array.isArray(args.sizes) && (args.sizes as Args[]).length > 0 && (args.sizes as Args[]).every((x) => S(x.color, 60));
+      if (p.colors.length > 1 && !colorName && !linesHaveColour) problems.push(`colour missing: pass color (use the colour the customer already chose for the preview; ask only if they never said one): ${p.colors.map((x) => x.name).join(", ")}`);
       const findSize = (x: string) => (p.sizes.length ? (p.sizes.find((y) => y.toLowerCase() === x.toLowerCase()) ?? (p.sizes.length === 1 ? p.sizes[0] : null) ?? (x ? null : p.sizes.find((y) => y === c.previewOpts?.[p.sku]?.size) ?? null)) : null);
       // 多個尺寸（例如 S 2 件、M 5 件）：每個尺寸一行，同一個排版
-      const breakdown = (Array.isArray(args.sizes) ? (args.sizes as Args[]) : []).map((x) => ({ size: S(x.size, 60), qty: Math.floor(N(x.qty) ?? 0) })).filter((x) => x.qty > 0);
-      const sizeLines: { sizeName: string | null; qty: number }[] = breakdown.length ? breakdown.map((x) => ({ sizeName: findSize(x.size), qty: x.qty })) : [{ sizeName: findSize(size), qty: Math.floor(N(args.qty) ?? 0) }];
+      const breakdown = (Array.isArray(args.sizes) ? (args.sizes as Args[]) : []).map((x) => ({ size: S(x.size, 60) || size, color: S(x.color, 60), design: S(x.design_id, 40), qty: Math.floor(N(x.qty) ?? 0) })).filter((x) => x.qty > 0);
+      // 每一行可以有自己的顏色（例如黑 200＋白 200），沒寫就用整張單的顏色
+      const sizeLines: { sizeName: string | null; colorName: string | null; design: string; qty: number }[] = breakdown.length ? breakdown.map((x) => ({ sizeName: findSize(x.size), colorName: x.color ? (pick(x.color) ?? null) : colorName, design: x.design, qty: x.qty })) : [{ sizeName: findSize(size), colorName, design: "", qty: Math.floor(N(args.qty) ?? 0) }];
+      const badColor = breakdown.filter((x) => x.color && !pick(x.color));
+      if (badColor.length && p.colors.length) problems.push(`unknown colour ${badColor.map((x) => `"${x.color}"`).join(", ")}: use one of ${p.colors.map((x) => x.name).join(", ")}`);
       if (p.sizes.length > 1 && sizeLines.some((x) => !x.sizeName)) problems.push(`choose a size for every line (use sizes=[{size, qty}] for several sizes): ${p.sizes.join(", ")}`);
       const sizeName = sizeLines[0].sizeName;
       const qty = sizeLines.reduce((a, x) => a + x.qty, 0);
@@ -370,7 +400,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const okArt = !!art;
       // 排版：用 AI 給的 design_id；沒給或給錯時，自動用這段對話裡客戶最後確認（或打字同意）的那一個同商品排版
       let design: typeof schema.designs.$inferSelect | undefined;
-      const given = S(args.design_id, 40);
+      const given = S(args.design_id, 40) || sizeLines.find((x) => x.design)?.design || "";
       const candidates = [...new Set([given, ...[...(c.designs ?? [])].reverse().map((d) => d.id)].filter(Boolean))];
       let other: typeof schema.designs.$inferSelect | undefined;
       for (const id of candidates) {
@@ -384,21 +414,39 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
           problems.push(`the customer's confirmed layout is for ${op?.sku} "${op?.name}", not ${p.sku}: call place_order with sku ${op?.sku}`);
         } else problems.push("no confirmed layout for this product yet: show it with preview_layout and ask the customer to press the ✓ confirm button under the preview (or say OK)");
       }
+      // 同一張單多個設計（例如黑底款＋白底款）：每一行自己的排版，必須是同一個商品
+      const lineDesigns = new Map<string, typeof schema.designs.$inferSelect>();
+      for (const id of new Set(sizeLines.map((x) => x.design).filter(Boolean))) {
+        const [d] = await db.select().from(schema.designs).where(eq(schema.designs.id, id));
+        if (d?.productId === p.id) lineDesigns.set(id, d);
+        else problems.push(`design_id ${id} on a line is not a confirmed layout of ${p.sku}: use the [design: …] ID of that version's confirmed preview`);
+      }
       if (!design && !okArt && !text) problems.push("artwork_url (create_artwork or an uploaded image) and/or text to print is needed");
       // 備註不可以夾帶設計修改（換色、改字、放大…）：工廠照確認的排版印，不會看備註
       const noteIn = S(args.note, 1500);
       if (/(改|換|變)(成|為)?.{0,12}色|顏色|色號|放大|縮小|字體|改字|換字|移到|位置|去背|recolou?r|colou?r|bigger|smaller|font|move the|change the (logo|text|design)/i.test(noteIn)) problems.push("the note contains design changes, which are NOT allowed: the factory prints the confirmed layout exactly and never reads notes. Remove them from note. If the customer wants the change, make a new preview with the change (create_artwork for recolouring, preview_layout for size/position/text) and get it confirmed; if you cannot do it, tell them honestly it will be printed exactly as the confirmed preview");
       if (problems.length) return { ok: false, problems };
       // 有確認過的排版：印刷面跟著排版上有設計的面（例如 A面＋B面），價格才會正確
-      const designFaces = design ? Object.entries(design.data ?? {}) : [];
-      const prints: PrintSelection[] = designFaces.length
-        ? designFaces.flatMap(([code, d]) => {
-            const methodCode = p.pricing.printPrices.find((r) => r.positionCode === code && r.areaCode === d.areaCode)?.methodCode;
-            return methodCode ? [{ positionCode: code, areaCode: d.areaCode, methodCode, colors: 1 }] : [];
-          })
-        : defaultPrints(p);
-      const lines = sizeLines.map((x, i) => ({ id: `chat${i}`, productId: p.id, qty: x.qty, colorName, sizeName: x.sizeName, prints }));
-      const priced = await priceCart(lines, null);
+      const printsOf = (dd: typeof design): PrintSelection[] => {
+        const designFaces = dd ? Object.entries(dd.data ?? {}) : [];
+        return designFaces.length
+          ? designFaces.flatMap(([code, d]) => {
+              const methodCode = p.pricing.printPrices.find((r) => r.positionCode === code && r.areaCode === d.areaCode)?.methodCode;
+              return methodCode ? [{ positionCode: code, areaCode: d.areaCode, methodCode, colors: 1 }] : [];
+            })
+          : defaultPrints(p);
+      };
+      const designOf = (x: (typeof sizeLines)[number]) => (x.design ? lineDesigns.get(x.design) : undefined) ?? design;
+      const lines = sizeLines.map((x, i) => ({ id: `chat${i}`, productId: p.id, qty: x.qty, colorName: x.colorName, sizeName: x.sizeName, prints: printsOf(designOf(x)), designId: designOf(x)?.id ?? null }));
+      const multiDesign = new Set(lines.map((x) => x.designId)).size > 1;
+      // 寄送國家：任何站都能寄到其他國家，運費依國家計算
+      const dest = S(args.country, 2).toUpperCase();
+      if (dest && !isDestination(dest)) return { ok: false, problems: [`we do not ship to "${dest}" — ask the customer for another country`] };
+      const shipTo = dest || m.country;
+      // 寄到有自己站的國家（例如日本）：請客戶到那個國家的站下單（當地幣別、當地運費與付款）
+      const local = await localSite(shipTo, { ...args, sku: p.sku, qty }, c);
+      if (local) return { ok: false, ...local };
+      const priced = await priceCart(lines, shipTo);
       const bad = priced.lines.find((x) => !x.ok);
       if (bad || priced.lines.length !== lines.length) return { ok: false, problems: [bad && !bad.ok ? bad.error : "cannot price this product"] };
       const quotes = priced.lines.flatMap((x) => (x.ok ? [x.quote] : []));
@@ -407,9 +455,9 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const total = computeTotals(quotes, ship?.fee ?? 0, 0);
       const money2 = moneyFmt(m);
       const itemsTotal = quotes.reduce((a, q) => a + q.total, 0);
-      const summary = { layout_confirmed: !!design, product: p.name, colour: colorName, ...(lines.length > 1 ? { sizes: lines.map((x, i) => ({ size: x.sizeName, qty: x.qty, unit_price: money2(quotes[i].unitAllIn) })) } : { size: sizeName, unit_price: money2(l.quote.unitAllIn) }), qty, print: l.labels?.join(" + "), items_total: money2(itemsTotal), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
+      const summary = { layout_confirmed: !!design, product: p.name, ship_to: countryName(shipTo, m.lang), ...(new Set(lines.map((x) => x.colorName)).size > 1 ? {} : { colour: lines[0].colorName }), ...(lines.length > 1 ? { lines: lines.map((x, i) => ({ ...(x.colorName !== lines[0].colorName || new Set(lines.map((y) => y.colorName)).size > 1 ? { colour: x.colorName } : {}), size: x.sizeName, qty: x.qty, unit_price: money2(quotes[i].unitAllIn), line_total: money2(quotes[i].total), ...(multiDesign ? { design: `layout ${[...new Set(lines.map((y) => y.designId))].indexOf(x.designId) + 1}` } : {}) })) } : { size: sizeName, unit_price: money2(l.quote.unitAllIn) }), qty, print: l.labels?.join(" + "), items_total: money2(itemsTotal), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
       const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20) };
-      const missing = (["name", "phone", "email", "address", ...(m.code === "tw" ? [] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]);
+      const missing = (["name", "phone", "email", "address", ...(shipTo === "TW" ? [] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]);
       if (c0.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c0.email)) missing.push("email (invalid)" as never);
       if (args.confirm !== true && args.confirm !== "true") return { ok: true, quote_only: true, summary, missing_details: missing, next: missing.length ? "Ask for the missing details, show the summary, and get the customer's OK before confirm=true." : "Show the summary and ask the customer to confirm before calling again with confirm=true." };
       if (missing.length) return { ok: false, missing_details: missing };
@@ -421,7 +469,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       }
       const note = [design ? "" : text ? `${en ? "Text to print" : "印刷文字"}：${text}` : "", S(args.note, 1500), design ? (en ? "(Ordered via online chat; layout confirmed by the customer)" : "（線上客服下單，客戶已確認排版）") : en ? "(Ordered via online chat; please lay out the attached artwork)" : "（線上客服下單，請依附件設計檔排版）"].filter(Boolean).join("\n");
       const phone = c0.phone.startsWith("+") ? c0.phone.replace(/[^\d+ ]/g, "") : intlPhone(m.dial, c0.phone);
-      const r = await placeOrder({ items: lines.map((line) => ({ ...line, designId: design?.id ?? null, artworkUrl: !design && okArt ? art : null })), contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air" }, m, c.tracking ?? {});
+      const r = await placeOrder({ items: lines.map((line) => ({ ...line, designId: line.designId ?? design?.id ?? null, artworkUrl: !line.designId && !design && okArt ? art : null })), contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air", zoneCode: shipTo }, m, c.tracking ?? {});
       if (!("orderNo" in r.body)) return { ok: false, error: r.body.error };
       await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
       const payTotal = money2(r.body.total);
@@ -429,6 +477,15 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       if (r.body.paypalUrl) c.ui.actions.push({ label: `PayPal ${payTotal}`, url: r.body.paypalUrl, kind: "pay" });
       c.ui.actions.push({ label: `${en ? "View order" : "查看訂單"} ${r.body.orderNo}`, url: r.body.orderUrl, kind: "order" });
       return { ok: true, order_no: r.body.orderNo, total: payTotal, payment_button_shown: !!r.body.payUrl, note: "Order created and waiting for payment. Tell the customer to press the payment button (the order page link also lets them pay later). Production starts after payment and our artwork check." };
+    }
+    case "get_shipping": {
+      const cc = S(args.country, 2).toUpperCase();
+      const local = await localSite(cc, args, c);
+      if (local) return local;
+      const rule = isDestination(cc) ? shippingTo(cc, m) : null;
+      if (!rule) return { ships: false, note: "We do not ship to this country; ask the customer for another destination or give the store contact." };
+      const money3 = moneyFmt(m);
+      return { ships: true, country: countryName(cc, m.lang), fee_per_order: money3(rule.fee), free_over: money3(rule.freeOver), delivery_days_after_dispatch: rule.days, note: "Flat fee per order, free when goods + printing reach free_over. To order, pass country to place_order; its total includes this shipping." };
     }
     case "remove_background": {
       if (!aiConfig()) return { error: "AI is not available right now." };

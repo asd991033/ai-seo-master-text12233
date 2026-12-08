@@ -107,7 +107,7 @@ export default async function AdminChats({ searchParams }: { searchParams: Promi
                   ? <DesignShots key={k} id={l.designId} label={`AI 排版示意圖${l.sku ? `・${l.sku}` : ""}`} />
                   : <div key={k} className="mb-2 text-xs text-danger">排版失敗{l.sku ? `（${l.sku}）` : ""}：{l.failed}</div>)}
                 {design && <DesignShots id={design} label="✓ 客戶已確認排版" />}
-                <div className="whitespace-pre-wrap">{text.replace(/\*\*(.+?)\*\*/g, "$1")}</div>
+                <div className="whitespace-pre-wrap">{text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "")}</div>
                 {!!meta.images?.length && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
