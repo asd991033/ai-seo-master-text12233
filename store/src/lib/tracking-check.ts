@@ -37,8 +37,10 @@ export async function checkTracking() {
     noPaidAt: sql<number>`coalesce(sum(case when ${o.paidAt} is null then 1 end), 0)`,
     metaSent: sql<number>`coalesce(sum(case when ${o.metaSentAt} is not null then 1 end), 0)`,
     gaSent: sql<number>`coalesce(sum(case when ${o.trackedAt} is not null then 1 end), 0)`,
+    gclid: sql<number>`coalesce(sum(case when ${o.gclid} is not null then 1 end), 0)`,
+    noGa: sql<number>`coalesce(sum(case when ${o.gaClientId} is null then 1 end), 0)`,
   }).from(o).where(and(eq(o.paid, true), gt(o.createdAt, now - 6 * 86400)));
-  out.push(`orders(6d): 已付款 ${s.paid}・沒有付款時間 ${s.noPaidAt}・Meta 已送 ${s.metaSent}・GA4 已送 ${s.gaSent}`);
+  out.push(`orders(6d): 已付款 ${s.paid}・沒有付款時間 ${s.noPaidAt}・Meta 已送 ${s.metaSent}・GA4 已送 ${s.gaSent}・有 Google 廣告點擊 ${s.gclid}・沒有 GA 用戶代碼 ${s.noGa}`);
   void isNull;
   return out;
 }
