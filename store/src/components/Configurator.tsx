@@ -182,12 +182,15 @@ export function Configurator({ p }: { p: ConfigProduct }) {
 
   function addToCart(next: "/cart" | "/checkout") {
     if (!quote) return;
+    // 供應商按設計生產的商品（HC-）不能買素面：沒選印刷面就直接帶進排版
+    if (mustDesign && !prints.length && !artwork) return goDesign();
     add({ productId: p.id, slug: p.slug, sku: p.sku, name: p.name, image: p.image, colorName: color, sizeName: size, qty, prints, artworkUrl: artwork?.url, artworkName: artwork?.name });
     track("add_to_cart", { currency: market.currency, value: quote.total, items: [{ item_id: p.sku, item_name: p.name, quantity: qty, price: quote.unitAllIn }] });
     metaTrack("AddToCart", { content_ids: [p.sku], content_type: "product", contents: [{ id: p.sku, quantity: qty }], value: quote.total, currency: market.currency });
     nav.push(next);
   }
 
+  const mustDesign = p.sku.startsWith("HC-") && p.positions.length > 0;
   function goDesign() {
     if (!quote) return;
     // 還沒選印刷位置時，自動帶入第一個位置，少一個步驟

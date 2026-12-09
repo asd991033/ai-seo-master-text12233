@@ -59,6 +59,13 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
   const zone = priced.zones.find((z) => z.code === priced.zoneCode);
   if (!ship || !zone) return { status: 400, body: { error: E.noShip } };
   const ok = priced.lines.flatMap((l) => (l.ok ? [l] : []));
+  // 供應商按設計生產的商品（HC-）不能買素面：沒有印刷面、沒有排版也沒有稿件就不能下單
+  const rawItems = (Array.isArray(body.items) ? body.items : []) as Record<string, unknown>[];
+  const blank = ok.find((l) => {
+    const i = lines.findIndex((x) => x.id === l.id);
+    return l.product.sku.startsWith("HC-") && !l.quote.prints.length && !lines[i]?.designId && !fileUrl(rawItems[i]?.artworkUrl);
+  });
+  if (blank) return { status: 400, body: { error: `${blank.product.name}：${dictFor(m).product.needPrint}` } };
   const totals = computeTotals(ok.map((l) => l.quote), ship.fee, 0);
 
   const raw = body.items as Record<string, unknown>[];
