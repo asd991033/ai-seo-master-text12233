@@ -1,7 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { readStored } from "@/lib/storage";
-import { cleanLinks, stripPseudoTools } from "./links";
+import { brokenReply, cleanLinks, stripPseudoTools } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -43,7 +43,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   await attachPhotos(contents);
   const pref: { model?: string } = {};
-  let seen = "", emptyRetries = 0, claimRetries = 0, orderPlaced = false;
+  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, orderPlaced = false;
   // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
   // 排版預覽時選的顏色／尺寸（下單沒帶時沿用，不要再問客戶一次）
   const previewOpts: Record<string, { color?: string; size?: string }> = {};
@@ -72,6 +72,17 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         }
         if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
         throw new Error(`empty reply (${cand?.finishReason ?? out.promptFeedback?.blockReason ?? "unknown"})`);
+      }
+      // 壞掉的回覆（模型偶爾只吐出一兩個字，或在英文等站回中文字，例如菲律賓站只回「助」）：請它重講；一直壞就交給真人客服
+      if (brokenReply(text, opts.m.locale)) {
+        console.error(`[chat] broken reply (${opts.m.code}): ${JSON.stringify(text.slice(0, 80))}`);
+        if (brokenRetries++ < 2 && round < MAX_ROUNDS - 1) {
+          contents.push({ role: "model", parts });
+          contents.push({ role: "user", parts: [{ text: `(System: your last reply was cut off or in the wrong language. Answer the customer's last message again, completely, in the customer's language (${opts.m.lang}). Do not mention this note.)` }] });
+          continue;
+        }
+        if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
+        throw new Error("broken reply");
       }
       // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
       // 沒有真的建立訂單卻說「訂單已建立／訂單編號…」：退回去要它照實處理（這是最嚴重的錯誤：客人以為下單了）

@@ -33,3 +33,12 @@ export function stripPseudoTools(text: string, toolNames: string[]): { text: str
   out = out.replace(new RegExp(`\`?\\b(${names})\\b\`?`, "g"), (b) => (mark(b), ""));
   return { text: out.replace(/\n{3,}/g, "\n\n").trim(), called: [...called] };
 }
+
+/** 回覆太短（少於 3 個字），或不是中日韓語的站、回覆大半是漢字（偶爾引用客人要印的中文字不算）：視為壞掉的回覆 */
+export function brokenReply(text: string, locale: string) {
+  const chars = text.replace(/[\s\p{P}\p{S}]/gu, "");
+  if (chars.length < 3) return true;
+  if (/^(zh|ja|ko)/.test(locale)) return false;
+  const han = chars.match(/[\u3400-\u9fff\uf900-\ufaff]/g)?.length ?? 0;
+  return han / chars.length > 0.3;
+}

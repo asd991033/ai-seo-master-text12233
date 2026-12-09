@@ -13,7 +13,7 @@ test("removes invented payment links but keeps tool and safe site links", () => 
   assert.ok(out.includes("[付](/api/ecpay/pay?orderNo=G1&key=k)"));
 });
 
-import { stripPseudoTools } from "./assistant/links";
+import { brokenReply, stripPseudoTools } from "./assistant/links";
 test("removes tool calls written as text and reports them", () => {
   const tools = ["show_style_options", "create_artwork"];
   const a = stripPseudoTools("您可以點選下方的按鈕選擇風格。\n\n{\n\"type\": \"show_style_options\"\n}", tools);
@@ -30,4 +30,13 @@ test("only links to pages that exist", () => {
   assert.equal(cleanLinks("[常見問題](/faq)", ""), "常見問題");
   assert.equal(cleanLinks("[常見問題](/guide#faq)", ""), "[常見問題](/guide#faq)");
   assert.equal(cleanLinks("[Shop](/us/products?category=bags)", ""), "[Shop](/us/products?category=bags)");
+});
+
+test("brokenReply: one-character or wrong-script replies are broken", () => {
+  assert.equal(brokenReply("助", "en"), true);
+  assert.equal(brokenReply("OK", "en"), true);
+  assert.equal(brokenReply("好的，我幫你看看。", "zh-TW"), false);
+  assert.equal(brokenReply("To centre your logo, use the alignment guides in the designer.", "en"), false);
+  assert.equal(brokenReply("Sure, we can print 福 in red on the front of the mug for you.", "en"), false);
+  assert.equal(brokenReply("請在排版頁把 logo 置中", "en"), true);
 });
