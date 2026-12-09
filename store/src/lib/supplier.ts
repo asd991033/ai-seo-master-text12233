@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
 import { localPhone } from "@/config/markets";
-import { HC_STATUS, HicustomError, createOrder, getOrder, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
+import { HC_STATUS, HicustomError, createOrder, getOrder, recentOrders, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
 
 const now = () => Math.floor(Date.now() / 1000);
 const note = (id: number, text: string) => db.update(schema.orders).set({ supplierNote: text.slice(0, 1000), supplierSyncedAt: now() }).where(eq(schema.orders.id, id));
@@ -100,14 +100,12 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
       supplierLogisticsTried: triedNow, supplierAttempts: attempt,
       supplierOrderId: res.order_id, supplierStatus: res.status, supplierSyncedAt: now(),
       supplierCost: res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}）` : null,
-      supplierNote: (res.error_msg || "").replace(/<br\s*\/?>/g, "；") || "已建立，請到 HiCustom 後台完成付款後才會開始生產",
+      supplierNote: noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || "已建立，請到 HiCustom 後台完成付款後才會開始生產",
     }).where(eq(schema.orders.id, id));
   } catch (e) {
     await note(id, e instanceof HicustomError ? e.message : `送單失敗：${(e as Error).message}`);
   }
   done();
-  // 指定的物流不能用：自動換下一個物流重新送單（沒有指定物流名稱時不重試）
-  if (!opts.logistics) await retryIfNoLogistics(id);
 }
 
 /** 依序取還沒試過的物流方式 */
@@ -117,25 +115,12 @@ export function logisticsList(country: string | null): string[] {
 }
 const nextLogistics = (country: string | null, tried: string[]) => logisticsList(country).find((x) => !tried.includes(x));
 const NO_LOGISTICS = /物流方式不可用/;
-
 /**
- * HiCustom 回「物流方式不可用」（訂單建立了但是錯誤單、不會生產）：
- * 改用下一個還沒試過的物流方式重新建立一張供應商訂單。原本的錯誤單沒付款，不會產生費用，可在 HiCustom 後台刪除。
+ * HiCustom 回「物流方式不可用」時不再自動換物流重新建單：
+ * 這個錯誤常常幾秒後就自己消失、原本的單照常扣款排產，自動重建會變成同一張訂單在 HiCustom 有好幾張、重複生產
+ * （G20261209260829 就因此多出 -2、-3 兩張）。改成在備註提醒到 HiCustom 後台處理原本那張單。
  */
-export async function retryIfNoLogistics(id: number): Promise<boolean> {
-  const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
-  if (!order?.supplierOrderId || order.supplierStatus !== -1 || !NO_LOGISTICS.test(order.supplierNote ?? "") || order.status === "cancelled" || !order.paid) return false;
-  const next = nextLogistics(order.country !== "TW" ? order.country : null, order.supplierLogisticsTried ?? []);
-  if (!next || (order.supplierLogisticsTried ?? []).length >= 8) return false;
-  const old = order.supplierOrderId;
-  await db.update(schema.orders).set({ supplierOrderId: null, supplierStatus: null, supplierNote: null, supplierAttempts: order.supplierAttempts ?? 1 }).where(eq(schema.orders.id, id));
-  console.log(`[supplier] ${order.orderNo}: ${old} 物流方式不可用，改用「${next}」重新送單`);
-  await sendOrderToSupplier(id, { manual: true, logistics: next });
-  // 新的單如果還是不能用，再換下一個
-  const [after] = await db.select({ status: schema.orders.supplierStatus, note: schema.orders.supplierNote }).from(schema.orders).where(eq(schema.orders.id, id));
-  if (after?.status === -1 && NO_LOGISTICS.test(after.note ?? "")) return retryIfNoLogistics(id);
-  return true;
-}
+const noLogisticsNote = (note: string) => NO_LOGISTICS.test(note) ? `${note}（請到 HiCustom 後台把這張單改用可用的物流方式後付款；不要重新送單，以免重複建單）` : note;
 
 /** 向 HiCustom 查詢這張訂單的狀態與物流單號，並回寫到本站訂單 */
 export async function syncOrderFromSupplier(id: number) {
@@ -151,13 +136,12 @@ export async function syncOrderFromSupplier(id: number) {
     await db.update(schema.orders).set({
       supplierStatus: res.status, supplierSyncedAt: now(), status, trackingNo: track || order.trackingNo, trackingCarrier: res.logistic_info?.logistics_company_name?.trim().slice(0, 80) || order.trackingCarrier,
       supplierCost: res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}）` : order.supplierCost,
-      supplierNote: (res.error_msg || "").replace(/<br\s*\/?>/g, "；") || `${HC_STATUS[res.status] ?? res.status}${res.logistic_info?.logistics_company_name ? `・${res.logistic_info.logistics_company_name}` : ""}`,
+      supplierNote: noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || `${HC_STATUS[res.status] ?? res.status}${res.logistic_info?.logistics_company_name ? `・${res.logistic_info.logistics_company_name}` : ""}`,
     }).where(eq(schema.orders.id, id));
   } catch (e) {
     await note(id, `同步失敗：${(e as Error).message}`);
     return;
   }
-  await retryIfNoLogistics(id);
 }
 
 /** 定時工作：同步所有已送單、還沒結束的訂單（物流單號、生產與出貨狀態） */
@@ -192,6 +176,16 @@ async function retryNetworkFailures() {
   for (const r of rows) {
     if (!NETWORK.test(r.note ?? "") || retriesOf(r.note) >= MAX_AUTO_RETRY || now() - (r.syncedAt ?? 0) < 20 * 60) continue;
     const tries = retriesOf(r.note) + 1;
+    // 建立訂單時斷線，HiCustom 可能其實已經收到：先找有沒有這張訂單（沒取消的），有就直接接上，不重複建立
+    const [o] = await db.select({ orderNo: schema.orders.orderNo }).from(schema.orders).where(eq(schema.orders.id, r.id));
+    const hit = o ? (await recentOrders().catch(() => [])).find((x) => x.status !== 7 && (x.out_order_id === o.orderNo || x.out_order_id?.startsWith(`${o.orderNo}-`))) : undefined;
+    if (hit) {
+      await db.update(schema.orders).set({ supplierOrderId: hit.order_id, supplierStatus: hit.status, supplierNote: null, supplierSyncedAt: now() }).where(eq(schema.orders.id, r.id));
+      console.log(`[supplier] ${o!.orderNo}: found existing HiCustom order ${hit.order_id} (${hit.out_order_id}); not re-created`);
+      await syncOrderFromSupplier(r.id);
+      n++;
+      continue;
+    }
     await db.update(schema.orders).set({ supplierNote: null }).where(eq(schema.orders.id, r.id));
     await sendOrderToSupplier(r.id);
     const [after] = await db.select({ note: schema.orders.supplierNote, sent: schema.orders.supplierOrderId }).from(schema.orders).where(eq(schema.orders.id, r.id));

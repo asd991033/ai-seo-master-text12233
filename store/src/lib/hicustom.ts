@@ -119,6 +119,13 @@ export type HcOrder = {
 };
 export const createOrder = (order: Record<string, unknown>) => call<HcOrder>("POST", "/api/v1/order", { form: { order: JSON.stringify(order) } });
 export const getOrder = (orderId: string) => call<HcOrder>("GET", `/api/v1/order/${encodeURIComponent(orderId)}`);
+/** 最近的供應商訂單（找「其實已經建立、但當下沒收到回應」的單） */
+export async function recentOrders(pageSize = 50): Promise<(HcOrder & { created?: string })[]> {
+  const d = await call<unknown>("GET", "/api/v1/orders", { query: { page: 1, limit: pageSize, page_size: pageSize } });
+  const o = d as { list?: unknown; items?: unknown; data?: unknown } | null;
+  const arr = Array.isArray(d) ? d : Array.isArray(o?.list) ? o.list : Array.isArray(o?.items) ? o.items : Array.isArray(o?.data) ? o.data : [];
+  return arr as (HcOrder & { created?: string })[];
+}
 
 /** HiCustom 訂單狀態的中文說明 */
 export const HC_STATUS: Record<number, string> = { [-2]: "待編輯（資料不完整）", [-1]: "未付貨款", 3: "已付貨款", 5: "排單中", 8: "確認生產", 9: "已發貨", 7: "已取消" };
