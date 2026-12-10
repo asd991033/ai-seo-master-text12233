@@ -55,3 +55,7 @@ export function wrongLanguage(text: string, lastUser: string) {
 /** 回覆說「這是我為您設計的圖／已幫您排版」：這一輪沒有真的做圖或排版時，就是在說謊（客人會說看不到圖） */
 export const claimsNewImage = (t: string) =>
   /(這是|以下是)我?(為您|幫您|替您)?(重新)?(設計|繪製|生成|製作|畫)的|我(已經|已)?(為您|幫您|替您)?(重新)?(設計|繪製|生成|製作|畫)了(一款|一張|一個|新的|這款)|(here is|here's) (a |the |your )?(new |updated |redesigned )?(design|artwork|image|illustration)|i(?:'ve| have) (re)?(created|designed|drawn|made) [^.!?\n]{0,40}(design|artwork|image|illustration)/i.test(t);
+
+/** 回覆說「已轉達給客服／工作人員會聯絡您」：這一輪沒有真的呼叫 notify_store 時，客人會以為有人處理，其實沒有 */
+export const claimsHandoff = (t: string) =>
+  /(已|已經)(將|把|為您|幫您)?[^。！？\n]{0,40}(轉達|轉交|轉給|通知|反映|回報|提交)[^。！？\n]{0,12}(真人|專人|客服|工作人員|店長|後台|團隊|同仁)|(passed|forwarded|sent|escalated|handed)( (it|this|your (request|details|message)))? (on )?to (our|a) (staff|team|human|colleague|customer (service|support))|(staff|team|a human agent) (will|is going to) (contact|reply|get back)/i.test(t);

@@ -1,7 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { readStored } from "@/lib/storage";
-import { brokenReply, claimsNewImage, cleanLinks, stripPseudoTools, wrongLanguage } from "./links";
+import { brokenReply, claimsHandoff, claimsNewImage, cleanLinks, stripPseudoTools, wrongLanguage } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -43,7 +43,7 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   await attachPhotos(contents);
   const pref: { model?: string } = {};
-  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, langRetries = 0, imageRetries = 0, orderPlaced = false;
+  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, langRetries = 0, imageRetries = 0, handoffRetries = 0, orderPlaced = false;
   const lastUserText = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
   // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
   // 排版預覽時選的顏色／尺寸（下單沒帶時沿用，不要再問客戶一次）
@@ -97,6 +97,13 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         console.error(`[chat] image claim without tool (${opts.m.code})`);
         contents.push({ role: "model", parts });
         contents.push({ role: "user", parts: [{ text: "(System check: you did NOT create, edit or lay out any image in this turn, so nothing new is on the customer's screen. If the customer wants a new or changed design, call create_artwork (or preview_layout for a layout) now; otherwise do not say a new image is shown. Do not mention this check.)" }] });
+        continue;
+      }
+      // 說「已轉達給客服」，這一輪卻沒有呼叫 notify_store（之前也沒轉過）：要它真的轉，否則不能這樣說
+      if (claimsHandoff(text) && !used.includes("notify_store") && !opts.history.some((h) => h.role === "assistant" && /notify_store/.test(h.text)) && handoffRetries++ < 1 && round < MAX_ROUNDS - 1) {
+        console.error(`[chat] handoff claim without notify_store (${opts.m.code})`);
+        contents.push({ role: "model", parts });
+        contents.push({ role: "user", parts: [{ text: "(System check: you said the request was passed to staff, but notify_store has NOT been called, so nobody was notified. If the customer needs staff (asked for a person, or something only staff can do), call notify_store now with a short summary and their contact details, then tell them. Otherwise do not claim it was passed on. Do not mention this check.)" }] });
         continue;
       }
       // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
