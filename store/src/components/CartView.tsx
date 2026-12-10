@@ -155,6 +155,27 @@ export function TotalsBox({ totals, loading }: { totals: Totals | null; loading:
   );
 }
 
+/** 數量：輸入中允許暫時清空（手機刪掉 1 再打 2 才不會變回 1 或 12），離開欄位才確定；另有 − / + 按鈕 */
+function QtyInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (raw: string) => {
+    const n = Math.floor(Number(raw));
+    if (n >= 1) { onChange(n); setText(String(n)); } else setText(String(value));
+  };
+  const btn = "flex h-8 w-8 items-center justify-center rounded-full border border-line text-base leading-none hover:border-forest disabled:opacity-40";
+  return (
+    <span className="flex items-center gap-1.5">
+      <button type="button" aria-label="−" className={btn} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>−</button>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" value={text} onFocus={(e) => e.target.select()}
+        onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); setText(v); const n = Number(v); if (n >= 1) onChange(Math.floor(n)); }}
+        onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+        className="input w-16 py-1 text-center text-base" />
+      <button type="button" aria-label="+" className={btn} onClick={() => onChange(value + 1)}>+</button>
+    </span>
+  );
+}
+
 export function CartView() {
   const t = useT(), market = useMarket();
   const fmtMoney = useMoney();
@@ -198,7 +219,7 @@ export function CartView() {
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
                   <label className="flex items-center gap-2 text-xs text-mute">
                     {t.cart.qty}
-                    <input type="number" min={1} step={1} value={item.qty} onChange={(e) => setQty(item.id, Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="input w-24 py-1" />
+                    <QtyInput value={item.qty} onChange={(n) => setQty(item.id, n)} />
                   </label>
                   {line?.ok ? (
                     <div className="text-right">
