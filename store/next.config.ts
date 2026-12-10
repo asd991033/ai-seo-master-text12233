@@ -7,7 +7,7 @@ const config: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.hicustom.com" }],
     // 站內圖片；情境封面網址帶 ?v=內容雜湊（換圖後快取才會更新）
-    localPatterns: [{ pathname: "/lifestyle/**" }, { pathname: "/eg/**", search: "" }, { pathname: "/brand/**", search: "" }, { pathname: "/showcase/**", search: "" }],
+    localPatterns: [{ pathname: "/lifestyle/**" }, { pathname: "/eg/**", search: "" }, { pathname: "/brand/**", search: "" }, { pathname: "/showcase/**", search: "" }, { pathname: "/files/designs/**", search: "" }],
     imageSizes: [128, 256, 384],
     deviceSizes: [640, 828, 1080],
     minimumCacheTTL: 86400,

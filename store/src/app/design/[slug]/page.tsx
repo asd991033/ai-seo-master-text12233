@@ -17,8 +17,6 @@ export default async function DesignPage({ params }: { params: Promise<{ slug: s
   if (!p) notFound();
   return (
     <>
-      {/* 排版器的字型（中文黑體、宋體、文楷，英文手寫與設計字體），只在這一頁載入（React 會把它移到 <head>） */}
-      <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+Sung+HK&family=LXGW+Marker+Gothic&family=Great+Vibes&family=Pacifico&family=Playfair+Display:wght@400;700&family=Caveat:wght@500;700&family=Montserrat:wght@500;700&family=DM+Serif+Display&display=swap" />
       <DesignerLoader
       product={{
         id: p.id, slug: p.slug, sku: p.sku, name: p.name, image: p.colors[0]?.image ?? p.images[0] ?? null, colors: p.colors,

@@ -74,10 +74,18 @@ const FONTS = [
   { v: "Courier New", n: "Courier New" },
 ];
 
+/** 排版器的字型（中文黑體、宋體、文楷，英文手寫與設計字體）。樣式表很大（約 380KB），
+ *  所以不放在頁面 <head> 擋住畫面，改由排版器開啟後再載入 */
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+Sung+HK&family=LXGW+Marker+Gothic&family=Great+Vibes&family=Pacifico&family=Playfair+Display:wght@400;700&family=Caveat:wght@500;700&family=Montserrat:wght@500;700&family=DM+Serif+Display&display=swap";
+
 /** 等字型的樣式表（Google Fonts）載入完成；樣式表還沒好時 document.fonts.load 會直接回傳空的，字型就套不上 */
 async function fontCssReady() {
-  const link = document.querySelector<HTMLLinkElement>('link[href*="fonts.googleapis.com/css2"]');
-  if (!link || link.sheet) return;
+  let link = document.querySelector<HTMLLinkElement>('link[href*="fonts.googleapis.com/css2"]');
+  if (!link) {
+    link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: FONT_CSS });
+    document.head.appendChild(link);
+  }
+  if (link.sheet) return;
   await new Promise<void>((r) => { link.addEventListener("load", () => r(), { once: true }); link.addEventListener("error", () => r(), { once: true }); setTimeout(r, 8000); });
 }
 
@@ -158,7 +166,7 @@ export default function Designer({ product }: { product: DesignerProduct }) {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   // 從商品頁下方的按鈕進來時，手機會停在原本捲動的位置（頁面最底部）：開啟時與排版器準備好時都回到最上面
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => { window.scrollTo(0, 0); void fontCssReady(); }, []);
   useEffect(() => { if (ready) window.scrollTo(0, 0); }, [ready]);
   const [model, setModel] = useState<MockupModel | null>(null);
   const [mockState, setMockState] = useState<"idle" | "loading" | "ready" | "none">("idle");
