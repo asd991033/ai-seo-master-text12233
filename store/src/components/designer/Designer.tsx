@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import type { Canvas, FabricObject, FabricImage, Textbox } from "fabric";
 import { useMarket, useNav, useT } from "@/market/client";
 import { AiDesign } from "./AiDesign";
-import { metaTrack } from "@/lib/track";
+import { metaTrack, track } from "@/lib/track";
 import { loadDraft, useCart, type Draft } from "@/lib/cart";
 import { analyze, planMockup, renderMockup, type MockupModel, type Placement } from "@/lib/mockup";
 import type { HcDesign } from "@/lib/hc3d";
@@ -1209,9 +1209,20 @@ export default function Designer({ product }: { product: DesignerProduct }) {
       }
       if (editItem.current) useCart.getState().replace(editItem.current, { designId: json.id, previewUrl: json.previewUrl });
       else {
-        metaTrack("AddToCart", { content_ids: [product.sku], content_type: "product", contents: [{ id: product.sku, quantity: draft.qty }], currency: market.currency });
         const lock = ipLock.current;
         addToCart({ productId: product.id, slug: product.slug, sku: product.sku, name: lock?.title ?? product.name, image: product.image, colorName: draft.colorName, sizeName: draft.sizeName ?? null, qty: draft.qty, prints: draft.prints, designId: json.id, previewUrl: json.previewUrl, ...(lock ? { ip: true, ipParent: lock.parent, ...(lock.slug ? { designSlug: lock.slug } : {}) } : {}) });
+        // 加入購物車事件（GA4／Google Ads 與 Meta）：先向伺服器算這一行的金額（最多等 1.5 秒），算不到就不帶金額照樣送出
+        const added = useCart.getState().items.at(-1);
+        let value: number | undefined, unit: number | undefined;
+        try {
+          const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 1500);
+          const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [added], zoneCode: null, market: market.code }), signal: ctl.signal });
+          clearTimeout(timer);
+          const line = (await r.json())?.lines?.[0];
+          if (line?.ok) { value = line.quote.total; unit = line.quote.unitAllIn; }
+        } catch { /* 金額算不到不影響加入購物車 */ }
+        track("add_to_cart", { currency: market.currency, ...(value !== undefined ? { value } : {}), items: [{ item_id: product.sku, item_name: product.name, quantity: draft.qty, ...(unit !== undefined ? { price: unit } : {}) }] });
+        metaTrack("AddToCart", { content_ids: [product.sku], content_type: "product", contents: [{ id: product.sku, quantity: draft.qty }], ...(value !== undefined ? { value } : {}), currency: market.currency });
       }
       nav.push(next);
       return true;

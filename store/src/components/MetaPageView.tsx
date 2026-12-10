@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { metaTrack, restoreMetaUser } from "@/lib/track";
+import { metaTrack, restoreMetaUser, track } from "@/lib/track";
 
 /** 站內換頁不會重新載入像素，所以路徑改變時補送一次 PageView（第一次載入由基礎程式碼送） */
 export function MetaPageView() {
@@ -19,7 +19,18 @@ export function MetaPageView() {
 export function MetaEvent({ event, params }: { event: string; params: Record<string, unknown> }) {
   const key = JSON.stringify([event, params]);
   useEffect(() => {
-    metaTrack(event, JSON.parse(key)[1]);
+    const prm = JSON.parse(key)[1] as Record<string, unknown>;
+    metaTrack(event, prm);
+    // 商品頁同時送 GA4／Google Ads 的 view_item（gtag 是延後載入的，還沒就緒時等一下再送）
+    if (event !== "ViewContent") return;
+    let tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const send = () => {
+      if (typeof (window as unknown as { gtag?: unknown }).gtag !== "function") { if (++tries < 20) timer = setTimeout(send, 300); return; }
+      const id = (prm.content_ids as string[] | undefined)?.[0];
+      track("view_item", { currency: prm.currency, ...(prm.value != null ? { value: prm.value } : {}), items: [{ item_id: id, item_name: prm.content_name, ...(prm.value != null ? { price: prm.value } : {}) }] });
+    };
+    send();
+    return () => clearTimeout(timer);
   }, [event, key]);
   return null;
 }
