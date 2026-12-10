@@ -258,6 +258,7 @@ const dict = {
     } as Record<string, string>,
   },
   auth: {
+    forgot: "忘記密碼？", forgotTitle: "重設密碼", forgotLead: "輸入註冊用的 Email，我們會寄一封重設密碼的信給你。", sendLink: "寄送重設連結", forgotSent: "如果這個 Email 有註冊，重設密碼的信已經寄出，請到信箱收信（也看看垃圾郵件匣）。連結 1 小時內有效。", newPassword: "新密碼", confirmPassword: "再輸入一次新密碼", mismatch: "兩次輸入的密碼不一樣", setPassword: "設定新密碼", badToken: "這個連結已失效或已使用過，請重新申請。", resetDone: "密碼已更新，你已經登入了。", linkFound: (n: number) => `我們找到 ${n} 筆你之前沒登入時用這個 Email 下的訂單，確認 Email 後就會加入帳號。`, linkCta: "寄確認信", linkSent: "確認信已寄出，請到信箱點信裡的按鈕，訂單就會加入你的帳號。", linked: (n: number) => `已把 ${n} 筆訂單加入你的帳號。`,
     login: "登入", register: "註冊", email: "Email", password: "密碼", name: "姓名", phone: "電話", company: "公司名稱（選填）",
     welcome: "歡迎回來", welcomeLead: "登入後可以查看訂單進度、回頭修改設計，下次訂購也更快。", joinLead: "建立帳號只要一分鐘，之後下單與查詢訂單都更方便。", noAccount: "還沒有帳號？", haveAccount: "已經有帳號？", badLogin: "Email 或密碼錯誤", emailTaken: "此 Email 已註冊", weakPassword: "密碼至少需 8 個字元",
     invalid: "請確認欄位格式", or: "或", google: "使用 Google 登入", line: "使用 LINE 登入", oauthFailed: "第三方登入失敗，請再試一次", useSocial: "此帳號是用 Google / LINE 建立的，請改用下方按鈕登入", profile: "會員資料", hello: (n: string) => `${n}，你好`,

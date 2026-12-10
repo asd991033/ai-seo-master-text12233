@@ -23,3 +23,13 @@ export const payinfo = {
   note: { atm: "Trasferisci l'importo esatto sul conto indicato sopra entro la scadenza. L'ordine risulterà pagato automaticamente all'arrivo del pagamento.", cvs: "Inserisci il codice di pagamento al terminale di un negozio convenzionato entro la scadenza e paga alla cassa. L'ordine risulterà pagato automaticamente.", barcode: "Paga con il codice a barre alla cassa di un negozio convenzionato entro la scadenza. L'ordine risulterà pagato automaticamente." },
   subject: (b: string) => `Dati di pagamento per il tuo ordine ${b}`, hi: (n: string) => `Ciao ${n},`, lead: "Ecco i dati per completare il pagamento entro la scadenza:", order: "Numero d'ordine", view: "Vedi l'ordine",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Reimposta la password di ${b}`, hi: (n: string) => `Ciao ${n},`,
+  resetLead: "Abbiamo ricevuto una richiesta di reimpostazione della password. Usa il pulsante qui sotto per sceglierne una nuova.", resetCta: "Imposta una nuova password",
+  resetNote: "Il link è valido per 1 ora e può essere usato una sola volta. Se non hai fatto tu la richiesta, ignora questa email: la password non cambierà.",
+  linkSubject: (b: string) => `Conferma la tua email per aggiungere gli ordini precedenti al tuo account ${b}`,
+  linkLead: (n: number) => `Abbiamo trovato ${n === 1 ? "1 ordine effettuato" : `${n} ordini effettuati`} con questa email prima che avessi un account. Conferma che sei tu e ${n === 1 ? "verrà aggiunto" : "verranno aggiunti"} al tuo account.`,
+  linkCta: "Conferma e aggiungi gli ordini", linkNote: "Il link è valido per 7 giorni. Se non hai creato un account sul nostro sito, ignora questa email.",
+};

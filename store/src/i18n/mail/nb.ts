@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Overfør nøyaktig beløp til kontoen ovenfor innen fristen. Bestillingen oppdateres automatisk til betalt når betalingen er mottatt.", cvs: "Skriv inn betalingskoden i automaten i en nærbutikk innen fristen og betal i kassen. Bestillingen oppdateres automatisk til betalt.", barcode: "Betal med strekkoden i kassen i en nærbutikk innen fristen. Bestillingen oppdateres automatisk til betalt." },
   subject: (b: string) => `Betalingsinformasjon for bestillingen din hos ${b}`, hi: (n: string) => `Hei ${n},`, lead: "Her er opplysningene du trenger for å fullføre betalingen innen fristen:", order: "Ordrenummer", view: "Vis bestillingen",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Tilbakestill passordet ditt hos ${b}`, hi: (n: string) => `Hei ${n},`,
+  resetLead: "Vi har mottatt en forespørsel om å tilbakestille passordet ditt. Bruk knappen nedenfor for å velge et nytt.", resetCta: "Velg nytt passord",
+  resetNote: "Lenken er gyldig i 1 time og kan bare brukes én gang. Hvis det ikke var deg, kan du se bort fra denne e-posten – passordet ditt forblir det samme.",
+  linkSubject: (b: string) => `Bekreft e-posten din for å legge tidligere bestillinger til ${b}-kontoen din`,
+  linkLead: (n: number) => `Vi fant ${n === 1 ? "1 bestilling" : `${n} bestillinger`} som ble lagt inn med denne e-postadressen før du hadde en konto. Bekreft at det er deg, så blir ${n === 1 ? "den" : "de"} lagt til i kontoen din.`,
+  linkCta: "Bekreft og legg til bestillinger", linkNote: "Lenken er gyldig i 7 dager. Hvis du ikke har opprettet en konto hos oss, kan du se bort fra denne e-posten.",
+};

@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Vui lòng chuyển đúng số tiền vào tài khoản trên trước hạn thanh toán. Đơn hàng sẽ tự động chuyển sang trạng thái đã thanh toán khi nhận được tiền.", cvs: "Nhập mã thanh toán tại máy kiosk của cửa hàng tiện lợi trước hạn thanh toán, sau đó thanh toán tại quầy. Đơn hàng sẽ tự động chuyển sang trạng thái đã thanh toán.", barcode: "Thanh toán bằng mã vạch tại quầy của cửa hàng tiện lợi trước hạn thanh toán. Đơn hàng sẽ tự động chuyển sang trạng thái đã thanh toán." },
   subject: (b: string) => `Thông tin thanh toán cho đơn hàng ${b} của bạn`, hi: (n: string) => `Xin chào ${n},`, lead: "Dưới đây là thông tin để bạn hoàn tất thanh toán trước hạn:", order: "Mã đơn hàng", view: "Xem đơn hàng",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Đặt lại mật khẩu ${b} của bạn`, hi: (n: string) => `Chào ${n},`,
+  resetLead: "Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu của bạn. Nhấn nút bên dưới để tạo mật khẩu mới.", resetCta: "Tạo mật khẩu mới",
+  resetNote: "Liên kết có hiệu lực trong 1 giờ và chỉ dùng được một lần. Nếu bạn không yêu cầu, hãy bỏ qua email này, mật khẩu của bạn sẽ không thay đổi.",
+  linkSubject: (b: string) => `Xác nhận email để thêm các đơn hàng trước vào tài khoản ${b}`,
+  linkLead: (n: number) => `Chúng tôi tìm thấy ${n} đơn hàng đặt bằng email này trước khi bạn có tài khoản. Xác nhận đó là bạn, các đơn hàng sẽ được thêm vào tài khoản của bạn.`,
+  linkCta: "Xác nhận và thêm đơn hàng", linkNote: "Liên kết có hiệu lực trong 7 ngày. Nếu bạn không tạo tài khoản trên trang của chúng tôi, hãy bỏ qua email này.",
+};

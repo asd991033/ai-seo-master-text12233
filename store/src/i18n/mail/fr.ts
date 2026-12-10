@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Virez le montant exact sur le compte ci-dessus avant la date limite. La commande passe automatiquement au statut payé dès réception du paiement.", cvs: "Saisissez le code de paiement sur la borne d’un magasin de proximité avant la date limite, puis réglez en caisse. La commande passe automatiquement au statut payé.", barcode: "Réglez en caisse d’un magasin de proximité avec le code-barres avant la date limite. La commande passe automatiquement au statut payé." },
   subject: (b: string) => `Informations de paiement pour votre commande ${b}`, hi: (n: string) => `Bonjour ${n},`, lead: "Voici les informations pour finaliser votre paiement avant la date limite :", order: "Numéro de commande", view: "Voir la commande",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Réinitialisez votre mot de passe ${b}`, hi: (n: string) => `Bonjour ${n},`,
+  resetLead: "Nous avons reçu une demande de réinitialisation de votre mot de passe. Utilisez le bouton ci-dessous pour en choisir un nouveau.", resetCta: "Choisir un nouveau mot de passe",
+  resetNote: "Le lien est valable 1 heure et ne peut être utilisé qu’une fois. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : votre mot de passe ne changera pas.",
+  linkSubject: (b: string) => `Confirmez votre e-mail pour ajouter vos commandes à votre compte ${b}`,
+  linkLead: (n: number) => `Nous avons trouvé ${n === 1 ? "1 commande passée" : `${n} commandes passées`} avec cette adresse e-mail avant la création de votre compte. Confirmez qu’il s’agit bien de vous et ${n === 1 ? "elle sera ajoutée" : "elles seront ajoutées"} à votre compte.`,
+  linkCta: "Confirmer et ajouter les commandes", linkNote: "Le lien est valable 7 jours. Si vous n’avez pas créé de compte sur notre site, ignorez cet e-mail.",
+};

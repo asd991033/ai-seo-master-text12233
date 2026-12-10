@@ -23,3 +23,13 @@ export const payinfo = {
   note: { atm: "Transfira o montante exato para a conta acima dentro do prazo. A encomenda passa automaticamente a paga assim que o pagamento for recebido.", cvs: "Introduza o código de pagamento no terminal de uma loja de conveniência dentro do prazo e pague na caixa. A encomenda passa automaticamente a paga.", barcode: "Pague com o código de barras na caixa de uma loja de conveniência dentro do prazo. A encomenda passa automaticamente a paga." },
   subject: (b: string) => `Dados de pagamento da sua encomenda na ${b}`, hi: (n: string) => `Olá, ${n},`, lead: "Encontra abaixo os dados para concluir o pagamento dentro do prazo:", order: "Número da encomenda", view: "Ver encomenda",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Redefina a sua palavra-passe da ${b}`, hi: (n: string) => `Olá ${n},`,
+  resetLead: "Recebemos um pedido para redefinir a sua palavra-passe. Utilize o botão abaixo para escolher uma nova.", resetCta: "Definir nova palavra-passe",
+  resetNote: "A ligação é válida durante 1 hora e só pode ser utilizada uma vez. Se não fez este pedido, ignore este e-mail e a sua palavra-passe manter-se-á.",
+  linkSubject: (b: string) => `Confirme o seu e-mail para adicionar encomendas anteriores à sua conta ${b}`,
+  linkLead: (n: number) => `Encontrámos ${n === 1 ? "1 encomenda feita" : `${n} encomendas feitas`} com este e-mail antes de ter conta. Confirme que é o próprio e ${n === 1 ? "será adicionada" : "serão adicionadas"} à sua conta.`,
+  linkCta: "Confirmar e adicionar encomendas", linkNote: "A ligação é válida durante 7 dias. Se não criou uma conta no nosso site, ignore este e-mail.",
+};

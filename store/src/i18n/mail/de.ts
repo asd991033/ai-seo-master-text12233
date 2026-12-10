@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Überweise bitte vor Ablauf der Frist genau den angegebenen Betrag auf das obige Konto. Sobald die Zahlung eingegangen ist, wird die Bestellung automatisch als bezahlt markiert.", cvs: "Gib den Zahlungscode vor Ablauf der Frist an einem Terminal im Convenience Store ein und bezahle an der Kasse. Die Bestellung wird danach automatisch als bezahlt markiert.", barcode: "Bezahle vor Ablauf der Frist mit dem Barcode an der Kasse eines Convenience Stores. Die Bestellung wird danach automatisch als bezahlt markiert." },
   subject: (b: string) => `Zahlungsinformationen zu deiner Bestellung bei ${b}`, hi: (n: string) => `Hallo ${n},`, lead: "hier sind die Angaben, mit denen du deine Zahlung vor Ablauf der Frist abschließen kannst:", order: "Bestellnummer", view: "Bestellung ansehen",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Passwort für ${b} zurücksetzen`, hi: (n: string) => `Hallo ${n},`,
+  resetLead: "Wir haben eine Anfrage zum Zurücksetzen Ihres Passworts erhalten. Über die Schaltfläche unten können Sie ein neues festlegen.", resetCta: "Neues Passwort festlegen",
+  resetNote: "Der Link ist 1 Stunde gültig und kann nur einmal verwendet werden. Wenn Sie das nicht angefordert haben, ignorieren Sie diese E-Mail – Ihr Passwort bleibt unverändert.",
+  linkSubject: (b: string) => `E-Mail bestätigen und frühere Bestellungen Ihrem ${b}-Konto hinzufügen`,
+  linkLead: (n: number) => `Wir haben ${n === 1 ? "1 Bestellung" : `${n} Bestellungen`} gefunden, die vor der Kontoerstellung mit dieser E-Mail-Adresse aufgegeben ${n === 1 ? "wurde" : "wurden"}. Bestätigen Sie, dass Sie es sind, dann ${n === 1 ? "wird sie" : "werden sie"} Ihrem Konto hinzugefügt.`,
+  linkCta: "Bestätigen und Bestellungen hinzufügen", linkNote: "Der Link ist 7 Tage gültig. Wenn Sie kein Konto bei uns erstellt haben, ignorieren Sie diese E-Mail.",
+};

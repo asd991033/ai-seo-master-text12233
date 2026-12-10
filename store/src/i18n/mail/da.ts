@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Overfør det nøjagtige beløb til kontoen ovenfor inden fristen. Ordren opdateres automatisk til betalt, når betalingen er modtaget.", cvs: "Indtast betalingskoden på en betalingsterminal i en kiosk eller nærbutik inden fristen, og betal ved kassen. Ordren opdateres automatisk til betalt.", barcode: "Betal med stregkoden ved kassen i en kiosk eller nærbutik inden fristen. Ordren opdateres automatisk til betalt." },
   subject: (b: string) => `Betalingsoplysninger til din ordre hos ${b}`, hi: (n: string) => `Hej ${n},`, lead: "Her er oplysningerne, så du kan gennemføre din betaling inden fristen:", order: "Ordrenummer", view: "Se ordren",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Nulstil din adgangskode hos ${b}`, hi: (n: string) => `Hej ${n},`,
+  resetLead: "Vi har modtaget en anmodning om at nulstille din adgangskode. Brug knappen nedenfor til at vælge en ny.", resetCta: "Vælg ny adgangskode",
+  resetNote: "Linket er gyldigt i 1 time og kan kun bruges én gang. Hvis det ikke var dig, kan du ignorere denne e-mail – din adgangskode forbliver den samme.",
+  linkSubject: (b: string) => `Bekræft din e-mail for at tilføje tidligere ordrer til din ${b}-konto`,
+  linkLead: (n: number) => `Vi fandt ${n === 1 ? "1 ordre" : `${n} ordrer`}, der blev afgivet med denne e-mailadresse, før du havde en konto. Bekræft, at det er dig, så ${n === 1 ? "bliver den" : "bliver de"} tilføjet til din konto.`,
+  linkCta: "Bekræft og tilføj ordrer", linkNote: "Linket er gyldigt i 7 dage. Hvis du ikke har oprettet en konto hos os, kan du ignorere denne e-mail.",
+};

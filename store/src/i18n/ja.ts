@@ -259,6 +259,7 @@ export default function ja(m: Market): Dict {
       } as Record<string, string>,
     },
     auth: {
+      forgot: "パスワードをお忘れですか？", forgotTitle: "パスワードの再設定", forgotLead: "ご登録のメールアドレスを入力してください。パスワード再設定用のリンクをお送りします。", sendLink: "リンクを送信", forgotSent: "このメールアドレスでアカウントが登録されている場合、再設定用のメールを送信しました。受信トレイ（迷惑メールフォルダも）をご確認ください。リンクの有効期限は1時間です。", newPassword: "新しいパスワード", confirmPassword: "新しいパスワード（確認）", mismatch: "パスワードが一致しません", setPassword: "パスワードを設定", badToken: "このリンクは期限切れか、すでに使用されています。もう一度お申し込みください。", resetDone: "パスワードを更新し、ログインしました。", linkFound: (n: number) => `ログインせずにこのメールアドレスでいただいたご注文が${n}件あります。メールアドレスを確認するとアカウントに追加されます。`, linkCta: "確認メールを送信", linkSent: "確認メールを送信しました。メール内のボタンを押すと、ご注文がアカウントに追加されます。", linked: (n: number) => `${n}件のご注文をアカウントに追加しました。`,
       login: "ログイン", register: "会員登録", email: "メールアドレス", password: "パスワード", name: "お名前", phone: "電話番号", company: "会社名（任意）",
       welcome: "おかえりなさい", welcomeLead: "ログインすると、注文状況の確認、デザインの編集、リピート注文がかんたんになります。", joinLead: "アカウント作成は1分ほど。注文や配送状況の確認がもっと便利になります。", noAccount: "アカウントをお持ちでない方", haveAccount: "すでにアカウントをお持ちの方", badLogin: "メールアドレスまたはパスワードが正しくありません", emailTaken: "このメールアドレスはすでに登録されています", weakPassword: "パスワードは8文字以上で入力してください",
       invalid: "入力内容をご確認ください", or: "または", google: "Googleで続ける", line: "LINEで続ける", oauthFailed: "ログインに失敗しました。もう一度お試しください。", useSocial: "このアカウントはGoogle / LINEで作成されています。下のボタンをご利用ください。", profile: "プロフィール", hello: (n: string) => `こんにちは、${n}さん`,

@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Przelej dokładną kwotę na powyższe konto przed upływem terminu. Po zaksięgowaniu wpłaty status zamówienia automatycznie zmieni się na opłacone.", cvs: "Przed upływem terminu wprowadź kod płatności w terminalu sklepu convenience i zapłać przy kasie. Status zamówienia automatycznie zmieni się na opłacone.", barcode: "Przed upływem terminu zapłać przy kasie sklepu convenience, okazując kod kreskowy. Status zamówienia automatycznie zmieni się na opłacone." },
   subject: (b: string) => `Dane do płatności za zamówienie w ${b}`, hi: (n: string) => `Cześć ${n},`, lead: "Oto dane potrzebne do dokończenia płatności przed upływem terminu:", order: "Numer zamówienia", view: "Zobacz zamówienie",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Zresetuj hasło do konta ${b}`, hi: (n: string) => `Dzień dobry, ${n}!`,
+  resetLead: "Otrzymaliśmy prośbę o zresetowanie hasła. Użyj przycisku poniżej, aby ustawić nowe.", resetCta: "Ustaw nowe hasło",
+  resetNote: "Link jest ważny przez 1 godzinę i można go użyć tylko raz. Jeśli to nie Ty, zignoruj tę wiadomość – hasło się nie zmieni.",
+  linkSubject: (b: string) => `Potwierdź e-mail, aby dodać wcześniejsze zamówienia do konta ${b}`,
+  linkLead: (n: number) => `Znaleźliśmy zamówienia złożone z tego adresu e-mail przed założeniem konta (liczba: ${n}). Potwierdź, że to Ty, a zostaną dodane do Twojego konta.`,
+  linkCta: "Potwierdź i dodaj zamówienia", linkNote: "Link jest ważny przez 7 dni. Jeśli nie zakładałeś(-aś) konta w naszym sklepie, zignoruj tę wiadomość.",
+};

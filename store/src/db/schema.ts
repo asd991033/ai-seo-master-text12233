@@ -15,6 +15,15 @@ export const users = sqliteTable("users", {
   createdAt: integer("created_at").notNull().default(now),
 });
 
+/** 一次性連結：重設密碼（reset，1 小時）、確認 Email 後把之前沒登入下的訂單加入帳號（link，7 天）。只存 token 的 sha256 */
+export const authTokens = sqliteTable("auth_tokens", {
+  id: text("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["reset", "link"] }).notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull().default(now),
+});
+
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(), // sha256(token)
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

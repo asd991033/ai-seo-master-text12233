@@ -259,6 +259,7 @@ export default function ko(m: Market): Dict {
       } as Record<string, string>,
     },
     auth: {
+      forgot: "비밀번호를 잊으셨나요?", forgotTitle: "비밀번호 재설정", forgotLead: "가입하신 이메일을 입력하시면 비밀번호 재설정 링크를 보내 드립니다.", sendLink: "재설정 링크 보내기", forgotSent: "이 이메일로 가입된 계정이 있다면 재설정 메일을 보냈습니다. 받은편지함(스팸함 포함)을 확인해 주세요. 링크는 1시간 동안 유효합니다.", newPassword: "새 비밀번호", confirmPassword: "새 비밀번호 확인", mismatch: "두 비밀번호가 일치하지 않습니다", setPassword: "비밀번호 설정", badToken: "링크가 만료되었거나 이미 사용되었습니다. 다시 요청해 주세요.", resetDone: "비밀번호가 변경되었고 로그인되었습니다.", linkFound: (n: number) => `로그인하지 않고 이 이메일로 하신 주문 ${n}건을 찾았습니다. 이메일을 확인하시면 계정에 추가됩니다.`, linkCta: "확인 메일 보내기", linkSent: "확인 메일을 보냈습니다. 메일의 버튼을 누르면 주문이 계정에 추가됩니다.", linked: (n: number) => `주문 ${n}건을 계정에 추가했습니다.`,
       login: "로그인", register: "회원가입", email: "이메일", password: "비밀번호", name: "이름", phone: "휴대폰 번호", company: "회사명(선택)",
       welcome: "다시 오신 것을 환영해요", welcomeLead: "로그인하고 주문 조회, 디자인 수정, 간편 재주문을 이용하세요.", joinLead: "회원가입은 1분이면 끝나요. 주문과 배송 조회가 더 편해집니다.", noAccount: "아직 회원이 아니신가요?", haveAccount: "이미 계정이 있으신가요?", badLogin: "이메일 또는 비밀번호가 올바르지 않습니다", emailTaken: "이미 가입된 이메일입니다", weakPassword: "비밀번호는 8자 이상이어야 합니다",
       invalid: "입력한 내용을 확인해 주세요", or: "또는", google: "Google로 계속하기", line: "LINE으로 계속하기", oauthFailed: "로그인에 실패했어요. 다시 시도해 주세요.", useSocial: "Google / LINE으로 가입한 계정입니다. 아래 버튼을 이용해 주세요.", profile: "회원 정보", hello: (n: string) => `${n}님, 안녕하세요`,

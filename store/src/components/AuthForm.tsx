@@ -28,6 +28,7 @@ export function AuthForm({ mode, next, providers = [], oauthError }: { mode: "lo
         <label className="block"><span className="label">{t.auth.password}</span>
           <input name="password" type="password" required minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "login" ? "current-password" : "new-password"} className="input" />
         </label>
+        {mode === "login" && <p className="-mt-2 text-right text-sm"><Link href="/forgot" className="text-forest hover:underline" data-testid="forgot-link">{t.auth.forgot}</Link></p>}
         {mode === "register" && (
           <>
             <label className="block"><span className="label">{t.auth.phone}</span><input name="phone" type="tel" autoComplete="tel" className="input" /></label>

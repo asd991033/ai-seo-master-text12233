@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Transfer jumlah yang tepat ke rekening di atas sebelum batas waktu. Status pesanan otomatis berubah menjadi lunas setelah pembayaran diterima.", cvs: "Masukkan kode pembayaran di mesin minimarket sebelum batas waktu, lalu bayar di kasir. Status pesanan otomatis berubah menjadi lunas.", barcode: "Bayar dengan barcode di kasir minimarket sebelum batas waktu. Status pesanan otomatis berubah menjadi lunas." },
   subject: (b: string) => `Detail pembayaran untuk pesanan ${b} kamu`, hi: (n: string) => `Hai ${n},`, lead: "Berikut detail untuk menyelesaikan pembayaranmu sebelum batas waktu:", order: "Nomor pesanan", view: "Lihat pesanan",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Atur ulang kata sandi ${b} Anda`, hi: (n: string) => `Halo ${n},`,
+  resetLead: "Kami menerima permintaan untuk mengatur ulang kata sandi Anda. Gunakan tombol di bawah untuk membuat kata sandi baru.", resetCta: "Buat kata sandi baru",
+  resetNote: "Tautan berlaku 1 jam dan hanya dapat digunakan sekali. Jika Anda tidak memintanya, abaikan email ini dan kata sandi Anda tidak akan berubah.",
+  linkSubject: (b: string) => `Konfirmasi email untuk menambahkan pesanan sebelumnya ke akun ${b} Anda`,
+  linkLead: (n: number) => `Kami menemukan ${n} pesanan yang dibuat dengan email ini sebelum Anda memiliki akun. Konfirmasi bahwa ini Anda, dan pesanan tersebut akan ditambahkan ke akun Anda.`,
+  linkCta: "Konfirmasi dan tambahkan pesanan", linkNote: "Tautan berlaku 7 hari. Jika Anda tidak membuat akun di situs kami, abaikan email ini.",
+};

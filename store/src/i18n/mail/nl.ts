@@ -26,3 +26,13 @@ export const payinfo = {
   note: { atm: "Maak het exacte bedrag vóór de deadline over naar de rekening hierboven. De bestelling wordt automatisch als betaald gemarkeerd zodra de betaling binnen is.", cvs: "Voer de betaalcode vóór de deadline in bij de betaalzuil van een gemakswinkel en reken af aan de kassa. De bestelling wordt automatisch als betaald gemarkeerd.", barcode: "Betaal vóór de deadline met de barcode aan de kassa van een gemakswinkel. De bestelling wordt automatisch als betaald gemarkeerd." },
   subject: (b: string) => `Betaalgegevens voor je bestelling bij ${b}`, hi: (n: string) => `Hoi ${n},`, lead: "Hier zijn de gegevens om je betaling vóór de deadline af te ronden:", order: "Bestelnummer", view: "Bestelling bekijken",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Stel je ${b}-wachtwoord opnieuw in`, hi: (n: string) => `Hoi ${n},`,
+  resetLead: "We hebben een verzoek ontvangen om je wachtwoord opnieuw in te stellen. Gebruik de knop hieronder om een nieuw wachtwoord te kiezen.", resetCta: "Nieuw wachtwoord instellen",
+  resetNote: "De link is 1 uur geldig en kan één keer worden gebruikt. Heb je dit niet aangevraagd? Negeer dan deze e-mail; je wachtwoord blijft hetzelfde.",
+  linkSubject: (b: string) => `Bevestig je e-mail om eerdere bestellingen aan je ${b}-account toe te voegen`,
+  linkLead: (n: number) => `We hebben ${n === 1 ? "1 bestelling" : `${n} bestellingen`} gevonden die met dit e-mailadres ${n === 1 ? "is" : "zijn"} geplaatst voordat je een account had. Bevestig dat jij het bent en ${n === 1 ? "deze wordt" : "ze worden"} aan je account toegevoegd.`,
+  linkCta: "Bevestigen en bestellingen toevoegen", linkNote: "De link is 7 dagen geldig. Heb je geen account bij ons aangemaakt? Negeer dan deze e-mail.",
+};

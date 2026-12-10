@@ -23,3 +23,13 @@ export const payinfo = {
   note: { atm: "Transfiere el monto exacto a la cuenta indicada antes de la fecha límite. El pedido se marcará como pagado automáticamente cuando recibamos el pago.", cvs: "Muestra el código de pago en la caja de una tienda de conveniencia antes de la fecha límite y paga ahí. El pedido se marcará como pagado automáticamente.", barcode: "Paga con el código de barras en la caja de una tienda de conveniencia antes de la fecha límite. El pedido se marcará como pagado automáticamente." },
   subject: (b: string) => `Datos de pago de tu pedido en ${b}`, hi: (n: string) => `Hola, ${n}:`, lead: "Estos son los datos para completar el pago antes de la fecha límite:", order: "Número de pedido", view: "Ver pedido",
 };
+
+/** 對應 src/lib/account-mail.ts 的 COPY.en */
+export const account = {
+  resetSubject: (b: string) => `Restablece tu contraseña de ${b}`, hi: (n: string) => `Hola, ${n}:`,
+  resetLead: "Recibimos una solicitud para restablecer tu contraseña. Usa el botón de abajo para elegir una nueva.", resetCta: "Crear una nueva contraseña",
+  resetNote: "El enlace es válido por 1 hora y solo se puede usar una vez. Si no lo solicitaste, ignora este correo y tu contraseña no cambiará.",
+  linkSubject: (b: string) => `Confirma tu correo para agregar tus pedidos anteriores a tu cuenta de ${b}`,
+  linkLead: (n: number) => `Encontramos ${n === 1 ? "1 pedido realizado" : `${n} pedidos realizados`} con este correo antes de que tuvieras cuenta. Confirma que eres tú y ${n === 1 ? "se agregará" : "se agregarán"} a tu cuenta.`,
+  linkCta: "Confirmar y agregar pedidos", linkNote: "El enlace es válido por 7 días. Si no creaste una cuenta en nuestro sitio, ignora este correo.",
+};

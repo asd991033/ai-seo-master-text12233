@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { claimGuestOrders } from "@/lib/account-tokens";
 import { createSession, safeNext } from "@/lib/auth";
 import { fetchProfile, placeholderEmail, providerConfig, redirectUri, type Provider } from "@/lib/oauth";
 
@@ -23,9 +24,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ provider: strin
   // state 必須與發起登入時寫入的 cookie 相符（防 CSRF）
   if (!code || !saved.state || saved.provider !== provider || !same(state, saved.state)) redirect("/login?error=oauth");
 
-  let userId: number;
+  let userId: number, verifiedEmail: string | null = null;
   try {
     const profile = await fetchProfile(provider as Provider, cfg, code, redirectUri(req, provider));
+    verifiedEmail = profile.email && profile.emailVerified ? profile.email : null;
     const { users, oauthAccounts } = schema;
     const [linked] = await db.select().from(oauthAccounts).where(and(eq(oauthAccounts.provider, provider), eq(oauthAccounts.providerUserId, profile.id)));
     if (linked) userId = linked.userId;
@@ -46,5 +48,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ provider: strin
     redirect("/login?error=oauth");
   }
   await createSession(userId);
+  // Google / LINE 已驗證過的 Email：之前沒登入、用這個 Email 下的訂單直接加入帳號
+  if (verifiedEmail) await claimGuestOrders(userId, verifiedEmail).catch((e) => console.error("[account] claim failed", (e as Error).message));
   redirect(safeNext(saved.next));
 }
