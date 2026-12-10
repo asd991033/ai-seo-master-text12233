@@ -1,21 +1,26 @@
 import { notFound } from "next/navigation";
 import { fmtDate } from "@/lib/format";
 import { trackable } from "@/lib/attribution";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
 import { attachDesign, deleteOrder, refundOrder, updateOrder } from "../../actions";
 import { refundChannel } from "@/lib/refund";
-import { sendToSupplier, syncSupplier } from "../../supplier-actions";
+import { mergeToSupplier, sendToSupplier, syncSupplier } from "../../supplier-actions";
 import { HC_STATUS, hicustomEnabled } from "@/lib/hicustom";
 
-export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ refund?: string }> }) {
-  const refundMsg = (await searchParams).refund;
+export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ refund?: string; merge?: string }> }) {
+  const { refund: refundMsg, merge: mergeMsg } = await searchParams;
   const id = Number((await params).id);
   const [order] = Number.isInteger(id) ? await db.select().from(schema.orders).where(eq(schema.orders.id, id)) : [];
   if (!order) notFound();
   const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id));
+  // 同一位客人（同 Email）其他已付款、還沒送 HiCustom 的訂單：同地址可以合併成一張供應商訂單，只付一次運費
+  const siblings = order.paid && !order.supplierOrderId && order.status !== "cancelled"
+    ? await db.select({ orderNo: schema.orders.orderNo, address: schema.orders.address, postcode: schema.orders.postcode, total: schema.orders.total, currency: schema.orders.currency }).from(schema.orders)
+      .where(and(eq(schema.orders.contactEmail, order.contactEmail), eq(schema.orders.paid, true), isNull(schema.orders.supplierOrderId), ne(schema.orders.status, "cancelled"), ne(schema.orders.id, order.id)))
+    : [];
   const designIds = items.map((i) => i.designId).filter((x): x is string => !!x);
   const designs = designIds.length ? await db.select().from(schema.designs).where(inArray(schema.designs.id, designIds)) : [];
   const link = "rounded-full border border-line bg-white px-3 py-1 hover:border-ink";
@@ -73,6 +78,15 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
               <a href="https://jit.hicustom.com/merchant" target="_blank" rel="noopener noreferrer" className="text-xs underline underline-offset-4">前往 HiCustom 後台付款</a>
             </form>
           ) : (
+            <>
+            {siblings.length > 0 && (
+              <form action={mergeToSupplier} className="rounded-lg border border-gold bg-gold/5 p-3 text-xs" data-testid="merge-supplier">
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="orderNos" value={[order.orderNo, ...siblings.map((x) => x.orderNo)].join(",")} />
+                <p className="mb-2 leading-relaxed">這位客人還有 {siblings.length} 張已付款、還沒送出的訂單：{siblings.map((x) => `${x.orderNo}（${x.postcode ?? ""} ${x.address}）`).join("、")}。地址相同的話可以合併成一張 HiCustom 訂單，只付一次運費（地址不同會被擋下）。</p>
+                <button className="btn-primary">合併這 {siblings.length + 1} 張送到 HiCustom</button>
+              </form>
+            )}
             <form action={sendToSupplier} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={order.id} />
               <label><span className="label">郵遞區號</span><input name="postcode" defaultValue={order.postcode ?? ""} inputMode="numeric" className="input w-28" placeholder="例 110" /></label>
@@ -80,7 +94,9 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
               <button className="btn-primary">送到 HiCustom</button>
               <span className="text-xs text-mute">會上傳印刷檔、合成商品並建立訂單；建立後需到 HiCustom 後台付款才會生產。{!order.paid && "（這張訂單客戶尚未付款）"}</span>
             </form>
+            </>
           )}
+          {mergeMsg && <p className="rounded-lg bg-sand px-3 py-2 text-xs leading-relaxed" data-testid="merge-result">{mergeMsg}</p>}
         </div>
       )}
       <OrderDetail

@@ -37,48 +37,7 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
   if (postcode && postcode !== order.postcode) await db.update(schema.orders).set({ postcode }).where(eq(schema.orders.id, id));
 
   try {
-    const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id));
-    const lines: Record<string, unknown>[] = [];
-    for (const it of items) {
-      let code = it.supplierProductCode, stockId = it.supplierStockId;
-      if (!code || !stockId) {
-        const [product] = await db.select().from(schema.products).where(eq(schema.products.id, it.productId));
-        const typeId = Number(/\/item\/(\d+)/.exec(product?.sourceUrl ?? "")?.[1]);
-        if (!product || !typeId) throw new HicustomError(`「${it.name}」不是 HiCustom 的商品，無法自動送單`);
-        const [design] = it.designId ? await db.select().from(schema.designs).where(eq(schema.designs.id, it.designId)) : [];
-        if (!design) throw new HicustomError(`「${it.name}」沒有線上排版的設計檔（客戶選擇稍後提供稿件或自行上傳），請到 HiCustom 後台手動處理`);
-        const [hc, info, positions] = await Promise.all([
-          hcDesignOf(product.sku), productTypeInfo(typeId),
-          db.select().from(schema.printPositions).where(eq(schema.printPositions.productId, product.id)).orderBy(asc(schema.printPositions.sort), asc(schema.printPositions.id)),
-        ]);
-        if (!hc) throw new HicustomError(`「${it.name}」缺少供應商的排版資料`);
-        // 顏色：先比色碼，再比順序；尺寸：比順序
-        const colors = (product.colors ?? []) as { name: string; hex: string }[], sizes = (product.sizes ?? []) as string[];
-        const ci = originalOption(colors.map((c) => c.name), it.colorName), hex = (colors[ci]?.hex ?? "").replace("#", "").toLowerCase();
-        const colorId = (hc.colors.find((c) => c.hex && c.hex.toLowerCase() === hex) ?? hc.colors[ci] ?? hc.colors[0])?.id ?? info.colors[0]?.id;
-        const si = originalOption(sizes, it.sizeName), sizeId = (info.sizes[si] ?? info.sizes[0])?.id;
-        const stock = info.stock_info.find((s) => s.color_id === colorId && s.size_id === sizeId) ?? (info.stock_info.length === 1 ? info.stock_info[0] : undefined);
-        if (!stock) throw new HicustomError(`「${it.name}」找不到對應的款式（${it.colorName ?? ""} ${it.sizeName ?? ""}）`);
-        const cfgs: SynthCfg[] = [];
-        for (const [posCode, d] of Object.entries(design.data)) {
-          const idx = positions.findIndex((p) => p.code === posCode), view = hc.views[idx];
-          if (!view || !d.printUrl) continue;
-          const file = await readSiteFile(d.printUrl);
-          if (!file) throw new HicustomError(`「${it.name}」的印刷檔讀取失敗（${posCode}）`);
-          const area = info.product_description?.print_areas?.find((a) => a.id === view.id);
-          const small = await shrinkPrintFile(file, { width: Math.ceil(view.pa.pxW), height: Math.ceil(view.pa.pxH) });
-          console.log(`[supplier] ${order.orderNo} ${posCode}: print file ${(file.length / 1048576).toFixed(1)}MB -> ${small.ext} ${(small.data.length / 1048576).toFixed(1)}MB`);
-          const gallery = await uploadGallery(small.data, `${order.orderNo}-${it.id}-${posCode}.${small.ext}`, `${order.orderNo}-${it.id}-${posCode}`, small.type);
-          // 印刷檔與供應商的印刷區同比例：放在原點、寬高等於印刷區，就會剛好填滿
-          cfgs.push({ view_id: view.id, gallery_code: gallery, width: area?.width ?? Math.ceil(view.pa.pxW), height: area?.height ?? Math.ceil(view.pa.pxH), top_x: 0, top_y: 0 });
-        }
-        if (!cfgs.length) throw new HicustomError(`「${it.name}」沒有可用的印刷檔`);
-        code = await synthesizeProduct(typeId, colorId ?? null, cfgs, `${order.orderNo}-${it.id}`);
-        stockId = stock.id;
-        await db.update(schema.orderItems).set({ supplierProductCode: code, supplierStockId: stockId }).where(eq(schema.orderItems.id, it.id));
-      }
-      lines.push({ product_code: code, stock_item_id: stockId, qty: it.qty, out_item_id: `${order.orderNo}-${it.id}`, ...(overseas ? {} : { price: it.unitPrice, total: it.lineTotal }), product_name: it.name });
-    }
+    const lines = await itemLines(order, overseas);
     const fmt = (ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 19).replace("T", " ");
     // 物流方式：有指定就用指定的名稱，否則由 HiCustom 依帳號的預設規則配對
     // 海外訂單不套用台灣的預設物流（E特快），可用 HICUSTOM_LOGISTICS_SG 這類變數指定各國的物流名稱
@@ -106,6 +65,106 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
     await note(id, e instanceof HicustomError ? e.message : `送單失敗：${(e as Error).message}`);
   }
   done();
+}
+
+type OrderRow = typeof schema.orders.$inferSelect;
+/** 一張訂單的商品 → HiCustom 訂單項目（沒合成過的定製產品先上傳印刷檔、合成） */
+async function itemLines(order: OrderRow, overseas: boolean): Promise<Record<string, unknown>[]> {
+  const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id));
+  const lines: Record<string, unknown>[] = [];
+  for (const it of items) {
+    let code = it.supplierProductCode, stockId = it.supplierStockId;
+    if (!code || !stockId) {
+      const [product] = await db.select().from(schema.products).where(eq(schema.products.id, it.productId));
+      const typeId = Number(/\/item\/(\d+)/.exec(product?.sourceUrl ?? "")?.[1]);
+      if (!product || !typeId) throw new HicustomError(`「${it.name}」不是 HiCustom 的商品，無法自動送單`);
+      const [design] = it.designId ? await db.select().from(schema.designs).where(eq(schema.designs.id, it.designId)) : [];
+      if (!design) throw new HicustomError(`「${it.name}」沒有線上排版的設計檔（客戶選擇稍後提供稿件或自行上傳），請到 HiCustom 後台手動處理`);
+      const [hc, info, positions] = await Promise.all([
+        hcDesignOf(product.sku), productTypeInfo(typeId),
+        db.select().from(schema.printPositions).where(eq(schema.printPositions.productId, product.id)).orderBy(asc(schema.printPositions.sort), asc(schema.printPositions.id)),
+      ]);
+      if (!hc) throw new HicustomError(`「${it.name}」缺少供應商的排版資料`);
+      // 顏色：先比色碼，再比順序；尺寸：比順序
+      const colors = (product.colors ?? []) as { name: string; hex: string }[], sizes = (product.sizes ?? []) as string[];
+      const ci = originalOption(colors.map((c) => c.name), it.colorName), hex = (colors[ci]?.hex ?? "").replace("#", "").toLowerCase();
+      const colorId = (hc.colors.find((c) => c.hex && c.hex.toLowerCase() === hex) ?? hc.colors[ci] ?? hc.colors[0])?.id ?? info.colors[0]?.id;
+      const si = originalOption(sizes, it.sizeName), sizeId = (info.sizes[si] ?? info.sizes[0])?.id;
+      const stock = info.stock_info.find((s) => s.color_id === colorId && s.size_id === sizeId) ?? (info.stock_info.length === 1 ? info.stock_info[0] : undefined);
+      if (!stock) throw new HicustomError(`「${it.name}」找不到對應的款式（${it.colorName ?? ""} ${it.sizeName ?? ""}）`);
+      const cfgs: SynthCfg[] = [];
+      for (const [posCode, d] of Object.entries(design.data)) {
+        const idx = positions.findIndex((p) => p.code === posCode), view = hc.views[idx];
+        if (!view || !d.printUrl) continue;
+        const file = await readSiteFile(d.printUrl);
+        if (!file) throw new HicustomError(`「${it.name}」的印刷檔讀取失敗（${posCode}）`);
+        const area = info.product_description?.print_areas?.find((a) => a.id === view.id);
+        const small = await shrinkPrintFile(file, { width: Math.ceil(view.pa.pxW), height: Math.ceil(view.pa.pxH) });
+        console.log(`[supplier] ${order.orderNo} ${posCode}: print file ${(file.length / 1048576).toFixed(1)}MB -> ${small.ext} ${(small.data.length / 1048576).toFixed(1)}MB`);
+        const gallery = await uploadGallery(small.data, `${order.orderNo}-${it.id}-${posCode}.${small.ext}`, `${order.orderNo}-${it.id}-${posCode}`, small.type);
+        // 印刷檔與供應商的印刷區同比例：放在原點、寬高等於印刷區，就會剛好填滿
+        cfgs.push({ view_id: view.id, gallery_code: gallery, width: area?.width ?? Math.ceil(view.pa.pxW), height: area?.height ?? Math.ceil(view.pa.pxH), top_x: 0, top_y: 0 });
+      }
+      if (!cfgs.length) throw new HicustomError(`「${it.name}」沒有可用的印刷檔`);
+      code = await synthesizeProduct(typeId, colorId ?? null, cfgs, `${order.orderNo}-${it.id}`);
+      stockId = stock.id;
+      await db.update(schema.orderItems).set({ supplierProductCode: code, supplierStockId: stockId }).where(eq(schema.orderItems.id, it.id));
+    }
+    lines.push({ product_code: code, stock_item_id: stockId, qty: it.qty, out_item_id: `${order.orderNo}-${it.id}`, ...(overseas ? {} : { price: it.unitPrice, total: it.lineTotal }), product_name: it.name });
+  }
+  return lines;
+}
+
+/**
+ * 合併送單：同一位客人、同一個收件地址的幾張已付款訂單，在 HiCustom 合成一張訂單（只算一次運費）。
+ * 每張訂單都記上同一個 HiCustom 訂單編號，之後同步狀態、物流單號會一起更新。回傳結果說明。
+ */
+export async function sendMergedToSupplier(orderNos: string[], opts: { logistics?: string } = {}): Promise<{ ok: boolean; message: string }> {
+  const nos = [...new Set(orderNos.map((x) => x.trim().toUpperCase()).filter(Boolean))];
+  if (nos.length < 2) return { ok: false, message: "至少要兩張訂單才能合併" };
+  const rows = await db.select().from(schema.orders).where(inArray(schema.orders.orderNo, nos));
+  const orders = nos.map((n) => rows.find((r) => r.orderNo === n));
+  const missing = nos.filter((_, i) => !orders[i]);
+  if (missing.length) return { ok: false, message: `找不到訂單：${missing.join("、")}` };
+  const list = orders as OrderRow[];
+  const bad = list.filter((o) => !o.paid || o.status === "cancelled" || o.supplierOrderId);
+  if (bad.length) return { ok: false, message: `這些訂單還沒付款、已取消或已經送過 HiCustom：${bad.map((o) => o.orderNo).join("、")}` };
+  const norm = (o: OrderRow) => [o.country, o.region, o.city, o.address, o.postcode, o.contactName].map((x) => (x ?? "").toLowerCase().replace(/[\s,.，。#-]/g, "")).join("|");
+  const diff = list.filter((o) => norm(o) !== norm(list[0]));
+  if (diff.length) return { ok: false, message: `收件人或地址和 ${list[0].orderNo} 不同，不能合併：${diff.map((o) => o.orderNo).join("、")}` };
+  const cfg = hicustomConfig();
+  if (!cfg?.storeId) return { ok: false, message: "尚未設定 HiCustom 憑證或店鋪編號" };
+  const first = list[0], overseas = first.country !== "TW";
+  const addr = overseas ? { region: first.region || first.city || "", city: first.city || "", street: first.address, postcode: first.postcode ?? "" } : parseTwAddress(first.address, first.postcode);
+  const zip = first.postcode || addr?.postcode;
+  if (!addr || !zip) return { ok: false, message: `${first.orderNo} 的地址或郵遞區號不完整，請先在後台補上` };
+  for (const o of list) await note(o.id, CLAIM);
+  try {
+    const lines: Record<string, unknown>[] = [];
+    for (const o of list) lines.push(...(await itemLines(o, overseas)));
+    const fmt = (ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 19).replace("T", " ");
+    const logistics = (opts.logistics ?? "").trim().slice(0, 60) || nextLogistics(overseas ? first.country : null, []) || "";
+    const sum = (f: (o: OrderRow) => number) => Math.round(list.reduce((a, o) => a + f(o), 0) * 100) / 100;
+    const remark = `合併訂單：${list.map((o) => o.orderNo).join("、")}${list.some((o) => o.note) ? `；${list.map((o) => o.note).filter(Boolean).join("；")}` : ""}`.slice(0, 200);
+    const res = await createOrder({
+      ...(logistics ? { logistics_company_name: logistics } : {}),
+      order_items: lines, out_order_id: `${first.orderNo}-M`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark,
+      order_time: fmt(first.createdAt), payment_time: fmt(first.createdAt), ...(overseas ? {} : { subtotal: sum((o) => o.goodsTotal + o.printTotal), shipping_amount: sum((o) => o.shippingFee), grand_total: sum((o) => o.total) }),
+      address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: first.contactName, lastname: "", email: first.contactEmail },
+    });
+    const cost = res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}，${list.length} 張合併）` : null;
+    const msg = noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || `已和 ${list.map((o) => o.orderNo).join("、")} 合併成一張 HiCustom 訂單，請到 HiCustom 後台完成付款後才會開始生產`;
+    for (const o of list) {
+      await db.update(schema.orders).set({ supplierOrderId: res.order_id, supplierStatus: res.status, supplierSyncedAt: now(), supplierAttempts: (o.supplierAttempts ?? 0) + 1, supplierLogisticsTried: logistics ? [logistics] : [], supplierCost: cost, supplierNote: msg }).where(eq(schema.orders.id, o.id));
+    }
+    console.log(`[supplier] merged ${list.map((o) => o.orderNo).join(",")} -> ${res.order_id} status=${res.status} ${cost ?? ""} ${res.error_msg ?? ""}`);
+    return { ok: true, message: `已合併送出：HiCustom 訂單 ${res.order_id}。${msg}` };
+  } catch (e) {
+    const m = e instanceof HicustomError ? e.message : `合併送單失敗：${(e as Error).message}`;
+    for (const o of list) await note(o.id, m);
+    console.error(`[supplier] merge failed ${nos.join(",")}: ${m}`);
+    return { ok: false, message: m };
+  }
 }
 
 /** 依序取還沒試過的物流方式 */

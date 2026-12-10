@@ -79,6 +79,8 @@ export function start() {
     try { const x = await import("@/lib/oneoff-recolor"); await x.oneoffRecolor(); await x.oneoffResend(); await x.oneoffRelayout(); await x.oneoffRelayoutSend(); } catch (e) { console.error("[oneoff-recolor] failed", e); }
     // 毛毯訂單：套用客戶在線上客服傳的圖，送給供應商
     try { await (await import("@/lib/oneoff-blanket")).oneoffBlanket(); } catch (e) { console.error("[oneoff-blanket] failed", e); }
+    // 同一位客人同地址的三張單合併送 HiCustom
+    try { await (await import("@/lib/oneoff-merge")).oneoffMerge(); } catch (e) { console.error("[oneoff-merge] failed", e); }
   }, 20 * 1000);
 
   // 每天自動清理磁碟：先刪超過 10 天沒下單的設計稿，再刪沒有被任何資料用到的舊上傳圖
