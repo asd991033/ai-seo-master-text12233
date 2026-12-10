@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanLinks } from "./assistant/links";
+import { cleanLinks, claimsNewImage, wrongLanguage } from "./assistant/links";
 
 test("removes invented payment links but keeps tool and safe site links", () => {
   const seen = JSON.stringify({ url: "/api/ecpay/pay?orderNo=G1&key=k", tracking_url: "https://t.cat.com.tw/x?n=1" });
@@ -39,4 +39,18 @@ test("brokenReply: one-character or wrong-script replies are broken", () => {
   assert.equal(brokenReply("To centre your logo, use the alignment guides in the designer.", "en"), false);
   assert.equal(brokenReply("Sure, we can print 福 in red on the front of the mug for you.", "en"), false);
   assert.equal(brokenReply("請在排版頁把 logo 置中", "en"), true);
+});
+
+test("客人寫英文、回覆卻是中文：語言錯誤", () => {
+  assert.ok(wrongLanguage("非常抱歉，剛才的預覽確實切到了臉部，我已經重新調整了排版。", "Again half her head is cut off and her name is not shown [preview: 9067ce11]"));
+  assert.ok(!wrongLanguage("I'm sorry, here is the new layout.", "Again half her head is cut off [preview: 9067ce11]"));
+  assert.ok(!wrongLanguage("好的，已經為您調整。", "幫我把圖放大一點"));
+  assert.ok(!wrongLanguage("好的", "OK [design: abc123]"));
+});
+
+test("沒做圖卻說「這是我為您設計的」", () => {
+  assert.ok(claimsNewImage("這是我為您重新設計的**極簡風格蘭花**："));
+  assert.ok(claimsNewImage("I have created a watercolor design for Hannah's blanket!"));
+  assert.ok(!claimsNewImage("請問您想要什麼風格？"));
+  assert.ok(!claimsNewImage("這款杯子容量約 450ml。"));
 });

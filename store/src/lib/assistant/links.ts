@@ -42,3 +42,16 @@ export function brokenReply(text: string, locale: string) {
   const han = chars.match(/[\u3400-\u9fff\uf900-\ufaff]/g)?.length ?? 0;
   return han / chars.length > 0.3;
 }
+
+/** 客人用拼音文字（英文等）寫，回覆卻大半是漢字：語言用錯了（例如台灣站的外國客人，AI 用工具後又改回中文） */
+export function wrongLanguage(text: string, lastUser: string) {
+  const said = lastUser.replace(/\[[^\]]*\]/g, "").replace(/[\s\p{P}\p{S}\d]/gu, "");
+  if (said.length < 12 || /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(said)) return false;
+  const chars = text.replace(/[\s\p{P}\p{S}\d]/gu, "");
+  const han = chars.match(/[\u3400-\u9fff\uf900-\ufaff]/g)?.length ?? 0;
+  return chars.length > 0 && han / chars.length > 0.3;
+}
+
+/** 回覆說「這是我為您設計的圖／已幫您排版」：這一輪沒有真的做圖或排版時，就是在說謊（客人會說看不到圖） */
+export const claimsNewImage = (t: string) =>
+  /(這是|以下是)我?(為您|幫您|替您)?(重新)?(設計|繪製|生成|製作|畫)的|我(已經|已)?(為您|幫您|替您)?(重新)?(設計|繪製|生成|製作|畫)了(一款|一張|一個|新的|這款)|(here is|here's) (a |the |your )?(new |updated |redesigned )?(design|artwork|image|illustration)|i(?:'ve| have) (re)?(created|designed|drawn|made) [^.!?\n]{0,40}(design|artwork|image|illustration)/i.test(t);

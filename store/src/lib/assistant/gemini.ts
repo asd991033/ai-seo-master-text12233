@@ -1,7 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { readStored } from "@/lib/storage";
-import { brokenReply, cleanLinks, stripPseudoTools } from "./links";
+import { brokenReply, claimsNewImage, cleanLinks, stripPseudoTools, wrongLanguage } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -43,7 +43,8 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   await attachPhotos(contents);
   const pref: { model?: string } = {};
-  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, orderPlaced = false;
+  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, langRetries = 0, imageRetries = 0, orderPlaced = false;
+  const lastUserText = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
   // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
   // 排版預覽時選的顏色／尺寸（下單沒帶時沿用，不要再問客戶一次）
   const previewOpts: Record<string, { color?: string; size?: string }> = {};
@@ -83,6 +84,20 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         }
         if (hasUi(ui)) return { text: fallbackText(en), ui, tools: used, model: pref.model ?? "" };
         throw new Error("broken reply");
+      }
+      // 客人用英文等語言寫，回覆卻是中文（例如台灣站的外國客人）：請它用客人的語言重講
+      if (wrongLanguage(text, lastUserText) && langRetries++ < 2 && round < MAX_ROUNDS - 1) {
+        console.error(`[chat] wrong language (${opts.m.code})`);
+        contents.push({ role: "model", parts });
+        contents.push({ role: "user", parts: [{ text: "(System: the customer writes in English (or another non-Chinese language), but you replied in Chinese. Answer their last message again, completely, in THEIR language, and keep using it. Do not mention this note.)" }] });
+        continue;
+      }
+      // 說「這是我為您設計的圖」，這一輪卻沒有做圖或排版：要它真的去做，或照實說
+      if (claimsNewImage(text) && !used.some((u) => /^(create_artwork|preview_layout|remove_background|prepare_design)$/.test(u)) && imageRetries++ < 1 && round < MAX_ROUNDS - 1) {
+        console.error(`[chat] image claim without tool (${opts.m.code})`);
+        contents.push({ role: "model", parts });
+        contents.push({ role: "user", parts: [{ text: "(System check: you did NOT create, edit or lay out any image in this turn, so nothing new is on the customer's screen. If the customer wants a new or changed design, call create_artwork (or preview_layout for a layout) now; otherwise do not say a new image is shown. Do not mention this check.)" }] });
+        continue;
       }
       // 把寫成文字的工具呼叫拿掉；風格選項這種不需要參數的工具由伺服器補做，按鈕才會出現
       // 沒有真的建立訂單卻說「訂單已建立／訂單編號…」：退回去要它照實處理（這是最嚴重的錯誤：客人以為下單了）
