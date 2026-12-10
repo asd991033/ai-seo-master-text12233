@@ -24,7 +24,7 @@ export async function syncSupplier(fd: FormData) {
 export async function mergeToSupplier(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id")) || 0;
-  const r = await sendMergedToSupplier(String(fd.get("orderNos") ?? "").split(","));
+  const r = await sendMergedToSupplier(String(fd.get("orderNos") ?? "").split(","), { logistics: String(fd.get("logistics") ?? "") });
   revalidatePath(`/admin/orders/${id}`);
   redirect(`/admin/orders/${id}?merge=${encodeURIComponent(r.message)}`);
 }

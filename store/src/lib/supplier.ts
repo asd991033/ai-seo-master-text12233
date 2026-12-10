@@ -127,8 +127,11 @@ export async function sendMergedToSupplier(orderNos: string[], opts: { logistics
   const missing = nos.filter((_, i) => !orders[i]);
   if (missing.length) return { ok: false, message: `找不到訂單：${missing.join("、")}` };
   const list = orders as OrderRow[];
-  const bad = list.filter((o) => !o.paid || o.status === "cancelled" || o.supplierOrderId);
-  if (bad.length) return { ok: false, message: `這些訂單還沒付款、已取消或已經送過 HiCustom：${bad.map((o) => o.orderNo).join("、")}` };
+  // 已經送過、但在 HiCustom 是錯誤單（未付款、不會生產，例如物流方式不可用）的訂單也可以合併；舊的錯誤單要到 HiCustom 後台刪除
+  const replaceable = (o: OrderRow) => !o.supplierOrderId || o.supplierStatus === -1;
+  const bad = list.filter((o) => !o.paid || o.status === "cancelled" || !replaceable(o));
+  if (bad.length) return { ok: false, message: `這些訂單還沒付款、已取消，或已經在 HiCustom 建立正常訂單：${bad.map((o) => o.orderNo).join("、")}` };
+  const oldIds = [...new Set(list.map((o) => o.supplierOrderId).filter((x): x is string => !!x))];
   const norm = (o: OrderRow) => [o.country, o.region, o.city, o.address, o.postcode, o.contactName].map((x) => (x ?? "").toLowerCase().replace(/[\s,.，。#-]/g, "")).join("|");
   const diff = list.filter((o) => norm(o) !== norm(list[0]));
   if (diff.length) return { ok: false, message: `收件人或地址和 ${list[0].orderNo} 不同，不能合併：${diff.map((o) => o.orderNo).join("、")}` };
@@ -148,12 +151,13 @@ export async function sendMergedToSupplier(orderNos: string[], opts: { logistics
     const remark = `合併訂單：${list.map((o) => o.orderNo).join("、")}${list.some((o) => o.note) ? `；${list.map((o) => o.note).filter(Boolean).join("；")}` : ""}`.slice(0, 200);
     const res = await createOrder({
       ...(logistics ? { logistics_company_name: logistics } : {}),
-      order_items: lines, out_order_id: `${first.orderNo}-M`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark,
+      order_items: lines, out_order_id: `${first.orderNo}-M${(first.supplierAttempts ?? 0) + 1}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark,
       order_time: fmt(first.createdAt), payment_time: fmt(first.createdAt), ...(overseas ? {} : { subtotal: sum((o) => o.goodsTotal + o.printTotal), shipping_amount: sum((o) => o.shippingFee), grand_total: sum((o) => o.total) }),
       address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: first.contactName, lastname: "", email: first.contactEmail },
     });
     const cost = res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}，${list.length} 張合併）` : null;
-    const msg = noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || `已和 ${list.map((o) => o.orderNo).join("、")} 合併成一張 HiCustom 訂單，請到 HiCustom 後台完成付款後才會開始生產`;
+    const old = oldIds.length ? `；之前的錯誤單 ${oldIds.join("、")} 請到 HiCustom 後台刪除，以免重複` : "";
+    const msg = (noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || `已和 ${list.map((o) => o.orderNo).join("、")} 合併成一張 HiCustom 訂單，請到 HiCustom 後台完成付款後才會開始生產`) + old;
     for (const o of list) {
       await db.update(schema.orders).set({ supplierOrderId: res.order_id, supplierStatus: res.status, supplierSyncedAt: now(), supplierAttempts: (o.supplierAttempts ?? 0) + 1, supplierLogisticsTried: logistics ? [logistics] : [], supplierCost: cost, supplierNote: msg }).where(eq(schema.orders.id, o.id));
     }
