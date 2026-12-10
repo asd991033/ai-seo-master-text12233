@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
 import { stripeEnabled } from "@/lib/stripe";
@@ -14,11 +14,32 @@ import { paypalEnabled } from "@/lib/paypal";
 import { ecpayEnabled } from "@/lib/ecpay";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
+import { ReorderButton } from "@/components/ReorderButton";
+import type { LineQuote } from "@/lib/pricing";
 import { OrderReviews } from "@/components/Reviews";
 import { orderReviewState } from "@/lib/reviews";
 import { payInfoCopy, payInfoRows } from "@/lib/payinfo-mail";
 
 export const dynamic = "force-dynamic";
+
+/** 未付款訂單放回購物車用的品項（印刷位置取自下單時的報價快照） */
+async function reorderItems(items: (typeof schema.orderItems.$inferSelect)[]) {
+  const ids = [...new Set(items.map((i) => i.productId))];
+  const prods = ids.length ? await db.select({ id: schema.products.id, slug: schema.products.slug, active: schema.products.active }).from(schema.products).where(inArray(schema.products.id, ids)) : [];
+  const out = [];
+  for (const it of items) {
+    const p = prods.find((x) => x.id === it.productId);
+    const q = (it.breakdown as { quote?: LineQuote } | null)?.quote;
+    if (!p?.active || !q) return null;
+    out.push({
+      productId: p.id, slug: p.slug, sku: it.sku, name: it.name, image: it.previewUrl, colorName: it.colorName, sizeName: it.sizeName, qty: it.qty,
+      prints: (q.prints ?? []).map(({ positionCode, areaCode, methodCode, colors }) => ({ positionCode, areaCode, methodCode, colors })),
+      ...(it.designId ? { designId: it.designId, previewUrl: it.previewUrl ?? undefined } : {}),
+      ...(it.artworkUrl ? { artworkUrl: it.artworkUrl } : {}),
+    });
+  }
+  return out;
+}
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ orderNo: string }>; searchParams: Promise<{ new?: string; paid?: string; key?: string; review?: string }> }) {
   await initMarket();
@@ -32,6 +53,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const guest = !(await getUser()), k = keyQs(order, "&");
   const items = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id));
   const reviewItems = await orderReviewState(order, items);
+  const market = await initMarket();
+  const again = !order.paid && order.market === market.code && !(order.refundedAmount ?? 0) ? await reorderItems(items) : null;
   const isNew = sp.new === "1", paidBack = sp.paid === "1";
   const stripe = marketOf(order.market).payment === "stripe", mainPay = stripe ? stripeEnabled() : ecpayEnabled(), paypal = paypalEnabled(order.currency), canPay = mainPay || paypal;
   return (
@@ -79,6 +102,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           adsSendTo={process.env.GADS_ID && process.env.GADS_PURCHASE_LABEL ? `${process.env.GADS_ID}/${process.env.GADS_PURCHASE_LABEL}` : null}
           items={items.map((i) => ({ item_id: i.sku, item_name: i.name, quantity: i.qty, price: i.unitPrice }))} />
       )}
+      {again && <ReorderButton items={again} label={t.order.reorder} note={t.order.reorderNote} />}
       <OrderDetail order={order} items={items} />
       <OrderReviews orderNo={order.orderNo} accessKey={sp.key && order.accessKey ? order.accessKey : null} defaultName={order.contactName} flag={sp.review} items={reviewItems} />
     </div>

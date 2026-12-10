@@ -84,6 +84,7 @@ export function start() {
     try { await (await import("@/lib/oneoff-chatdump")).oneoffChatDump(); } catch (e) { console.error("[chatdump] failed", e); }
     // 美國站 25 個陶瓷馬克杯（運費過高）：全額退款並寄缺貨通知
     try { await (await import("@/lib/oneoff-refund-mug")).oneoffRefundMug(); } catch (e) { console.error("[oneoff-refund-mug] failed", e); }
+    try { await (await import("@/lib/oneoff-qty-mail")).oneoffQtyMail(); } catch (e) { console.error("[oneoff-qty-mail] failed", e); }
   }, 20 * 1000);
 
   // 每天自動清理磁碟：先刪超過 10 天沒下單的設計稿，再刪沒有被任何資料用到的舊上傳圖

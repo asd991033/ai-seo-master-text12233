@@ -252,7 +252,7 @@ export default function ko(m: Market): Dict {
       agree: "주문 시 확정된 디자인대로 제작되는 것에 동의합니다.", failed: "주문을 완료하지 못했습니다",
     },
     order: {
-      title: "주문", thanks: "감사합니다! 주문이 접수되었습니다.", no: "주문번호", date: "주문일", status: "주문 상태", payOnline: "아직 결제되지 않은 주문입니다", payNow: "지금 결제하기", guestNote: "비회원으로 주문하셨어요. 이 페이지를 북마크하거나 링크를 저장해 두시면 나중에 주문 상태와 운송장 번호를 확인할 수 있어요.", haveAccount: "회원이신가요? 로그인하시면 주문이 계정에 저장됩니다.", signIn: "로그인", paidOk: "결제가 완료되었습니다. 감사합니다! 지금 시안을 검수하고 있어요.", paidPending: "사이트로 돌아오셨어요. 결제가 정상 처리되었다면 곧 주문 상태가 업데이트됩니다.",
+      title: "주문", thanks: "감사합니다! 주문이 접수되었습니다.", no: "주문번호", date: "주문일", status: "주문 상태", payOnline: "아직 결제되지 않은 주문입니다", payNow: "지금 결제하기", reorder: "장바구니로 되돌려 수량 변경", reorderNote: "수량을 바꾸고 싶으신가요? 이 주문의 상품과 디자인을 장바구니에 다시 담아 수정한 뒤 다시 결제해 주세요. 결제되지 않은 이 주문은 발송되지 않습니다.", guestNote: "비회원으로 주문하셨어요. 이 페이지를 북마크하거나 링크를 저장해 두시면 나중에 주문 상태와 운송장 번호를 확인할 수 있어요.", haveAccount: "회원이신가요? 로그인하시면 주문이 계정에 저장됩니다.", signIn: "로그인", paidOk: "결제가 완료되었습니다. 감사합니다! 지금 시안을 검수하고 있어요.", paidPending: "사이트로 돌아오셨어요. 결제가 정상 처리되었다면 곧 주문 상태가 업데이트됩니다.",
       items: "주문 상품", ship: "배송", tracking: "운송장 번호", carrier: "택배사", trackCta: "배송 조회", trackNote: "배송 조회 정보는 택배사에서 제공하며, 업데이트되기까지 1–2일 정도 걸릴 수 있어요.", paid: "결제 완료", unpaid: "미결제", myOrders: "주문 내역", none: "아직 주문 내역이 없어요.", view: "보기",
       statuses: {
         pending_payment: "결제 대기", reviewing: "시안 검수 중", in_production: "제작 중", shipped: "배송 중", completed: "배송 완료", cancelled: "주문 취소",
