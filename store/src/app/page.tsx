@@ -48,7 +48,11 @@ export default async function Home() {
       <section className="relative overflow-hidden rounded-b-[22px] bg-sand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {/* 手機：圖在上、文字在下，深色商品才不會壓在標題後面看不清楚；桌機維持文字疊在圖的左側 */}
-        <img src="/eg/hero-2.jpg" alt={t.alt.hero} className="block h-[340px] w-full object-cover object-[72%_60%] md:absolute md:inset-0 md:h-full md:object-center" />
+        {/* 手機版依螢幕縮圖（WebP）；桌機寬螢幕用原圖。主視覺是首頁最大的內容，優先下載 */}
+        <picture>
+          <source media="(max-width: 767px)" srcSet={responsive("/eg/hero-2.jpg", [640, 828, 1080]).srcSet} sizes="610px" />
+          <img src="/eg/hero-2.jpg" alt={t.alt.hero} fetchPriority="high" decoding="async" className="block h-[340px] w-full object-cover object-[72%_60%] md:absolute md:inset-0 md:h-full md:object-center" />
+        </picture>
         <div className="container-x relative flex flex-col justify-end pt-7 pb-10 md:min-h-[640px] md:pt-32 md:pb-16">
           <h1 className="max-w-[560px] text-[38px] leading-[1.12] md:text-[52px]">{t.home.title}</h1>
           <p className="mt-4 max-w-[400px] text-[15px] leading-relaxed">{t.home.lead}</p>
