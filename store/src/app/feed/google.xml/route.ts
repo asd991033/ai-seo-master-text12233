@@ -1,4 +1,5 @@
 import { and, eq, like, sql } from "drizzle-orm";
+import { overseasAllowedSql } from "@/lib/overseas";
 import { db, schema } from "@/db";
 import { site } from "@/config/site";
 import { siteOrigin } from "@/lib/ecpay";
@@ -29,7 +30,7 @@ async function feed(req: Request, m: Market) {
     .from(schema.products)
     .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
     // 海外站只放能寄送海外的 HiCustom 商品（與網站上架的一致）
-    .where(m.code === "tw" ? eq(schema.products.active, true) : and(eq(schema.products.active, true), like(schema.products.sku, "HC-%")));
+    .where(m.code === "tw" ? eq(schema.products.active, true) : and(eq(schema.products.active, true), like(schema.products.sku, "HC-%"), overseasAllowedSql()));
   const d = digitsOf(m.currency), fix = (n: number) => n.toFixed(d);
   const price = (twd: number) => fix(toLocal(twd, m));
   // 運費：滿額免運的商品直接標 0；送達天數（出貨後）換成 Google 的運送時間欄位

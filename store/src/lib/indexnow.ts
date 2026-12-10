@@ -1,4 +1,5 @@
 import "server-only";
+import { overseasBlocked } from "@/lib/overseas";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -29,7 +30,7 @@ async function snapshot(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const p of products) {
     const { slug, name, summary, description, material, sizeText, images, colors, sizes, sampleImage, categoryId } = p;
-    out[`${p.sku.startsWith("HC-") ? "all" : "tw"}|/products/${slug}`] = h([name, summary, description, material, sizeText, images, colors, sizes, sampleImage, categoryId, (p as { realPhotos?: unknown }).realPhotos]);
+    out[`${p.sku.startsWith("HC-") && !overseasBlocked(p.name, p.material) ? "all" : "tw"}|/products/${slug}`] = h([name, summary, description, material, sizeText, images, colors, sizes, sampleImage, categoryId, (p as { realPhotos?: unknown }).realPhotos]);
   }
   for (const c of cats) out[`all|/products?category=${encodeURIComponent(c.slug)}`] = h([c, products.filter((p) => p.categoryId === c.id).map((p) => p.slug).sort()]);
   for (const d of dps) { const { id: _id, sort: _s, ...rest } = d as typeof d & { id: number }; out[`all|/designs/${d.slug}`] = h(rest); }

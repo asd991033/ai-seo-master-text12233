@@ -7,6 +7,7 @@ import { marketReady } from "@/lib/market-ready";
 import { OCCASIONS } from "@/config/occasions";
 import { CHARACTERS } from "@/config/characters";
 import { coverFor } from "@/lib/covers";
+import { overseasBlocked } from "@/lib/overseas";
 
 /**
  * Sitemap 依國家站拆檔：/sitemap.xml 是索引，/sitemaps/{cc}.xml 是各國家的網址。
@@ -27,11 +28,13 @@ const max = (xs: (number | undefined)[]) => xs.reduce<number | undefined>((a, b)
 async function entriesFor(): Promise<{ common: Entry[]; posts: { market: string; entry: Entry }[] }> {
   const base = baseUrl();
   const [products, cats, posts, dps] = await Promise.all([
-    db.select({ sku: schema.products.sku, slug: schema.products.slug, images: schema.products.images, sample: schema.products.sampleImage, categoryId: schema.products.categoryId, createdAt: schema.products.createdAt }).from(schema.products).where(eq(schema.products.active, true)),
+    db.select({ id: schema.products.id, sku: schema.products.sku, name: schema.products.name, material: schema.products.material, slug: schema.products.slug, images: schema.products.images, sample: schema.products.sampleImage, categoryId: schema.products.categoryId, createdAt: schema.products.createdAt }).from(schema.products).where(eq(schema.products.active, true)),
     db.select({ id: schema.categories.id, slug: schema.categories.slug, parentId: schema.categories.parentId }).from(schema.categories),
     db.select({ slug: schema.posts.slug, updatedAt: schema.posts.updatedAt, market: schema.posts.market }).from(schema.posts).where(eq(schema.posts.published, true)),
-    db.select({ slug: schema.designProducts.slug, cover: schema.designProducts.coverImage, occ: schema.designProducts.occasions, createdAt: schema.designProducts.createdAt }).from(schema.designProducts).where(eq(schema.designProducts.active, true)),
+    db.select({ productId: schema.designProducts.productId, slug: schema.designProducts.slug, cover: schema.designProducts.coverImage, occ: schema.designProducts.occasions, createdAt: schema.designProducts.createdAt }).from(schema.designProducts).where(eq(schema.designProducts.active, true)),
   ]);
+  // 海外站下架的商品（陶瓷馬克杯）做成的設計款，只留在台灣站的網站地圖
+  const blockedIds = new Set(products.filter((p) => overseasBlocked(p.name, p.material)).map((p) => p.id));
   const img = (u: unknown) => (typeof u === "string" && u ? (u.startsWith("/") ? base + u : u) : undefined);
   // 分類頁的更新時間 = 分類（含子分類）裡最新商品的上架時間
   const inCat = (id: number) => { const kids = new Set([id, ...cats.filter((c) => c.parentId === id).map((c) => c.id)]); return max(products.filter((p) => p.categoryId != null && kids.has(p.categoryId)).map((p) => p.createdAt)); };
@@ -48,8 +51,8 @@ async function entriesFor(): Promise<{ common: Entry[]; posts: { market: string;
     { path: "/about", priority: 0.3, changefreq: "yearly" },
     { path: "/returns", priority: 0.3, changefreq: "yearly" },
     ...cats.map((c) => ({ path: `/products?category=${encodeURIComponent(c.slug)}`, priority: 0.7, changefreq: "weekly", lastmod: inCat(c.id) })),
-    ...dps.map((d) => ({ path: `/designs/${d.slug}`, priority: 0.6, changefreq: "weekly", image: img(d.cover), lastmod: d.createdAt })),
-    ...products.map((p) => ({ path: `/products/${p.slug}`, priority: 0.6, changefreq: "weekly", image: img(coverFor(p.sku, p.sample) ?? (p.images as string[] | null)?.[0]), lastmod: p.createdAt, twOnly: !p.sku.startsWith("HC-") })),
+    ...dps.map((d) => ({ path: `/designs/${d.slug}`, priority: 0.6, changefreq: "weekly", image: img(d.cover), lastmod: d.createdAt, twOnly: blockedIds.has(d.productId) })),
+    ...products.map((p) => ({ path: `/products/${p.slug}`, priority: 0.6, changefreq: "weekly", image: img(coverFor(p.sku, p.sample) ?? (p.images as string[] | null)?.[0]), lastmod: p.createdAt, twOnly: !p.sku.startsWith("HC-") || overseasBlocked(p.name, p.material) })),
   ];
   const blogTime = new Map<string, number>();
   for (const p of posts) blogTime.set(p.market, Math.max(blogTime.get(p.market) ?? 0, p.updatedAt));
