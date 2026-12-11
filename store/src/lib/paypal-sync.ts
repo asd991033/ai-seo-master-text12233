@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gt, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendOrderToSupplier } from "@/lib/supplier";
-import { capturePaypalOrder, getPaypalOrder, paypalConfig, paypalValue, type PaypalOrder } from "@/lib/paypal";
+import { capturePaypalOrder, getPaypalOrder, paypalAmountMatches, paypalConfig, type PaypalOrder } from "@/lib/paypal";
 import { trackPaid } from "@/lib/on-paid";
 
 /**
@@ -16,7 +16,7 @@ async function markPaid(order: Order, pp: PaypalOrder): Promise<boolean> {
   const unit = pp.purchase_units?.[0];
   const cap = unit?.payments?.captures?.find((c) => c.status === "COMPLETED") ?? unit?.payments?.captures?.find((c) => c.status === "PENDING");
   if (pp.status !== "COMPLETED" || !cap) return false;
-  if (cap.amount.currency_code !== order.currency || cap.amount.value !== paypalValue(order.total, order.currency)) {
+  if (cap.amount.currency_code !== order.currency || !paypalAmountMatches(cap.amount.value, order.total, order.currency)) {
     console.error("[paypal] amount mismatch", order.orderNo, cap.amount, order.total, order.currency);
     return false;
   }

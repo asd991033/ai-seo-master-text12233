@@ -20,6 +20,11 @@ export const paypalSupports = (currency: string) => CURRENCIES.includes(currency
 export const paypalEnabled = (currency: string) => !!paypalConfig() && paypalSupports(currency);
 /** 金額字串：沒有小數的幣別四捨五入成整數，其他固定兩位小數 */
 export const paypalValue = (amount: number, currency: string) => (ZERO_DECIMAL.includes(currency.toUpperCase()) ? String(Math.round(amount)) : amount.toFixed(2));
+/** PayPal 回傳的金額是否等於訂單金額。比數值而不是字串：無小數幣別 PayPal 會回「349.00」，我們送的是「349」 */
+export const paypalAmountMatches = (value: string, amount: number, currency: string) => {
+  const got = Number(value), want = Number(paypalValue(amount, currency));
+  return Number.isFinite(got) && Math.abs(got - want) < 0.005;
+};
 
 let cached: { token: string; exp: number } | null = null;
 async function token(): Promise<string> {
