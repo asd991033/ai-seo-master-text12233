@@ -23,7 +23,14 @@ export async function POST(req: Request) {
   // 模擬付款（綠界後台的測試按鈕）只在測試環境接受
   const simulated = p.SimulatePaid === "1";
   if (p.RtnCode === "1" && (!simulated || cfg.stage) && Number(p.TradeAmt) === Math.round(order.total)) {
-    if (!order.paid) {
+    if (!order.paid && order.status === "cancelled") {
+      // 已取消的訂單（例如請客人重新下單、舊單作廢）又被客人用先前取得的超商代碼／ATM 帳號付款：
+      // 記下已收款，但不送供應商生產、不改狀態，留給後台人工決定退款或恢復，避免和新訂單重複生產
+      await db.update(schema.orders)
+        .set({ paid: true, paidAt: Math.floor(Date.now() / 1000), paymentMethod: `ecpay:${p.PaymentType ?? ""}`.slice(0, 60), paymentRef: (p.TradeNo ?? "").slice(0, 40), merchantTradeNo: (p.MerchantTradeNo ?? "").slice(0, 40) || null, supplierNote: "⚠ 這張訂單已取消，但客人仍完成付款（綠界）。未送供應商，請確認是否與新訂單重複，再退款或恢復訂單。" })
+        .where(eq(schema.orders.id, order.id));
+      console.error("[ecpay] payment received for cancelled order", order.orderNo);
+    } else if (!order.paid) {
       await db.update(schema.orders)
         .set({ paid: true, paidAt: Math.floor(Date.now() / 1000), paymentMethod: `ecpay:${p.PaymentType ?? ""}`.slice(0, 60), paymentRef: (p.TradeNo ?? "").slice(0, 40), merchantTradeNo: (p.MerchantTradeNo ?? "").slice(0, 40) || null, status: order.status === "pending_payment" ? "reviewing" : order.status })
         .where(eq(schema.orders.id, order.id));
