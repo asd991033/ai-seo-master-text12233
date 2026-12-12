@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
 import { localPhone } from "@/config/markets";
+import { hcText } from "@/lib/hc-text";
 import { HC_STATUS, HicustomError, createOrder, getOrder, recentOrders, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -30,7 +31,7 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
   const overseas = order.country !== "TW";
   // 台灣地址：線上客服下單時縣市、區可能分開存在 city／region，地址欄只有路名，要合併再判斷
   const twFull = [order.city, order.region].filter((x) => x && !order.address.replace(/臺/g, "台").includes(x.replace(/臺/g, "台"))).join("") + order.address;
-  const addr = overseas ? { region: order.region || order.city || "", city: order.city || "", street: order.address, postcode: order.postcode ?? "" } : (parseTwAddress(order.address, postcode || order.postcode) ?? parseTwAddress(twFull, postcode || order.postcode));
+  const addr = overseas ? { region: hcText(order.region || order.city), city: hcText(order.city), street: hcText(order.address), postcode: hcText(order.postcode) } : (parseTwAddress(order.address, postcode || order.postcode) ?? parseTwAddress(twFull, postcode || order.postcode));
   if (!addr) { await note(id, `無法從收件地址「${order.address}」判斷縣市與鄉鎮市區。請填正確的郵遞區號（3 碼即可）再送出，或把地址改成「縣市＋鄉鎮市區＋路名」的格式（例：台北市信義區市府路1號）`); return done(); }
   const zip = postcode || order.postcode || addr.postcode;
   if (!zip) { await note(id, "請填寫郵遞區號再送出"); return done(); }
@@ -52,7 +53,7 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
       ...(logistics ? { logistics_company_name: logistics } : {}),
       order_items: lines, out_order_id: `${order.orderNo}${suffix}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: (order.note ?? "").slice(0, 200),
       order_time: fmt(order.createdAt), payment_time: fmt(order.createdAt), ...(overseas ? {} : { subtotal: order.goodsTotal + order.printTotal, shipping_amount: order.shippingFee, grand_total: order.total }),
-      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: order.contactName, lastname: "", email: order.contactEmail },
+      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: overseas ? hcText(order.contactName) : order.contactName, lastname: "", email: order.contactEmail },
     });
     const triedNow = logistics ? [...tried.filter((x) => x !== logistics), logistics] : tried;
     await db.update(schema.orders).set({
