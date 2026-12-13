@@ -51,7 +51,12 @@ async function call<T>(method: "GET" | "POST", pathname: string, opts: { query?:
   let j: { code?: number; msg?: string; data?: T } | null = null;
   try { j = JSON.parse(text); } catch { /* 非 JSON 代表路徑或服務異常 */ }
   if (!j) throw new HicustomError(`HiCustom 回應異常（${r.status}）`);
-  if (j.code !== 200) throw new HicustomError(j.msg || `HiCustom 錯誤 ${j.code}`, j.code);
+  if (j.code !== 200) {
+    // HiCustom 常只回「请求失败」：加上是哪一步（gallery 上傳圖、product 合成商品、order 建立訂單）與代碼，方便判斷
+    const step = pathname.replace(/^\/api\/v1\//, "").split("/")[0];
+    if (method === "POST") console.error(`[hicustom] ${step} failed`, j.code, (j.msg ?? "").slice(0, 200), text.slice(0, 500));
+    throw new HicustomError(`${j.msg || "HiCustom 錯誤"}（${step}，代碼 ${j.code ?? r.status}）`, j.code);
+  }
   return j.data as T;
 }
 

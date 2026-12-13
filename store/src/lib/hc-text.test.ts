@@ -11,3 +11,10 @@ test("hcText turns CJK / math dashes into ASCII hyphen", () => {
   assert.equal(hcText("  a　b  "), "a b");
   assert.equal(hcText(null), "");
 });
+
+test("emoji are removed before sending to HiCustom", async () => {
+  const { noEmoji } = await import("./hc-text");
+  assert.equal(noEmoji("謝謝😊 杯墊要2個❤️"), "謝謝 杯墊要2個");
+  assert.equal(noEmoji("宜蘭市中山路1號"), "宜蘭市中山路1號");
+  assert.equal(hcText("白鳥1丁目🏠1−2"), "白鳥1丁目1-2");
+});

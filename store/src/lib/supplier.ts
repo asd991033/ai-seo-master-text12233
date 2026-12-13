@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
 import { localPhone } from "@/config/markets";
-import { hcText } from "@/lib/hc-text";
+import { hcText, noEmoji } from "@/lib/hc-text";
 import { HC_STATUS, HicustomError, createOrder, getOrder, recentOrders, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -51,9 +51,9 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
     for (const l of lines) l.out_item_id = `${l.out_item_id}${suffix}`;
     const res = await createOrder({
       ...(logistics ? { logistics_company_name: logistics } : {}),
-      order_items: lines, out_order_id: `${order.orderNo}${suffix}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: (order.note ?? "").slice(0, 200),
+      order_items: lines, out_order_id: `${order.orderNo}${suffix}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: noEmoji(order.note).slice(0, 200),
       order_time: fmt(order.createdAt), payment_time: fmt(order.createdAt), ...(overseas ? {} : { subtotal: order.goodsTotal + order.printTotal, shipping_amount: order.shippingFee, grand_total: order.total }),
-      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: overseas ? hcText(order.contactName) : order.contactName, lastname: "", email: order.contactEmail },
+      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: noEmoji(addr.street), postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: overseas ? hcText(order.contactName) : noEmoji(order.contactName).trim(), lastname: "", email: order.contactEmail },
     });
     const triedNow = logistics ? [...tried.filter((x) => x !== logistics), logistics] : tried;
     await db.update(schema.orders).set({
@@ -149,12 +149,12 @@ export async function sendMergedToSupplier(orderNos: string[], opts: { logistics
     const fmt = (ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 19).replace("T", " ");
     const logistics = (opts.logistics ?? "").trim().slice(0, 60) || nextLogistics(overseas ? first.country : null, []) || "";
     const sum = (f: (o: OrderRow) => number) => Math.round(list.reduce((a, o) => a + f(o), 0) * 100) / 100;
-    const remark = `合併訂單：${list.map((o) => o.orderNo).join("、")}${list.some((o) => o.note) ? `；${list.map((o) => o.note).filter(Boolean).join("；")}` : ""}`.slice(0, 200);
+    const remark = noEmoji(`合併訂單：${list.map((o) => o.orderNo).join("、")}${list.some((o) => o.note) ? `；${list.map((o) => o.note).filter(Boolean).join("；")}` : ""}`).slice(0, 200);
     const res = await createOrder({
       ...(logistics ? { logistics_company_name: logistics } : {}),
       order_items: lines, out_order_id: `${first.orderNo}-M${(first.supplierAttempts ?? 0) + 1}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark,
       order_time: fmt(first.createdAt), payment_time: fmt(first.createdAt), ...(overseas ? {} : { subtotal: sum((o) => o.goodsTotal + o.printTotal), shipping_amount: sum((o) => o.shippingFee), grand_total: sum((o) => o.total) }),
-      address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: first.contactName, lastname: "", email: first.contactEmail },
+      address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: noEmoji(first.contactName).trim(), lastname: "", email: first.contactEmail },
     });
     const cost = res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}，${list.length} 張合併）` : null;
     const old = oldIds.length ? `；之前的錯誤單 ${oldIds.join("、")} 請到 HiCustom 後台刪除，以免重複` : "";
