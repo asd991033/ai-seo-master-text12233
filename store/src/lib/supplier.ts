@@ -239,7 +239,9 @@ async function retryNetworkFailures() {
     .where(and(eq(schema.orders.paid, true), isNull(schema.orders.supplierOrderId), eq(schema.orders.status, "reviewing")));
   let n = 0;
   for (const r of rows) {
-    if (!NETWORK.test(r.note ?? "") || retriesOf(r.note) >= MAX_AUTO_RETRY || now() - (r.syncedAt ?? 0) < 20 * 60) continue;
+    // 卡在「送單處理中…」超過 30 分鐘：送到一半服務重啟或斷線，標記沒清掉，也當成可重送
+    const stuck = r.note === CLAIM && now() - (r.syncedAt ?? 0) > 30 * 60;
+    if ((!NETWORK.test(r.note ?? "") && !stuck) || retriesOf(r.note) >= MAX_AUTO_RETRY || now() - (r.syncedAt ?? 0) < 20 * 60) continue;
     const tries = retriesOf(r.note) + 1;
     // 建立訂單時斷線，HiCustom 可能其實已經收到：先找有沒有這張訂單（沒取消的），有就直接接上，不重複建立
     const [o] = await db.select({ orderNo: schema.orders.orderNo }).from(schema.orders).where(eq(schema.orders.id, r.id));
