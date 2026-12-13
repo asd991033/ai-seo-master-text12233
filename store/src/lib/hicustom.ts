@@ -71,6 +71,9 @@ export const productTypeInfo = (id: number) => call<ProductTypeInfo>("GET", `/ap
  *  2. 整面不透明的圖（滿版設計）轉成高品質 JPEG，檔案通常只剩原本的一兩成
  *  3. 有透明區域的圖維持 PNG（透明處不能變成白色），但用最高壓縮重新存檔（瀏覽器輸出的 PNG 幾乎沒壓縮）
  */
+/** 上傳 HiCustom 的印刷檔上限（實測 6MB 可以、22MB 會被斷線） */
+const MAX_UPLOAD = 15 * 1024 * 1024;
+
 export async function shrinkPrintFile(data: Buffer, target?: { width: number; height: number }): Promise<{ data: Buffer; ext: "png" | "jpg"; type: string }> {
   const keep = { data, ext: "png" as const, type: "image/png" };
   try {
@@ -88,7 +91,15 @@ export async function shrinkPrintFile(data: Buffer, target?: { width: number; he
       const jpg = await base().flatten({ background: "#ffffff" }).jpeg({ quality: 93, chromaSubsampling: "4:4:4" }).toBuffer();
       if (jpg.length < data.length || resize) return { data: jpg, ext: "jpg", type: "image/jpeg" };
     }
-    const png = await base().png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
+    let png = await base().png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
+    // 有透明的大圖（例如整面印的毛毯）壓完仍可能有 20MB 以上，HiCustom 收不下會直接斷線（fetch failed）：
+    // 等比例縮小到 15MB 以內（最多三次）。大尺寸布品縮小後解析度仍足夠印刷
+    let w = resize ? tw : W, h = resize ? th : H;
+    for (let i = 0; i < 3 && png.length > MAX_UPLOAD && w > 2000; i++) {
+      const k = Math.sqrt((MAX_UPLOAD * 0.9) / png.length);
+      w = Math.round(w * k); h = Math.round(h * k);
+      png = await sharp(data, { limitInputPixels: false }).resize({ width: w, height: h, fit: "fill" }).png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
+    }
     return png.length < data.length || resize ? { data: png, ext: "png", type: "image/png" } : keep;
   } catch (e) {
     console.error("[hicustom] shrink failed, uploading original", e);
