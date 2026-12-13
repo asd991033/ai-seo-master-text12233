@@ -88,6 +88,7 @@ export function start() {
     try { await (await import("@/lib/oneoff-paypal-recheck")).oneoffPaypalRecheck(); } catch (e) { console.error("[oneoff-paypal-recheck] failed", e); }
     try { await (await import("@/lib/oneoff-jp-addr")).oneoffJpAddr(); } catch (e) { console.error("[oneoff-jp-addr] failed", e); }
     try { await (await import("@/lib/oneoff-jp-relink")).oneoffJpRelink(); } catch (e) { console.error("[oneoff-jp-relink] failed", e); }
+    try { await (await import("@/lib/oneoff-vn-blanket")).oneoffVnBlanket(); } catch (e) { console.error("[oneoff-vn-blanket] failed", e); }
   }, 20 * 1000);
 
   // 每天自動清理磁碟：先刪超過 10 天沒下單的設計稿，再刪沒有被任何資料用到的舊上傳圖
