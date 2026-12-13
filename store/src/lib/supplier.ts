@@ -227,10 +227,11 @@ export async function sendPendingToSupplier() {
 }
 
 /**
- * 連不上 HiCustom（逾時、網路斷線）是暫時性的：每次定時工作自動再送一次，最多 6 次，
+ * 連不上 HiCustom（逾時、網路斷線）或 HiCustom 回「请求失败」「超出当前接口请求频率」（限流）是暫時性的：
+ * 每次定時工作自動再送一次（先找 HiCustom 有沒有其實已建立的單，有就接上不重建），最多 6 次，
  * 每次失敗會在原因後面記「已自動重試 n 次」；超過次數就留給人工按「送到 HiCustom」。
  */
-const NETWORK = /^連不上 HiCustom/;
+const NETWORK = /^(連不上 HiCustom|请求失败|超出当前接口请求频率)/;
 const MAX_AUTO_RETRY = 6;
 export const retriesOf = (note: string | null) => Number(/已自動重試 (\d+) 次/.exec(note ?? "")?.[1] ?? 0);
 async function retryNetworkFailures() {
