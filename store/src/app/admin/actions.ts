@@ -35,6 +35,16 @@ export async function updateOrder(fd: FormData) {
   revalidatePath(`/admin/orders/${id}`);
 }
 
+/** EZ WAY 申報：店家聯絡過客人、確認已申報後手動標記（或取消標記） */
+export async function markEzway(fd: FormData) {
+  await requireAdmin();
+  const id = num(fd.get("id"));
+  if (!id) return;
+  const done = fd.get("done") === "1";
+  await db.update(schema.orders).set({ ezwayDoneAt: done ? Math.floor(Date.now() / 1000) : null }).where(eq(schema.orders.id, id));
+  revalidatePath(`/admin/orders/${id}`);
+}
+
 export async function toggleProduct(fd: FormData) {
   await requireAdmin();
   const id = num(fd.get("id"));

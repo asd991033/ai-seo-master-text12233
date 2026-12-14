@@ -15,6 +15,8 @@ import { ecpayEnabled } from "@/lib/ecpay";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
 import { ReorderButton } from "@/components/ReorderButton";
+import { EzwayCard } from "@/components/EzwayCard";
+import { needsEzway } from "@/lib/ezway-mail";
 import type { LineQuote } from "@/lib/pricing";
 import { OrderReviews } from "@/components/Reviews";
 import { orderReviewState } from "@/lib/reviews";
@@ -101,6 +103,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           value={order.total} shipping={order.shippingFee} currency={order.currency}
           adsSendTo={process.env.GADS_ID && process.env.GADS_PURCHASE_LABEL ? `${process.env.GADS_ID}/${process.env.GADS_PURCHASE_LABEL}` : null}
           items={items.map((i) => ({ item_id: i.sku, item_name: i.name, quantity: i.qty, price: i.unitPrice }))} />
+      )}
+      {order.paid && needsEzway(order) && ["in_production", "shipped"].includes(order.status) && (
+        <EzwayCard orderNo={order.orderNo} accessKey={sp.key && order.accessKey ? order.accessKey : null} shipped={order.status === "shipped"} done={!!order.ezwayDoneAt} />
       )}
       {again && <ReorderButton items={again} label={t.order.reorder} note={t.order.reorderNote} />}
       <OrderDetail order={order} items={items} />

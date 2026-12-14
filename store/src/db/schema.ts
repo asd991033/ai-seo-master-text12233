@@ -279,6 +279,15 @@ export const orders = sqliteTable("orders", {
   trackingCarrier: text("tracking_carrier"),
   /** 出貨通知信寄出的時間（每張訂單只寄一次） */
   shipMailAt: integer("ship_mail_at"),
+  /**
+   * EZ WAY（易利委）報關申報：寄台灣的跨境包裹要收件人在 App 按「申報相符」，否則會被海關退回。
+   * 出貨後寄教學信（ezwayMailAt）、24 小時沒確認再提醒（ezwayRemindAt）、客人按「我已完成申報」（ezwayDoneAt）、
+   * 48 小時仍沒確認就寄信通知店家去聯絡客人（ezwayAlertAt）
+   */
+  ezwayMailAt: integer("ezway_mail_at"),
+  ezwayRemindAt: integer("ezway_remind_at"),
+  ezwayDoneAt: integer("ezway_done_at"),
+  ezwayAlertAt: integer("ezway_alert_at"),
   /** 郵遞區號（送單給供應商時必填） */
   postcode: text("postcode"),
   /** 訂單專屬連結的鑰匙：沒登入的訪客用「訂單網址 + key」查看與付款 */

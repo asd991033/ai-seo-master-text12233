@@ -34,6 +34,12 @@ export function start() {
       const { sendShipNotices } = await import("@/lib/ship-notify");
       const notified = await sendShipNotices();
       if (notified) console.log(`[ship-mail] sent ${notified} shipping notice(s)`);
+      // EZ WAY 報關申報：寄台灣的跨境訂單出貨後寄教學信、24 小時提醒、48 小時通知店家
+      try {
+        const { runEzway } = await import("@/lib/ezway");
+        const ez = await runEzway();
+        if (ez.notices || ez.reminders || ez.alerts) console.log(`[ezway] notices ${ez.notices}, reminders ${ez.reminders}, store alerts ${ez.alerts}`);
+      } catch (e) { console.error("[ezway] job failed", e); }
       // IndexNow：商品／設計款／文章有變動就通知 Bing 等搜尋引擎（只送變動的網址）
       const { syncIndexNow } = await import("@/lib/indexnow");
       const pinged = await syncIndexNow();

@@ -5,7 +5,8 @@ import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
-import { attachDesign, deleteOrder, refundOrder, updateOrder } from "../../actions";
+import { attachDesign, deleteOrder, markEzway, refundOrder, updateOrder } from "../../actions";
+import { needsEzway } from "@/lib/ezway-mail";
 import { refundChannel } from "@/lib/refund";
 import { mergeToSupplier, sendToSupplier, syncSupplier } from "../../supplier-actions";
 import { HC_STATUS, hicustomEnabled } from "@/lib/hicustom";
@@ -46,6 +47,21 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
       </form>
       {!order.paid && (
         <p className="mb-6 rounded-lg bg-sand px-3 py-2 text-xs text-mute" data-testid="remind-info">未付款提醒信：已寄 {order.remindCount} 封{order.remindAt ? `（上一封 ${fmtDate(order.remindAt)}）` : ""}{order.remindStopped && "・客戶已要求停止提醒"}{order.overdueAt && <span className="text-danger">・{fmtDate(order.overdueAt)} 起逾期未付，不再寄提醒</span>}</p>
+      )}
+      {order.paid && needsEzway(order) && (
+        <div className={`mb-6 flex flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-xs ${order.ezwayDoneAt ? "bg-forest/10" : order.ezwayAlertAt ? "bg-danger/10 text-danger" : "bg-sand text-mute"}`} data-testid="ezway-info">
+          <span>
+            <b>EZ WAY 申報：</b>
+            {order.ezwayDoneAt ? `已完成（${fmtDate(order.ezwayDoneAt)}）`
+              : order.ezwayMailAt ? <>未確認・教學信 {fmtDate(order.ezwayMailAt)}{order.ezwayRemindAt ? `・提醒信 ${fmtDate(order.ezwayRemindAt)}` : ""}{order.ezwayAlertAt ? `・${fmtDate(order.ezwayAlertAt)} 已通知店家，請聯絡客人 ${order.contactPhone}` : ""}</>
+              : order.status === "shipped" ? "出貨後下一輪定時工作會寄教學信" : "出貨後會自動寄教學信給客人"}
+          </span>
+          <form action={markEzway} className="ml-auto">
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="done" value={order.ezwayDoneAt ? "0" : "1"} />
+            <button className="rounded-full border border-line bg-white px-3 py-1 text-ink hover:border-ink">{order.ezwayDoneAt ? "取消標記" : "標記已完成申報"}</button>
+          </form>
+        </div>
       )}
       <div className="card mb-8 grid gap-x-6 gap-y-1.5 p-4 text-xs sm:grid-cols-2" data-testid="order-source">
         <div className="font-bold text-sm sm:col-span-2">來源</div>
