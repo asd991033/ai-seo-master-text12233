@@ -16,11 +16,14 @@ type Order = {
 /** 需要 EZ WAY 申報的訂單：寄台灣、由供應商從海外出貨 */
 export const needsEzway = (o: { country: string; supplierOrderId: string | null }) => o.country === "TW" && !!o.supplierOrderId;
 
+/** 核對提醒：EZ WAY 通知的寄件人、提單號碼不一定是本店的名稱與物流單號，避免客人以為是詐騙不敢按 */
+export const EZWAY_NOTE = "EZ WAY 通知是由報關的物流公司送出：寄件人可能顯示物流公司或海外工廠的名稱（不會是 Kindmark），提單號碼也可能和物流單號不同。只要品名、數量和你訂的商品相符，就可以放心按「申報相符」。";
+
 /** 申報步驟（信件與訂單頁共用） */
 export const EZWAY_STEPS = [
   "在 App Store 或 Google Play 搜尋並下載「EZ WAY 易利委」。",
   "用這張訂單的收件人手機號碼註冊，並完成實名認證（姓名需和收件人相同）。",
-  "包裹到台灣報關時，App 會跳出通知，打開後按「申報相符」。",
+  "包裹到台灣報關時，App 會跳出通知，核對品名與數量後按「申報相符」。",
   "完成後回到訂單頁按「我已完成 EZ WAY 申報」，讓我們知道。",
 ];
 
@@ -49,11 +52,12 @@ export function ezwayMail(o: Order, origin: string, brand: string, kind: "notice
 ${facts.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;color:#777;white-space:nowrap">${k}</td><td style="padding:8px 0;font-weight:600;word-break:break-all">${esc(v)}</td></tr>`).join("")}</table>
 <p style="margin:0 0 8px;font-size:15px;font-weight:700">申報步驟</p>
 <ol style="margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.8">${EZWAY_STEPS.map((s) => `<li style="margin-bottom:6px">${esc(s)}</li>`).join("")}</ol>
-<p style="margin:0 0 18px;font-size:13px;color:#777;line-height:1.7">已經註冊過 EZ WAY 的話，只要在收到通知後按「申報相符」即可。註冊的手機號碼和姓名需和收件資料一致，海關才配對得到。</p>
+<p style="margin:0 0 10px;font-size:13px;color:#777;line-height:1.7">${esc(EZWAY_NOTE)}</p>
+<p style="margin:0 0 18px;font-size:13px;color:#777;line-height:1.7">已經註冊過 EZ WAY 的話，只要在收到通知後按「申報相符」即可。註冊的手機號碼和姓名需和收件資料一致，才收得到通知。</p>
 <p style="margin:0 0 8px;text-align:center"><a href="${esc(url)}" style="display:inline-block;background:#111111;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:999px">完成後按這裡回報</a></p>
 <p style="margin:14px 0 0;font-size:13px;color:#777;line-height:1.6;text-align:center">有任何問題，直接回覆這封信就可以。</p>
 </div></div></body></html>`;
-  const text = [`${name} 你好，`, "", lead, "", ...facts.map(([k, v]) => `${k}：${v}`), "", "申報步驟：", ...EZWAY_STEPS.map((s, i) => `${i + 1}. ${s}`), "", "已經註冊過 EZ WAY 的話，只要在收到通知後按「申報相符」即可。註冊的手機號碼和姓名需和收件資料一致。", "", `完成後到訂單頁回報：${url}`, "", "有任何問題，直接回覆這封信就可以。"].join("\n");
+  const text = [`${name} 你好，`, "", lead, "", ...facts.map(([k, v]) => `${k}：${v}`), "", "申報步驟：", ...EZWAY_STEPS.map((s, i) => `${i + 1}. ${s}`), "", EZWAY_NOTE, "", "已經註冊過 EZ WAY 的話，只要在收到通知後按「申報相符」即可。註冊的手機號碼和姓名需和收件資料一致，才收得到通知。", "", `完成後到訂單頁回報：${url}`, "", "有任何問題，直接回覆這封信就可以。"].join("\n");
   return { subject, html, text, url };
 }
 

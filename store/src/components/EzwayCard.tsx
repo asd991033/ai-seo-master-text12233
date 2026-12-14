@@ -1,4 +1,4 @@
-import { EZWAY_STEPS } from "@/lib/ezway-mail";
+import { EZWAY_NOTE, EZWAY_STEPS } from "@/lib/ezway-mail";
 
 /** 訂單頁：寄台灣的跨境訂單，教客人完成 EZ WAY 報關申報，並讓客人回報已完成 */
 export function EzwayCard({ orderNo, accessKey, shipped, done }: { orderNo: string; accessKey: string | null; shipped: boolean; done: boolean }) {
@@ -12,6 +12,7 @@ export function EzwayCard({ orderNo, accessKey, shipped, done }: { orderNo: stri
       <ol className="mt-3 list-decimal space-y-1.5 pl-5 leading-relaxed">
         {EZWAY_STEPS.map((s) => <li key={s}>{s}</li>)}
       </ol>
+      <p className="mt-3 text-xs leading-relaxed text-mute">{EZWAY_NOTE}</p>
       {shipped && (
         <form action="/api/ezway" method="post" className="mt-4">
           <input type="hidden" name="orderNo" value={orderNo} />
