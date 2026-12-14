@@ -45,7 +45,7 @@ export default function da(m: Market): Dict {
         { h: "5. Annullering af en ordre", p: [
           "Du kan annullere med fuld refusion efter betaling, så længe produktionen ikke er gået i gang.",
           "Når en ordre er i produktion (status “I produktion”), er materialerne disponeret, og den kan ikke længere annulleres eller ændres.",
-          "Hvis du har brug for at ændre dit motiv eller dine valg, så kontakt os hurtigst muligt efter betalingen.",
+          "Når ordren er betalt, går den direkte i produktion, og motiv og valg kan ikke længere ændres, så tjek layoutet før betaling. En ubetalt ordre kan du lægge tilbage i kurven fra ordresiden, rette og bestille igen.",
         ] },
         { h: "6. Refusion", p: [
           "Refusion sker til den oprindelige betalingsmetode. Refusion til kort vises normalt inden for 5–10 hverdage, afhængigt af din kortudsteder.",

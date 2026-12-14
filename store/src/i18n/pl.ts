@@ -51,7 +51,7 @@ export default function pl(m: Market): Dict {
         { h: "5. Anulowanie zamówienia", p: [
           "Po opłaceniu możesz anulować zamówienie z pełnym zwrotem pieniędzy, dopóki nie rozpoczęła się produkcja.",
           "Gdy zamówienie jest w produkcji (status „W produkcji”), materiały zostały już przygotowane i nie można go anulować ani zmienić.",
-          "Jeśli chcesz zmienić projekt lub opcje, skontaktuj się z nami jak najszybciej po opłaceniu zamówienia.",
+          "Po opłaceniu zamówienie od razu trafia do produkcji i nie można już zmienić projektu ani opcji, dlatego sprawdź układ przed zapłatą. Nieopłacone zamówienie możesz ze strony zamówienia przenieść z powrotem do koszyka, poprawić i zamówić ponownie.",
         ] },
         { h: "6. Zwrot pieniędzy", p: [
           "Zwrot następuje tą samą metodą płatności, której użyto przy zakupie. Zwrot na kartę pojawia się zwykle w ciągu 5–10 dni roboczych, w zależności od wydawcy karty.",

@@ -45,7 +45,7 @@ export default function nb(m: Market): Dict {
         { h: "5. Avbestilling", p: [
           "Du kan avbestille etter betaling og få full refusjon så lenge produksjonen ikke har startet.",
           "Når en bestilling er i produksjon (status «I produksjon»), er materialene tatt i bruk, og den kan ikke lenger avbestilles eller endres.",
-          "Hvis du må endre designet eller valgene dine, kontakt oss så snart som mulig etter betaling.",
+          "Når bestillingen er betalt, går den rett i produksjon, og design og valg kan ikke lenger endres, så sjekk oppsettet før du betaler. En ubetalt bestilling kan du legge tilbake i handlekurven fra bestillingssiden, endre og bestille på nytt.",
         ] },
         { h: "6. Refusjon", p: [
           "Refusjon gjøres til den opprinnelige betalingsmåten. Refusjon til kort tar vanligvis 5–10 virkedager før den vises, avhengig av kortutstederen din.",

@@ -45,7 +45,7 @@ export default function ptBR(m: Market): Dict {
         { h: "5. Cancelamento de pedido", p: [
           "Você pode cancelar com reembolso integral após o pagamento, desde que a produção ainda não tenha começado.",
           "Quando o pedido entra em produção (status “Em produção”), os materiais já foram comprometidos e ele não pode mais ser cancelado ou alterado.",
-          "Se precisar alterar a sua arte ou as opções, entre em contato o quanto antes após o pagamento.",
+          "Depois de pago, o pedido vai direto para a produção e a arte e as opções não podem mais ser alteradas, então confira o layout antes de pagar. Um pedido não pago pode voltar ao carrinho pela página do pedido, ser alterado e feito de novo.",
         ] },
         { h: "6. Reembolsos", p: [
           "Os reembolsos são feitos no mesmo meio de pagamento utilizado. Estornos no cartão costumam levar de 5 a 10 dias úteis para aparecer, dependendo do emissor do seu cartão.",

@@ -45,7 +45,7 @@ export default function idLang(m: Market): Dict {
         { h: "5. Membatalkan pesanan", p: [
           "Kamu dapat membatalkan pesanan dengan refund penuh setelah membayar, selama produksi belum dimulai.",
           "Setelah pesanan masuk produksi (status “Sedang diproduksi”), bahan sudah digunakan sehingga pesanan tidak dapat lagi dibatalkan atau diubah.",
-          "Jika kamu perlu mengubah desain atau pilihan, hubungi kami secepatnya setelah membayar.",
+          "Setelah dibayar, pesanan langsung masuk produksi dan desain serta pilihan tidak bisa diubah lagi, jadi periksa tata letak sebelum membayar. Pesanan yang belum dibayar bisa dikembalikan ke keranjang dari halaman pesanan, diubah, lalu dipesan ulang.",
         ] },
         { h: "6. Refund", p: [
           "Refund dikembalikan ke metode pembayaran awal. Refund kartu biasanya muncul dalam 5–10 hari kerja, tergantung bank penerbit kartumu.",

@@ -45,7 +45,7 @@ export default function en(m: Market): Dict {
         { h: "5. Cancelling an order", p: [
           "You can cancel for a full refund after payment as long as production has not started.",
           "Once an order is in production (status “In production”), materials have been committed and it can no longer be cancelled or changed.",
-          "If you need to change your artwork or options, please contact us as soon as possible after paying.",
+          "Once paid, the order goes straight to production and the artwork and options can no longer be changed, so please check the layout before paying. For an unpaid order, use \"Back to cart\" on the order page, make your changes and order again.",
         ] },
         { h: "6. Refunds", p: [
           "Refunds are made to the original payment method. Card refunds usually take 5–10 working days to appear, depending on your card issuer.",

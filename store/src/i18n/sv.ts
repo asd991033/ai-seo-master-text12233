@@ -45,7 +45,7 @@ export default function sv(m: Market): Dict {
         { h: "5. Avbeställa en order", p: [
           "Du kan avbeställa mot full återbetalning efter betalning så länge tillverkningen inte har påbörjats.",
           "När en order är i produktion (status ”I produktion”) har material tagits i anspråk och den kan inte längre avbeställas eller ändras.",
-          "Om du behöver ändra ditt motiv eller dina val, kontakta oss så snart som möjligt efter betalningen.",
+          "När beställningen är betald går den direkt till produktion och motiv och val kan inte längre ändras, så kontrollera layouten innan du betalar. En obetald beställning kan du lägga tillbaka i varukorgen från ordersidan, ändra och beställa igen.",
         ] },
         { h: "6. Återbetalningar", p: [
           "Återbetalning sker till det ursprungliga betalningssättet. Återbetalningar till kort syns normalt inom 5–10 arbetsdagar, beroende på din kortutgivare.",

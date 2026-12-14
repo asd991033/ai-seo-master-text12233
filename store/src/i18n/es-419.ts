@@ -45,7 +45,7 @@ export default function es419(m: Market): Dict {
         { h: "5. Cancelar un pedido", p: [
           "Puedes cancelar tu pedido después del pago y recibir el reembolso total siempre que no haya comenzado la producción.",
           "Cuando un pedido entra en producción (estado «En producción»), los materiales ya están comprometidos y no se puede cancelar ni modificar.",
-          "Si necesitas cambiar tu diseño o las opciones, contáctanos lo antes posible después de pagar.",
+          "Una vez pagado, el pedido pasa directo a producción y ya no se pueden cambiar el diseño ni las opciones, así que revisa el diseño antes de pagar. Si el pedido aún no está pagado, puedes volver a ponerlo en el carrito desde la página del pedido, cambiarlo y pedir de nuevo.",
         ] },
         { h: "6. Reembolsos", p: [
           "Los reembolsos se hacen con el mismo método de pago que usaste. Los reembolsos a tarjeta suelen tardar entre 5 y 10 días hábiles en reflejarse, según el banco emisor de tu tarjeta.",

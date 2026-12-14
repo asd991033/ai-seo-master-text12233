@@ -45,7 +45,7 @@ export default function ptPT(m: Market): Dict {
         { h: "5. Cancelamento de encomendas", p: [
           "Pode cancelar com reembolso total após o pagamento, desde que a produção ainda não tenha começado.",
           "Quando a encomenda entra em produção (estado “Em produção”), os materiais já foram afetos e a encomenda deixa de poder ser cancelada ou alterada.",
-          "Se precisar de alterar o seu design ou as opções, contacte-nos o mais rapidamente possível após o pagamento.",
+          "Depois de paga, a encomenda segue diretamente para produção e o design e as opções já não podem ser alterados, por isso confirme o layout antes de pagar. Uma encomenda não paga pode voltar ao carrinho a partir da página da encomenda, ser alterada e feita de novo.",
         ] },
         { h: "6. Reembolsos", p: [
           "Os reembolsos são feitos para o mesmo meio de pagamento utilizado. Os estornos no cartão costumam demorar entre 5 e 10 dias úteis a aparecer, consoante o emissor do seu cartão.",

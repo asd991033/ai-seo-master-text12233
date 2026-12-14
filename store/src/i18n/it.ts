@@ -45,7 +45,7 @@ export default function it(m: Market): Dict {
         { h: "5. Annullare un ordine", p: [
           "Puoi annullare l'ordine dopo il pagamento e ottenere il rimborso completo finché la produzione non è iniziata.",
           "Quando un ordine è in produzione (stato “In produzione”), i materiali sono già stati impegnati e l'ordine non può più essere annullato né modificato.",
-          "Se devi cambiare la grafica o le opzioni, contattaci il prima possibile dopo il pagamento.",
+          "Una volta pagato, l'ordine va direttamente in produzione e grafica e opzioni non possono più essere modificate: controlla il layout prima di pagare. Un ordine non pagato può essere rimesso nel carrello dalla pagina dell'ordine, modificato e riordinato.",
         ] },
         { h: "6. Rimborsi", p: [
           "I rimborsi vengono effettuati sullo stesso metodo di pagamento utilizzato. I rimborsi su carta compaiono di solito entro 5–10 giorni lavorativi, a seconda dell'emittente della carta.",

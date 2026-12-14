@@ -45,7 +45,7 @@ export default function fr(m: Market): Dict {
         { h: "5. Annuler une commande", p: [
           "Après paiement, vous pouvez annuler votre commande et être intégralement remboursé tant que la production n’a pas commencé.",
           "Une fois la commande en production (statut « En production »), les matières sont engagées et la commande ne peut plus être annulée ni modifiée.",
-          "Si vous devez modifier votre visuel ou vos options, contactez-nous le plus tôt possible après le paiement.",
+          "Une fois payée, la commande part directement en production : le visuel et les options ne peuvent plus être modifiés, vérifiez donc la mise en page avant de payer. Une commande non payée peut être remise dans le panier depuis la page de commande, modifiée puis recommandée.",
         ] },
         { h: "6. Remboursements", p: [
           "Les remboursements sont effectués sur le moyen de paiement d’origine. Un remboursement par carte apparaît généralement sous 5 à 10 jours ouvrés, selon votre banque.",

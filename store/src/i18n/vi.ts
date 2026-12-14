@@ -45,7 +45,7 @@ export default function vi(m: Market): Dict {
         { h: "5. Hủy đơn hàng", p: [
           "Bạn có thể hủy đơn và được hoàn tiền toàn bộ sau khi thanh toán, miễn là đơn hàng chưa bắt đầu sản xuất.",
           "Khi đơn hàng đã vào sản xuất (trạng thái “Đang sản xuất”), nguyên vật liệu đã được sử dụng nên đơn hàng không thể hủy hoặc thay đổi nữa.",
-          "Nếu cần thay đổi thiết kế hoặc tùy chọn, bạn vui lòng liên hệ với chúng tôi càng sớm càng tốt sau khi thanh toán.",
+          "Sau khi thanh toán, đơn hàng được chuyển ngay vào sản xuất và không thể thay đổi thiết kế hay tùy chọn nữa, vì vậy hãy kiểm tra bố cục trước khi thanh toán. Đơn chưa thanh toán có thể đưa lại vào giỏ từ trang đơn hàng, chỉnh sửa rồi đặt lại.",
         ] },
         { h: "6. Hoàn tiền", p: [
           "Tiền được hoàn về phương thức thanh toán ban đầu. Với thẻ, khoản hoàn tiền thường hiển thị sau 5–10 ngày làm việc, tùy theo ngân hàng phát hành thẻ của bạn.",

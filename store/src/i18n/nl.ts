@@ -45,7 +45,7 @@ export default function nl(m: Market): Dict {
         { h: "5. Een bestelling annuleren", p: [
           "Na betaling kun je annuleren met volledige terugbetaling, zolang de productie nog niet is gestart.",
           "Zodra een bestelling in productie is (status “In productie”), zijn de materialen ingezet en kan de bestelling niet meer worden geannuleerd of gewijzigd.",
-          "Wil je je ontwerp of opties wijzigen? Neem dan zo snel mogelijk na het betalen contact met ons op.",
+          "Na betaling gaat de bestelling direct in productie en kunnen ontwerp en opties niet meer worden gewijzigd, dus controleer de opmaak vóór het betalen. Een onbetaalde bestelling kun je via de bestelpagina terugzetten in je winkelwagen, aanpassen en opnieuw bestellen.",
         ] },
         { h: "6. Terugbetalingen", p: [
           "Terugbetalingen gaan via de oorspronkelijke betaalmethode. Terugbetalingen op een creditcard zijn doorgaans binnen 5–10 werkdagen zichtbaar, afhankelijk van je kaartuitgever.",

@@ -45,7 +45,7 @@ export default function de(m: Market): Dict {
         { h: "5. Bestellung stornieren", p: [
           "Nach der Zahlung kannst du gegen volle Erstattung stornieren, solange die Produktion noch nicht begonnen hat.",
           "Sobald eine Bestellung in Produktion ist (Status „In Produktion“), ist das Material bereits eingeplant und sie kann nicht mehr storniert oder geändert werden.",
-          "Wenn du dein Motiv oder deine Optionen ändern möchtest, kontaktiere uns bitte so schnell wie möglich nach der Zahlung.",
+          "Nach der Zahlung geht die Bestellung direkt in die Produktion; Motiv und Optionen können dann nicht mehr geändert werden. Bitte prüfe das Layout vor der Zahlung. Eine unbezahlte Bestellung kannst du über die Bestellseite zurück in den Warenkorb legen, ändern und neu bestellen.",
         ] },
         { h: "6. Erstattungen", p: [
           "Erstattungen erfolgen über die ursprüngliche Zahlungsart. Bei Kartenzahlungen dauert es je nach kartenausgebender Bank in der Regel 5–10 Werktage, bis die Gutschrift sichtbar ist.",
