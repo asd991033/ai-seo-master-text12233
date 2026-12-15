@@ -8,7 +8,7 @@ import { sendMergedToSupplier, sendOrderToSupplier, syncOrderFromSupplier } from
 export async function sendToSupplier(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id")) || 0;
-  if (id) await sendOrderToSupplier(id, { postcode: String(fd.get("postcode") ?? ""), logistics: String(fd.get("logistics") ?? ""), manual: true });
+  if (id) await sendOrderToSupplier(id, { postcode: String(fd.get("postcode") ?? ""), logistics: String(fd.get("logistics") ?? ""), idNo: String(fd.get("idNo") ?? ""), manual: true });
   revalidatePath(`/admin/orders/${id}`);
 }
 

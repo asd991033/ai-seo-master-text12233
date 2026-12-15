@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMarket, useMoney, useT } from "@/market/client";
 import { useCart } from "@/lib/cart";
 import { prefillKey, type CheckoutPrefill } from "@/lib/checkout-prefill";
+import { validTwId } from "@/lib/tw-id";
 import { ItemThumb, ShippingPicker, TotalsBox, useCartQuote } from "./CartView";
 
 type Defaults = { name: string; phone: string; email: string; company: string; taxId: string };
@@ -19,6 +20,7 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
   // 寄送國家（可在運送方式那一區改）：台灣用台灣地址格式，其他國家填城市、州／省與郵遞區號
   const dest = q.data?.zoneCode ?? market.country, destTW = dest === "TW";
   const destName = q.data?.zones.find((z) => z.code === dest)?.name ?? market.countryName;
+  const zh = market.locale === "zh-TW";
   const clear = useCart((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +60,14 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.currentTarget));
+    // 寄台灣：身分證字號先在前端檢查，打錯就不送出
+    if (destTW && !validTwId(fd.recipientIdNo)) {
+      setError(zh ? "身分證字號格式或檢查碼不正確，請再確認一次（例：A123456789）" : "The Taiwan ID / ARC number looks wrong. Please check it (e.g. A123456789).");
+      return;
+    }
     setSubmitting(true);
     setError(null);
-    const fd = Object.fromEntries(new FormData(e.currentTarget));
     // 電話存成國際格式（國碼 + 號碼）
     const contactPhone = intlPhone(String(fd.phoneCode ?? market.dial), String(fd.phoneNumber ?? ""));
     metaUser({ email: String(fd.contactEmail ?? ""), phone: contactPhone });
@@ -104,6 +111,7 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                   <p className="font-bold">⚠ 寄台灣請先確認：收件人要能用「EZ WAY 易利委」報關申報</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     <li>收件人姓名請填<strong>真實姓名</strong>，要和 EZ WAY 實名認證的姓名相同（不要填暱稱、英文名或公司名）。</li>
+                    <li>請填<strong>收件人的身分證字號</strong>（外籍人士填居留證號），只用於這張訂單的報關。</li>
                     <li>手機號碼請填<strong>已註冊 EZ WAY 的號碼</strong>；還沒註冊的話，請先下載「EZ WAY 易利委」App 用這支手機完成實名認證。</li>
                     <li>包裹到台灣報關時 App 會跳通知，請按「申報相符」；姓名或手機對不上、沒有申報，包裹會被海關退回。</li>
                   </ul>
@@ -114,6 +122,7 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     <li>Enter the recipient&apos;s <strong>legal full name</strong>, exactly as verified in the EZ WAY (易利委) app.</li>
                     <li>Enter a <strong>Taiwan mobile number registered in EZ WAY</strong>.</li>
+                    <li>Enter the recipient&apos;s <strong>Taiwan ID or ARC number</strong>; it is used only for this parcel&apos;s customs declaration.</li>
                     <li>When the parcel clears customs, the recipient must confirm the declaration in the app, or customs will return it.</li>
                   </ul>
                 </>
@@ -131,6 +140,12 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                 <input name="phoneNumber" type="tel" inputMode="tel" required defaultValue={phone0.number} autoComplete="tel-national" pattern="[0-9 \-]{6,15}" className="input min-w-0 flex-1" />
               </span>
             </label>
+            {destTW && (
+              <label className="block">
+                <span className="label">{zh ? "收件人身分證字號（報關用）" : "Recipient's Taiwan ID / ARC No. (customs)"}</span>
+                <input name="recipientIdNo" required maxLength={10} defaultValue={pre?.recipientIdNo} placeholder="A123456789" autoComplete="off" autoCapitalize="characters" spellCheck={false} pattern="[A-Za-z][1289A-Da-d][0-9]{8}" title={zh ? "1 個英文字母＋9 碼，例：A123456789" : "1 letter + 9 characters, e.g. A123456789"} className="input uppercase" data-testid="recipient-id-input" />
+              </label>
+            )}
             {field("contactEmail", t.checkout.email, { required: true, def: defaults.email, type: "email", auto: "email" })}
             {field("company", t.checkout.company, { def: defaults.company, auto: "organization" })}
             {market.code === "tw" && destTW && field("taxId", t.checkout.taxId, { def: defaults.taxId })}

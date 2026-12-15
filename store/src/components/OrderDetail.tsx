@@ -14,7 +14,7 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded-full px-3 py-1 text-xs font-medium ${tone}`}>{t.order.statuses[status] ?? status}</span>;
 }
 
-export function OrderDetail({ order, items, extra }: { order: Order; items: Item[]; extra?: (item: Item) => React.ReactNode }) {
+export function OrderDetail({ order, items, extra, fullId = false }: { order: Order; items: Item[]; extra?: (item: Item) => React.ReactNode; fullId?: boolean }) {
   // 金額一律用下單當時的幣別顯示
   const fmtMoney = (n: number) => money(n, order.currency);
   const rows: [string, number][] = [
@@ -79,6 +79,8 @@ export function OrderDetail({ order, items, extra }: { order: Order; items: Item
           )}
           <div className="border-t border-line pt-3 text-mute">
             <div className="text-ink">{order.contactName}　{order.contactPhone}</div>
+            {/* 身分證字號：客人看到的只顯示前後幾碼，後台顯示完整 */}
+            {order.recipientIdNo && <div data-testid="recipient-id">{fullId ? order.recipientIdNo : `${order.recipientIdNo.slice(0, 2)}******${order.recipientIdNo.slice(-2)}`}</div>}
             <div>{order.contactEmail}</div>
             {order.company && <div>{order.company}{order.taxId && `（${order.taxId}）`}</div>}
             <div>{[order.address, order.city, order.region, order.postcode].filter(Boolean).join(order.country === "TW" ? " " : ", ")}</div>

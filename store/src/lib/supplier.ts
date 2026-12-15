@@ -1,4 +1,5 @@
 import "server-only";
+import { nameWithId, normTwId, validTwId } from "./tw-id";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
@@ -11,7 +12,7 @@ const note = (id: number, text: string) => db.update(schema.orders).set({ suppli
 
 /** 把一張訂單送到 HiCustom：上傳印刷圖 → 合成定製產品 → 建立訂單。失敗時把原因記在訂單上 */
 const CLAIM = "送單處理中…";
-export async function sendOrderToSupplier(id: number, opts: { postcode?: string; logistics?: string; manual?: boolean } = {}) {
+export async function sendOrderToSupplier(id: number, opts: { postcode?: string; logistics?: string; idNo?: string; manual?: boolean } = {}) {
   // 先標記「處理中」再開始：綠界可能重複通知，避免同一張訂單被送兩次。後台手動送單不受這個標記限制
   if (!opts.manual) {
     const claimed = await db.update(schema.orders).set({ supplierNote: CLAIM, supplierSyncedAt: now() })
@@ -36,6 +37,13 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
   const zip = postcode || order.postcode || addr.postcode;
   if (!zip) { await note(id, "請填寫郵遞區號再送出"); return done(); }
   if (postcode && postcode !== order.postcode) await db.update(schema.orders).set({ postcode }).where(eq(schema.orders.id, id));
+  // 後台手動送單時可補填／更正收件人身分證字號
+  const idNo = normTwId(opts.idNo);
+  if (!overseas && idNo && idNo !== order.recipientIdNo) {
+    if (!validTwId(idNo)) { await note(id, `身分證字號「${idNo}」格式或檢查碼不對，請確認後再送出`); return done(); }
+    await db.update(schema.orders).set({ recipientIdNo: idNo }).where(eq(schema.orders.id, id));
+    order.recipientIdNo = idNo;
+  }
 
   try {
     const lines = await itemLines(order, overseas);
@@ -53,7 +61,7 @@ export async function sendOrderToSupplier(id: number, opts: { postcode?: string;
       ...(logistics ? { logistics_company_name: logistics } : {}),
       order_items: lines, out_order_id: `${order.orderNo}${suffix}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark: noEmoji(order.note).slice(0, 200),
       order_time: fmt(order.createdAt), payment_time: fmt(order.createdAt), ...(overseas ? {} : { subtotal: order.goodsTotal + order.printTotal, shipping_amount: order.shippingFee, grand_total: order.total }),
-      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: noEmoji(addr.street), postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: overseas ? hcText(order.contactName) : noEmoji(order.contactName).trim(), lastname: "", email: order.contactEmail },
+      address: { country: order.country, region: addr.region, city: addr.city, area: "", street: noEmoji(addr.street), postcode: zip, mobile_phone: overseas ? order.contactPhone.replace(/\s/g, "") : localPhone(order.contactPhone, "+886"), firstname: overseas ? hcText(order.contactName) : nameWithId(noEmoji(order.contactName), order.recipientIdNo), lastname: "", email: order.contactEmail },
     });
     const triedNow = logistics ? [...tried.filter((x) => x !== logistics), logistics] : tried;
     await db.update(schema.orders).set({
@@ -133,7 +141,7 @@ export async function sendMergedToSupplier(orderNos: string[], opts: { logistics
   const bad = list.filter((o) => !o.paid || o.status === "cancelled" || !replaceable(o));
   if (bad.length) return { ok: false, message: `這些訂單還沒付款、已取消，或已經在 HiCustom 建立正常訂單：${bad.map((o) => o.orderNo).join("、")}` };
   const oldIds = [...new Set(list.map((o) => o.supplierOrderId).filter((x): x is string => !!x))];
-  const norm = (o: OrderRow) => [o.country, o.region, o.city, o.address, o.postcode, o.contactName].map((x) => (x ?? "").toLowerCase().replace(/[\s,.，。#-]/g, "")).join("|");
+  const norm = (o: OrderRow) => [o.country, o.region, o.city, o.address, o.postcode, o.contactName, o.recipientIdNo].map((x) => (x ?? "").toLowerCase().replace(/[\s,.，。#-]/g, "")).join("|");
   const diff = list.filter((o) => norm(o) !== norm(list[0]));
   if (diff.length) return { ok: false, message: `收件人或地址和 ${list[0].orderNo} 不同，不能合併：${diff.map((o) => o.orderNo).join("、")}` };
   const cfg = hicustomConfig();
@@ -154,7 +162,7 @@ export async function sendMergedToSupplier(orderNos: string[], opts: { logistics
       ...(logistics ? { logistics_company_name: logistics } : {}),
       order_items: lines, out_order_id: `${first.orderNo}-M${(first.supplierAttempts ?? 0) + 1}`, store_id: cfg.storeId, ...(overseas ? {} : { currency_code: 11 }), remark,
       order_time: fmt(first.createdAt), payment_time: fmt(first.createdAt), ...(overseas ? {} : { subtotal: sum((o) => o.goodsTotal + o.printTotal), shipping_amount: sum((o) => o.shippingFee), grand_total: sum((o) => o.total) }),
-      address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: noEmoji(first.contactName).trim(), lastname: "", email: first.contactEmail },
+      address: { country: first.country, region: addr.region, city: addr.city, area: "", street: addr.street, postcode: zip, mobile_phone: overseas ? first.contactPhone.replace(/\s/g, "") : localPhone(first.contactPhone, "+886"), firstname: overseas ? noEmoji(first.contactName).trim() : nameWithId(noEmoji(first.contactName), first.recipientIdNo), lastname: "", email: first.contactEmail },
     });
     const cost = res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}，${list.length} 張合併）` : null;
     const old = oldIds.length ? `；之前的錯誤單 ${oldIds.join("、")} 請到 HiCustom 後台刪除，以免重複` : "";

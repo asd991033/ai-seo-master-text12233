@@ -1,4 +1,5 @@
 import "server-only";
+import { normTwId, validTwId } from "@/lib/tw-id";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { localize, moneyFmt, type Market } from "@/config/markets";
@@ -107,12 +108,12 @@ export const TOOL_DECLARATIONS = [
     country: { type: "STRING", description: "Destination country as a 2-letter ISO code (TW, JP, US, HK…) when the customer wants it shipped to a country other than this store's own. Shipping is then priced for that country." },
     artwork_url: { type: "STRING", description: "Image from create_artwork or the customer's uploaded photo/logo (/files/uploads/...)." }, text: { type: "STRING", description: "Text to print, if any." },
     design_id: { type: "STRING", description: "The confirmed layout from preview_layout ([design: ID] in the customer's message). Required for products that can be designed online." },
-    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" },
+    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING" }, id_number: { type: "STRING", description: "Shipping to Taiwan only (required there): the recipient's Taiwan national ID number (身分證字號, e.g. A123456789) or ARC number for foreigners; used for customs. Ask the customer for it." }, 
     postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING" }, note: { type: "STRING", description: "ONLY logistics notes: per-size quantity breakdown, wanted delivery date. NEVER design changes (colours, text, size, position, recolouring the artwork): those must already be in the confirmed layout, because the factory prints the confirmed layout exactly and does not read notes." },
     confirm: { type: "BOOLEAN", description: "false = quote only; true = create the order (only after the customer agreed to the summary)." },
   }, required: ["sku", "qty"] } },
   { name: "fill_checkout", description: "Save the customer's contact and delivery details so the checkout form is filled in for them. Only use details the customer gave in this chat. The customer still reviews the order and pays on the checkout page.", parameters: { type: "OBJECT", properties: {
-    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING", description: "Taiwan company tax ID (統一編號), optional." },
+    name: { type: "STRING" }, phone: { type: "STRING" }, email: { type: "STRING" }, company: { type: "STRING" }, tax_id: { type: "STRING", description: "Taiwan company tax ID (統一編號), optional." }, id_number: { type: "STRING", description: "Shipping to Taiwan only (required there): the recipient's Taiwan national ID number (身分證字號, e.g. A123456789) or ARC number for foreigners; used for customs. Ask the customer for it." }, 
     postcode: { type: "STRING" }, city: { type: "STRING" }, region: { type: "STRING" }, address: { type: "STRING", description: "Full street address (in Taiwan include city and district)." }, note: { type: "STRING", description: "Order note, e.g. quantities per size or wanted delivery date." },
   } } },
 ];
@@ -469,9 +470,10 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const money2 = moneyFmt(m);
       const itemsTotal = quotes.reduce((a, q) => a + q.total, 0);
       const summary = { layout_confirmed: !!design, product: p.name, ship_to: countryName(shipTo, m.lang), ...(new Set(lines.map((x) => x.colorName)).size > 1 ? {} : { colour: lines[0].colorName }), ...(lines.length > 1 ? { lines: lines.map((x, i) => ({ ...(x.colorName !== lines[0].colorName || new Set(lines.map((y) => y.colorName)).size > 1 ? { colour: x.colorName } : {}), size: x.sizeName, qty: x.qty, unit_price: money2(quotes[i].unitAllIn), line_total: money2(quotes[i].total), ...(multiDesign ? { design: `layout ${[...new Set(lines.map((y) => y.designId))].indexOf(x.designId) + 1}` } : {}) })) } : { size: sizeName, unit_price: money2(l.quote.unitAllIn) }), qty, print: l.labels?.join(" + "), items_total: money2(itemsTotal), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
-      const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20) };
-      const missing = (["name", "phone", "email", "address", ...(shipTo === "TW" ? [] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]);
+      const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20), idNo: shipTo === "TW" ? normTwId(args.id_number) : "" };
+      const missing = (["name", "phone", "email", "address", ...(shipTo === "TW" ? ["idNo"] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]).map((k) => (k === "idNo" ? "id_number (recipient's 身分證字號)" : k));
       if (c0.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c0.email)) missing.push("email (invalid)" as never);
+      if (c0.idNo && !validTwId(c0.idNo)) missing.push("id_number (invalid: the 身分證字號 check digit is wrong — ask the customer to check it)" as never);
       if (args.confirm !== true && args.confirm !== "true") return { ok: true, quote_only: true, summary, missing_details: missing, ...(shipTo === "TW" ? { ezway_reminder: "Shipping to Taiwan: when you ask for or repeat the recipient name and mobile, remind the customer that the name must be their real legal name exactly as verified in the EZ WAY 易利委 app (no nickname / English name / company name) and the mobile must be registered in EZ WAY, or customs returns the parcel." } : {}), never_show: "design IDs / [design: …] codes — call the versions by their description (e.g. 黑底款, 白底款)", next: missing.length ? "Ask for the missing details, show the summary, and get the customer's OK before confirm=true." : "Show the summary and ask the customer to confirm before calling again with confirm=true." };
       if (missing.length) return { ok: false, missing_details: missing };
       const key = `chatorder:${c.who}`, day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -482,7 +484,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       }
       const note = [design ? "" : text ? `${en ? "Text to print" : "印刷文字"}：${text}` : "", S(args.note, 1500), design ? (en ? "(Ordered via online chat; layout confirmed by the customer)" : "（線上客服下單，客戶已確認排版）") : en ? "(Ordered via online chat; please lay out the attached artwork)" : "（線上客服下單，請依附件設計檔排版）"].filter(Boolean).join("\n");
       const phone = c0.phone.startsWith("+") ? c0.phone.replace(/[^\d+ ]/g, "") : intlPhone(m.dial, c0.phone);
-      const r = await placeOrder({ items: lines.map((line) => ({ ...line, designId: line.designId ?? design?.id ?? null, artworkUrl: !line.designId && !design && okArt ? art : null })), contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, note, mode: "air", zoneCode: shipTo }, m, c.tracking ?? {});
+      const r = await placeOrder({ items: lines.map((line) => ({ ...line, designId: line.designId ?? design?.id ?? null, artworkUrl: !line.designId && !design && okArt ? art : null })), contactName: c0.name, contactPhone: phone, contactEmail: c0.email, address: c0.address, postcode: c0.postcode, city: c0.city, region: c0.region, company: c0.company, taxId: c0.taxId, recipientIdNo: c0.idNo, note, mode: "air", zoneCode: shipTo }, m, c.tracking ?? {});
       if (!("orderNo" in r.body)) return { ok: false, error: r.body.error };
       await db.insert(schema.aiUsage).values({ who: key, day, count: 1 }).onConflictDoUpdate({ target: [schema.aiUsage.who, schema.aiUsage.day], set: { count: sql`${schema.aiUsage.count} + 1` } });
       const payTotal = money2(r.body.total);
@@ -543,14 +545,15 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       return { shown: AI_STYLES.map((s) => `${s.id} (${s.zh})`), note: "Buttons are shown; ask them to pick one. They can also describe their own changes. Each creation uses 1 of 5 daily AI designs." };
     }
     case "fill_checkout": {
-      const map: Record<string, [string, number]> = { name: ["name", 60], phone: ["phone", 30], email: ["email", 120], company: ["company", 100], tax_id: ["taxId", 8], postcode: ["postcode", 12], city: ["city", 60], region: ["region", 60], address: ["address", 200], note: ["note", 500] };
+      const map: Record<string, [string, number]> = { name: ["name", 60], phone: ["phone", 30], email: ["email", 120], company: ["company", 100], tax_id: ["taxId", 8], id_number: ["recipientIdNo", 12], postcode: ["postcode", 12], city: ["city", 60], region: ["region", 60], address: ["address", 200], note: ["note", 500] };
       const out: Record<string, string> = {};
       for (const [k, [key, max]] of Object.entries(map)) { const v = S(args[k], max); if (v) out[key] = v; }
       if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return { error: "The email looks invalid; ask the customer again." };
       if (out.phone) out.phone = out.phone.replace(/[^\d+]/g, "");
+      if (out.recipientIdNo) { out.recipientIdNo = normTwId(out.recipientIdNo); if (!validTwId(out.recipientIdNo)) return { error: "The 身分證字號 check digit is wrong; ask the customer to check it." }; }
       if (!Object.keys(out).length) return { error: "nothing to save" };
       c.ui.prefill = { ...(c.ui.prefill ?? {}), ...out };
-      const need = ["name", "phone", "email", "address", ...(m.code === "tw" ? ["postcode"] : ["city", "postcode"])].filter((k) => !out[k]);
+      const need = ["name", "phone", "email", "address", ...(m.code === "tw" ? ["postcode", "recipientIdNo"] : ["city", "postcode"])].filter((k) => !out[k]);
       return { saved: Object.keys(out), still_missing: need, note: "Checkout will be filled in on this device. The customer can still edit everything there." };
     }
     default:

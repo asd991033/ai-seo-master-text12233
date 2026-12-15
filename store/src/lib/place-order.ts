@@ -1,4 +1,5 @@
 import "server-only";
+import { normTwId, validTwId } from "./tw-id";
 import { ecpayEnabled } from "@/lib/ecpay";
 import { randomInt } from "node:crypto";
 import { inArray } from "drizzle-orm";
@@ -44,10 +45,15 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
   const contact = {
     contactName: clip(body.contactName, 80), contactPhone: clip(body.contactPhone, 40), contactEmail: clip(body.contactEmail, 120),
     address: clip(body.address, 300), postcode: (tw ? clip(body.postcode, 10).replace(/\D/g, "") : clip(body.postcode, 12).toUpperCase()) || null,
+    recipientIdNo: tw ? normTwId(body.recipientIdNo) || null : null,
     city: clip(body.city, 80) || null, region: clip(body.region, 80) || null, country: dest, company: clip(body.company, 120) || null, taxId: clip(body.taxId, 20) || null, note: clip(body.note, 2000) || null,
   };
   if (!contact.contactName || !contact.contactPhone || !contact.address || (!tw && (!contact.city || !contact.postcode)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contactEmail)) {
     return { status: 400, body: { error: E.incomplete } };
+  }
+  // 寄台灣：收件人身分證字號必填（報關用）
+  if (tw && !validTwId(contact.recipientIdNo)) {
+    return { status: 400, body: { error: m.locale === "zh-TW" ? "請填寫正確的收件人身分證字號（寄台灣的包裹報關需要）" : "Please enter the recipient's valid Taiwan ID / ARC number (required for Taiwan customs)." } };
   }
   const mode = body.mode === "sea" ? "sea" : "air";
 

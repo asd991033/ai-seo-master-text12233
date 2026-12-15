@@ -257,6 +257,8 @@ export const orders = sqliteTable("orders", {
   refundedAt: integer("refunded_at"),
   refundNote: text("refund_note"),
   contactName: text("contact_name").notNull(),
+  /** 寄台灣的收件人身分證字號（跨境包裹報關用，送供應商時接在姓名後面） */
+  recipientIdNo: text("recipient_id_no"),
   contactPhone: text("contact_phone").notNull(),
   contactEmail: text("contact_email").notNull(),
   company: text("company"),
