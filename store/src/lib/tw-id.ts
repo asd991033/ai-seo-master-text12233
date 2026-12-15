@@ -16,8 +16,24 @@ export function validTwId(raw: unknown): boolean {
   return d.reduce((sum, x, i) => sum + x * w[i], 0) % 10 === 0;
 }
 
-/** 送給供應商的收件人：姓名後面接身分證字號（例：王小明 A123456789） */
-export const nameWithId = (name: string, id: string | null | undefined) => {
-  const n = name.trim(), i = normTwId(id);
+/** 統一編號（8 碼）檢查碼：加權後各位數相加可被 5 整除；第 7 碼是 7 時，加 1 也算對 */
+export function validTaxId(raw: unknown): boolean {
+  const s = String(raw ?? "").normalize("NFKC").replace(/\s/g, "");
+  if (!/^\d{8}$/.test(s)) return false;
+  const w = [1, 2, 1, 2, 1, 2, 4, 1];
+  const sum = s.split("").reduce((a, c, i) => { const p = Number(c) * w[i]; return a + Math.floor(p / 10) + (p % 10); }, 0);
+  return sum % 5 === 0 || (s[6] === "7" && (sum + 1) % 5 === 0);
+}
+
+/** 報關用的證號是公司統編（8 碼數字）還是個人身分證／居留證 */
+export const isCompanyId = (id: string | null | undefined) => /^\d{8}$/.test(id ?? "");
+
+/** 個人身分證／居留證，或公司統編（公司收件） */
+export const validCustomsId = (id: unknown) => (isCompanyId(normTwId(id)) ? validTaxId(id) : validTwId(id));
+
+/** 送給供應商的收件人：個人是「姓名 身分證字號」（王小明 A123456789），公司是「公司名稱 統一編號」（好禮股份有限公司 12345675） */
+export const nameWithId = (name: string, id: string | null | undefined, company?: string | null) => {
+  const i = normTwId(id);
+  const n = (isCompanyId(i) && company?.trim() ? company : name).trim();
   return i && !n.toUpperCase().includes(i) ? `${n} ${i}` : n;
 };

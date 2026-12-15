@@ -80,7 +80,7 @@ export function OrderDetail({ order, items, extra, fullId = false }: { order: Or
           <div className="border-t border-line pt-3 text-mute">
             <div className="text-ink">{order.contactName}　{order.contactPhone}</div>
             {/* 身分證字號：客人看到的只顯示前後幾碼，後台顯示完整 */}
-            {order.recipientIdNo && <div data-testid="recipient-id">{fullId ? order.recipientIdNo : `${order.recipientIdNo.slice(0, 2)}******${order.recipientIdNo.slice(-2)}`}</div>}
+            {order.recipientIdNo && <div data-testid="recipient-id">{fullId || /^\d{8}$/.test(order.recipientIdNo) ? order.recipientIdNo : `${order.recipientIdNo.slice(0, 2)}******${order.recipientIdNo.slice(-2)}`}</div>}
             <div>{order.contactEmail}</div>
             {order.company && <div>{order.company}{order.taxId && `（${order.taxId}）`}</div>}
             <div>{[order.address, order.city, order.region, order.postcode].filter(Boolean).join(order.country === "TW" ? " " : ", ")}</div>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMarket, useMoney, useT } from "@/market/client";
 import { useCart } from "@/lib/cart";
 import { prefillKey, type CheckoutPrefill } from "@/lib/checkout-prefill";
-import { validTwId } from "@/lib/tw-id";
+import { validTaxId, validTwId } from "@/lib/tw-id";
 import { ItemThumb, ShippingPicker, TotalsBox, useCartQuote } from "./CartView";
 
 type Defaults = { name: string; phone: string; email: string; company: string; taxId: string };
@@ -21,12 +21,15 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
   const dest = q.data?.zoneCode ?? market.country, destTW = dest === "TW";
   const destName = q.data?.zones.find((z) => z.code === dest)?.name ?? market.countryName;
   const zh = market.locale === "zh-TW";
+  // 寄台灣：收件人是個人（身分證字號）還是公司（公司名稱＋統一編號）
+  const [asCompany, setAsCompany] = useState(false);
+  const companyTW = destTW && asCompany;
   const clear = useCart((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pre, setPre] = useState<CheckoutPrefill | null>(null);
   useEffect(() => {
-    try { const v = JSON.parse(sessionStorage.getItem(prefillKey(market.code)) ?? "null"); if (v && typeof v === "object") setPre(v); } catch { /* 沒有預填資料 */ }
+    try { const v = JSON.parse(sessionStorage.getItem(prefillKey(market.code)) ?? "null"); if (v && typeof v === "object") { setPre(v); if (v.recipientType === "company") setAsCompany(true); } } catch { /* 沒有預填資料 */ }
   }, [market.code]);
   const defaults: Defaults = { name: pre?.name || base.name, phone: pre?.phone || base.phone, email: pre?.email || base.email, company: pre?.company || base.company, taxId: pre?.taxId || base.taxId };
   // 會員資料裡的電話若已是國際格式就拆開，否則當成本地號碼搭配這個國家站的國碼
@@ -61,8 +64,12 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.currentTarget));
-    // 寄台灣：身分證字號先在前端檢查，打錯就不送出
-    if (destTW && !validTwId(fd.recipientIdNo)) {
+    // 寄台灣：身分證字號／統一編號先在前端檢查，打錯就不送出
+    if (companyTW && !validTaxId(fd.taxId)) {
+      setError(zh ? "統一編號格式或檢查碼不正確，請再確認一次（8 碼數字）" : "The Taiwan business number looks wrong. Please check it (8 digits).");
+      return;
+    }
+    if (destTW && !companyTW && !validTwId(fd.recipientIdNo)) {
       setError(zh ? "身分證字號格式或檢查碼不正確，請再確認一次（例：A123456789）" : "The Taiwan ID / ARC number looks wrong. Please check it (e.g. A123456789).");
       return;
     }
@@ -112,6 +119,7 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     <li>收件人姓名請填<strong>真實姓名</strong>，要和 EZ WAY 實名認證的姓名相同（不要填暱稱、英文名或公司名）。</li>
                     <li>請填<strong>收件人的身分證字號</strong>（外籍人士填居留證號），只用於這張訂單的報關。</li>
+                    <li>寄到公司由公司報關的話，請選「公司收件」，填<strong>公司全名與統一編號</strong>。</li>
                     <li>手機號碼請填<strong>已註冊 EZ WAY 的號碼</strong>；還沒註冊的話，請先下載「EZ WAY 易利委」App 用這支手機完成實名認證。</li>
                     <li>包裹到台灣報關時 App 會跳通知，請按「申報相符」；姓名或手機對不上、沒有申報，包裹會被海關退回。</li>
                   </ul>
@@ -123,10 +131,22 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                     <li>Enter the recipient&apos;s <strong>legal full name</strong>, exactly as verified in the EZ WAY (易利委) app.</li>
                     <li>Enter a <strong>Taiwan mobile number registered in EZ WAY</strong>.</li>
                     <li>Enter the recipient&apos;s <strong>Taiwan ID or ARC number</strong>; it is used only for this parcel&apos;s customs declaration.</li>
+                    <li>If a company receives and declares the parcel, choose &quot;Company&quot; and enter its <strong>full name and business number</strong>.</li>
                     <li>When the parcel clears customs, the recipient must confirm the declaration in the app, or customs will return it.</li>
                   </ul>
                 </>
               )}
+            </div>
+          )}
+          {destTW && (
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={zh ? "收件人身分" : "Recipient type"}>
+              <input type="hidden" name="recipientType" value={companyTW ? "company" : "person"} />
+              {([[false, zh ? "個人收件（身分證字號）" : "Individual (ID number)"], [true, zh ? "公司收件（公司名稱＋統編）" : "Company (name + business no.)"]] as const).map(([v, label]) => (
+                <label key={String(v)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid={v ? "recipient-company" : "recipient-person"}>
+                  <input type="radio" name="recipientKind" checked={asCompany === v} onChange={() => setAsCompany(v)} className="accent-forest" />
+                  {label}
+                </label>
+              ))}
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -140,15 +160,27 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                 <input name="phoneNumber" type="tel" inputMode="tel" required defaultValue={phone0.number} autoComplete="tel-national" pattern="[0-9 \-]{6,15}" className="input min-w-0 flex-1" />
               </span>
             </label>
-            {destTW && (
+            {destTW && !companyTW && (
               <label className="block">
                 <span className="label">{zh ? "收件人身分證字號（報關用）" : "Recipient's Taiwan ID / ARC No. (customs)"}</span>
                 <input name="recipientIdNo" required maxLength={10} defaultValue={pre?.recipientIdNo} placeholder="A123456789" autoComplete="off" autoCapitalize="characters" spellCheck={false} pattern="[A-Za-z][1289A-Da-d][0-9]{8}" title={zh ? "1 個英文字母＋9 碼，例：A123456789" : "1 letter + 9 characters, e.g. A123456789"} className="input uppercase" data-testid="recipient-id-input" />
               </label>
             )}
             {field("contactEmail", t.checkout.email, { required: true, def: defaults.email, type: "email", auto: "email" })}
-            {field("company", t.checkout.company, { def: defaults.company, auto: "organization" })}
-            {market.code === "tw" && destTW && field("taxId", t.checkout.taxId, { def: defaults.taxId })}
+            {companyTW ? (
+              <>
+                {field("company", zh ? "公司名稱（報關用，請填全名）" : "Company name (for customs, full legal name)", { required: true, def: defaults.company, auto: "organization" })}
+                <label className="block">
+                  <span className="label">{zh ? "統一編號（報關用）" : "Taiwan business number (統一編號)"}</span>
+                  <input name="taxId" required maxLength={8} inputMode="numeric" defaultValue={defaults.taxId} placeholder="12345678" pattern="[0-9]{8}" title={zh ? "8 碼數字" : "8 digits"} className="input" data-testid="company-taxid-input" />
+                </label>
+              </>
+            ) : (
+              <>
+                {field("company", t.checkout.company, { def: defaults.company, auto: "organization" })}
+                {market.code === "tw" && destTW && field("taxId", t.checkout.taxId, { def: defaults.taxId })}
+              </>
+            )}
           </div>
           {destTW ? (
             <>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nameWithId, normTwId, validTwId } from "./tw-id";
+import { nameWithId, normTwId, validCustomsId, validTaxId, validTwId } from "./tw-id";
 
 test("台灣身分證字號與居留證號檢查碼", () => {
   assert.equal(validTwId("A123456789"), true);
@@ -21,4 +21,17 @@ test("姓名後面接身分證字號", () => {
   assert.equal(nameWithId(" 王小明 ", null), "王小明");
   assert.equal(nameWithId("王小明 A123456789", "A123456789"), "王小明 A123456789");
   assert.equal(normTwId("a 123-456 789"), "A123456789");
+});
+
+test("公司收件：統一編號檢查碼，送供應商用公司名稱＋統編", () => {
+  assert.equal(validTaxId("22099131"), true); // 台積電
+  assert.equal(validTaxId("04595257"), true);
+  assert.equal(validTaxId("10458575"), true); // 第 7 碼是 7
+  assert.equal(validTaxId("22099132"), false);
+  assert.equal(validTaxId("2209913"), false);
+  assert.equal(validCustomsId("22099131"), true);
+  assert.equal(validCustomsId("A123456789"), true);
+  assert.equal(validCustomsId("12345678"), false);
+  assert.equal(nameWithId("王小明", "22099131", "台灣積體電路製造股份有限公司"), "台灣積體電路製造股份有限公司 22099131");
+  assert.equal(nameWithId("王小明", "A123456789", "某公司"), "王小明 A123456789");
 });
