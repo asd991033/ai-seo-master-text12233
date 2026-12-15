@@ -16,7 +16,7 @@ export async function sendToSupplier(fd: FormData) {
 export async function syncSupplier(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id")) || 0;
-  if (id) await syncOrderFromSupplier(id);
+  if (id) await syncOrderFromSupplier(id, { manual: true });
   revalidatePath(`/admin/orders/${id}`);
 }
 

@@ -135,6 +135,22 @@ export type HcOrder = {
 };
 export const createOrder = (order: Record<string, unknown>) => call<HcOrder>("POST", "/api/v1/order", { form: { order: JSON.stringify(order) } });
 export const getOrder = (orderId: string) => call<HcOrder>("GET", `/api/v1/order/${encodeURIComponent(orderId)}`);
+/** HiCustom 限制查詢頻率時回的代碼（超出当前接口请求频率） */
+export const HC_RATE_LIMIT = 2004;
+export const isRateLimit = (e: unknown) => e instanceof HicustomError && e.code === HC_RATE_LIMIT;
+
+/** 用訂單列表一次拿到很多張訂單的狀態（列表沒有物流資訊）；比逐張查明細省很多次請求，不會被限制頻率 */
+export async function supplierStatuses(maxPages = 40): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (let page = 1; page <= maxPages; page++) {
+    const d = await call<{ data?: { order_id?: string; status?: number }[]; last_page?: number }>("GET", "/api/v1/order/list", { query: { page, limit: 100, per_page: 100 } });
+    for (const o of d?.data ?? []) if (o.order_id && typeof o.status === "number") out.set(o.order_id, o.status);
+    if (!d?.data?.length || page >= (d.last_page ?? 1)) break;
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  return out;
+}
+
 /** 最近的供應商訂單（找「其實已經建立、但當下沒收到回應」的單） */
 export async function recentOrders(pageSize = 50): Promise<(HcOrder & { created?: string })[]> {
   const d = await call<unknown>("GET", "/api/v1/orders", { query: { page: 1, limit: pageSize, page_size: pageSize } });

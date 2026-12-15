@@ -5,7 +5,7 @@ import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
 import { localPhone } from "@/config/markets";
 import { hcText, noEmoji } from "@/lib/hc-text";
-import { HC_STATUS, HicustomError, createOrder, getOrder, recentOrders, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
+import { HC_STATUS, HicustomError, createOrder, getOrder, isRateLimit, recentOrders, supplierStatuses, hcDesignOf, hicustomConfig, parseTwAddress, productTypeInfo, readSiteFile, shrinkPrintFile, synthesizeProduct, uploadGallery, type SynthCfg } from "@/lib/hicustom";
 
 const now = () => Math.floor(Date.now() / 1000);
 const note = (id: number, text: string) => db.update(schema.orders).set({ supplierNote: text.slice(0, 1000), supplierSyncedAt: now() }).where(eq(schema.orders.id, id));
@@ -196,11 +196,16 @@ const NO_LOGISTICS = /物流方式不可用/;
 const noLogisticsNote = (note: string) => NO_LOGISTICS.test(note) ? `${note}（請到 HiCustom 後台把這張單改用可用的物流方式後付款；不要重新送單，以免重複建單）` : note;
 
 /** 向 HiCustom 查詢這張訂單的狀態與物流單號，並回寫到本站訂單 */
-export async function syncOrderFromSupplier(id: number) {
+export async function syncOrderFromSupplier(id: number, opts: { manual?: boolean } = {}): Promise<"ok" | "rate" | "fail" | undefined> {
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
   if (!order?.supplierOrderId) return;
   try {
-    const res = await getOrder(order.supplierOrderId);
+    // HiCustom 限制查詢頻率：等幾秒再試一次
+    const res = await getOrder(order.supplierOrderId).catch(async (e) => {
+      if (!isRateLimit(e)) throw e;
+      await new Promise((r) => setTimeout(r, 5000));
+      return getOrder(order.supplierOrderId!);
+    });
     const track = res.logistic_info?.shipping_track_number || res.logistic_info?.channel_tracking_number || "";
     // 供應商確認生產／發貨後，同步推進本站的訂單狀態（不會往回退）
     let status = order.status;
@@ -211,19 +216,43 @@ export async function syncOrderFromSupplier(id: number) {
       supplierCost: res.platform_grand_total ? `¥${res.platform_grand_total}（貨款 ¥${res.platform_subtotal}＋運費 ¥${res.platform_shipping_amount}）` : order.supplierCost,
       supplierNote: noLogisticsNote((res.error_msg || "").replace(/<br\s*\/?>/g, "；")) || `${HC_STATUS[res.status] ?? res.status}${res.logistic_info?.logistics_company_name ? `・${res.logistic_info.logistics_company_name}` : ""}`,
     }).where(eq(schema.orders.id, id));
+    return "ok";
   } catch (e) {
+    // 被限制頻率不是訂單有問題：定時同步就保留原本的狀態，下一輪再查；後台手動按的才提示稍後再試
+    if (isRateLimit(e)) {
+      if (opts.manual) await note(id, "同步失敗：HiCustom 暫時限制查詢次數，請過 1～2 分鐘再按一次「同步狀態」");
+      return "rate";
+    }
     await note(id, `同步失敗：${(e as Error).message}`);
-    return;
+    return "fail";
   }
 }
+
+/** 每一輪最多逐張查幾張明細（其餘下一輪再查） */
+const MAX_DETAIL_SYNC = 25;
 
 /** 定時工作：同步所有已送單、還沒結束的訂單（物流單號、生產與出貨狀態） */
 export async function syncAllFromSupplier() {
   if (!hicustomConfig()) return 0;
-  const rows = await db.select({ id: schema.orders.id }).from(schema.orders)
-    .where(and(isNotNull(schema.orders.supplierOrderId), inArray(schema.orders.status, ["pending_payment", "reviewing", "in_production", "shipped"])));
-  for (const r of rows) { await syncOrderFromSupplier(r.id); await new Promise((res) => setTimeout(res, 400)); }
-  return rows.length;
+  const rows = await db.select({ id: schema.orders.id, supplierOrderId: schema.orders.supplierOrderId, supplierStatus: schema.orders.supplierStatus, trackingNo: schema.orders.trackingNo, supplierNote: schema.orders.supplierNote })
+    .from(schema.orders)
+    .where(and(isNotNull(schema.orders.supplierOrderId), inArray(schema.orders.status, ["pending_payment", "reviewing", "in_production", "shipped"])))
+    .orderBy(asc(schema.orders.supplierSyncedAt));
+  // 先用訂單列表一次拿到所有狀態，只有狀態變了、已發貨還沒有物流單號、或上次同步失敗的才逐張查明細
+  // （以前每 30 分鐘逐張查近百張，會被 HiCustom 限制頻率，畫面上就出現一堆「同步失敗」）
+  const listed = await supplierStatuses().catch((e) => { console.error("[supplier] order list failed:", (e as Error).message); return null; });
+  const need = rows.filter((r) => {
+    const st = listed?.get(r.supplierOrderId!);
+    return !listed || st === undefined || st !== r.supplierStatus || (st === 9 && !r.trackingNo) || !!r.supplierNote?.startsWith("同步失敗");
+  });
+  let checked = 0;
+  for (const r of need.slice(0, MAX_DETAIL_SYNC)) {
+    const res = await syncOrderFromSupplier(r.id);
+    if (res === "rate") { console.error(`[supplier] HiCustom rate limit after ${checked} detail checks; the rest wait for the next run`); break; }
+    checked++;
+    await new Promise((res) => setTimeout(res, 1500));
+  }
+  return checked;
 }
 
 /** 定時工作的補救：客戶已付款、但自動送單當下沒送出去（例如服務剛好重啟）的訂單，再送一次。已記錄失敗原因的不重送，交給人工處理 */
