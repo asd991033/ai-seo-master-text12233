@@ -200,10 +200,10 @@ export async function syncOrderFromSupplier(id: number, opts: { manual?: boolean
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
   if (!order?.supplierOrderId) return;
   try {
-    // HiCustom 限制查詢頻率：等幾秒再試一次
+    // HiCustom 限制查詢頻率：後台手動按的等幾秒再試一次（定時同步由外層放慢、等待）
     const res = await getOrder(order.supplierOrderId).catch(async (e) => {
-      if (!isRateLimit(e)) throw e;
-      await new Promise((r) => setTimeout(r, 5000));
+      if (!opts.manual || !isRateLimit(e)) throw e;
+      await new Promise((r) => setTimeout(r, 8000));
       return getOrder(order.supplierOrderId!);
     });
     const track = res.logistic_info?.shipping_track_number || res.logistic_info?.channel_tracking_number || "";
@@ -245,13 +245,18 @@ export async function syncAllFromSupplier() {
     const st = listed?.get(r.supplierOrderId!);
     return !listed || st === undefined || st !== r.supplierStatus || (st === 9 && !r.trackingNo) || !!r.supplierNote?.startsWith("同步失敗");
   });
-  let checked = 0;
+  // HiCustom 的查詢頻率限制很嚴：查完列表先停一下，明細之間也隔幾秒；被限制時等一分鐘再繼續，連續兩次才留到下一輪
+  const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+  let checked = 0, limited = 0;
+  if (need.length) await sleep(15_000);
   for (const r of need.slice(0, MAX_DETAIL_SYNC)) {
-    const res = await syncOrderFromSupplier(r.id);
-    if (res === "rate") { console.error(`[supplier] HiCustom rate limit after ${checked} detail checks; the rest wait for the next run`); break; }
+    let res = await syncOrderFromSupplier(r.id);
+    if (res === "rate") { await sleep(65_000); res = await syncOrderFromSupplier(r.id); }
+    if (res === "rate") { limited++; console.error(`[supplier] HiCustom rate limit after ${checked} detail checks; the rest wait for the next run`); break; }
     checked++;
-    await new Promise((res) => setTimeout(res, 1500));
+    await sleep(5_000);
   }
+  console.log(`[supplier] sync: ${rows.length} open, list ${listed ? `ok (${listed.size})` : "failed"}, ${need.length} need details, checked ${checked}${limited ? ", rate-limited" : ""}`);
   return checked;
 }
 
