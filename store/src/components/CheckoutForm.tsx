@@ -96,6 +96,30 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
         {pre && <p className="rounded-xl border border-forest/30 bg-forest/5 p-3 text-sm" data-testid="prefilled">{t.chat.prefilled}</p>}
         <section className="card space-y-4 p-5">
           <h2 className="text-lg font-bold">{t.checkout.contact}</h2>
+          {destTW && (
+            // 寄台灣的跨境包裹要收件人用 EZ WAY 申報：姓名、手機要跟 EZ WAY 實名認證一致
+            <div className="rounded-xl border border-danger/40 bg-danger/5 p-3 text-sm leading-relaxed" data-testid="ezway-hint" role="note">
+              {market.locale === "zh-TW" ? (
+                <>
+                  <p className="font-bold">⚠ 寄台灣請先確認：收件人要能用「EZ WAY 易利委」報關申報</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    <li>收件人姓名請填<strong>真實姓名</strong>，要和 EZ WAY 實名認證的姓名相同（不要填暱稱、英文名或公司名）。</li>
+                    <li>手機號碼請填<strong>已註冊 EZ WAY 的號碼</strong>；還沒註冊的話，請先下載「EZ WAY 易利委」App 用這支手機完成實名認證。</li>
+                    <li>包裹到台灣報關時 App 會跳通知，請按「申報相符」；姓名或手機對不上、沒有申報，包裹會被海關退回。</li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold">⚠ Shipping to Taiwan: the recipient must declare the parcel in the EZ WAY app</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    <li>Enter the recipient&apos;s <strong>legal full name</strong>, exactly as verified in the EZ WAY (易利委) app.</li>
+                    <li>Enter a <strong>Taiwan mobile number registered in EZ WAY</strong>.</li>
+                    <li>When the parcel clears customs, the recipient must confirm the declaration in the app, or customs will return it.</li>
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             {field("contactName", t.checkout.name, { required: true, def: defaults.name, auto: "name" })}
             <label className="block">
