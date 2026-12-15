@@ -234,17 +234,27 @@ const MAX_DETAIL_SYNC = 25;
 /** 定時工作：同步所有已送單、還沒結束的訂單（物流單號、生產與出貨狀態） */
 export async function syncAllFromSupplier() {
   if (!hicustomConfig()) return 0;
-  const rows = await db.select({ id: schema.orders.id, supplierOrderId: schema.orders.supplierOrderId, supplierStatus: schema.orders.supplierStatus, trackingNo: schema.orders.trackingNo, supplierNote: schema.orders.supplierNote })
+  const rows = await db.select({ id: schema.orders.id, supplierOrderId: schema.orders.supplierOrderId, supplierStatus: schema.orders.supplierStatus, status: schema.orders.status, trackingNo: schema.orders.trackingNo, supplierNote: schema.orders.supplierNote })
     .from(schema.orders)
     .where(and(isNotNull(schema.orders.supplierOrderId), inArray(schema.orders.status, ["pending_payment", "reviewing", "in_production", "shipped"])))
     .orderBy(asc(schema.orders.supplierSyncedAt));
-  // 先用訂單列表一次拿到所有狀態，只有狀態變了、已發貨還沒有物流單號、或上次同步失敗的才逐張查明細
-  // （以前每 30 分鐘逐張查近百張，會被 HiCustom 限制頻率，畫面上就出現一堆「同步失敗」）
+  // 先用訂單列表一次拿到所有狀態（以前每 30 分鐘逐張查近百張明細，會被 HiCustom 限制頻率，畫面上就出現一堆「同步失敗」）
   const listed = await supplierStatuses().catch((e) => { console.error("[supplier] order list failed:", (e as Error).message); return null; });
-  const need = rows.filter((r) => {
+  const failed = (n: string | null) => !!n?.startsWith("同步失敗");
+  const need: typeof rows = [];
+  let fromList = 0;
+  for (const r of rows) {
     const st = listed?.get(r.supplierOrderId!);
-    return !listed || st === undefined || st !== r.supplierStatus || (st === 9 && !r.trackingNo) || !!r.supplierNote?.startsWith("同步失敗");
-  });
+    // 列表查不到、已發貨但還沒有物流單號、未付貨款／待編輯（要看錯誤原因）的才查明細
+    if (st === undefined || (st === 9 && !r.trackingNo) || ((st === -1 || st === -2) && (st !== r.supplierStatus || failed(r.supplierNote)))) { need.push(r); continue; }
+    if (st === r.supplierStatus && !failed(r.supplierNote)) continue;
+    // 其他狀態改變（或上次同步失敗）直接用列表的狀態更新，不用查明細；本站訂單狀態只往前推進
+    let status = r.status;
+    if (st === 9 && ["reviewing", "in_production", "pending_payment"].includes(status)) status = "shipped";
+    else if ([5, 8].includes(st) && status === "reviewing") status = "in_production";
+    await db.update(schema.orders).set({ supplierStatus: st, status, supplierSyncedAt: now(), supplierNote: st === r.supplierStatus && !failed(r.supplierNote) ? r.supplierNote : (HC_STATUS[st] ?? String(st)) }).where(eq(schema.orders.id, r.id));
+    fromList++;
+  }
   // HiCustom 的查詢頻率限制很嚴：查完列表先停一下，明細之間也隔幾秒；被限制時等一分鐘再繼續，連續兩次才留到下一輪
   const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
   let checked = 0, limited = 0;
@@ -256,8 +266,8 @@ export async function syncAllFromSupplier() {
     checked++;
     await sleep(5_000);
   }
-  console.log(`[supplier] sync: ${rows.length} open, list ${listed ? `ok (${listed.size})` : "failed"}, ${need.length} need details, checked ${checked}${limited ? ", rate-limited" : ""}`);
-  return checked;
+  console.log(`[supplier] sync: ${rows.length} open, list ${listed ? `ok (${listed.size})` : "failed"}, updated from list ${fromList}, ${need.length} need details, checked ${checked}${limited ? ", rate-limited" : ""}`);
+  return checked + fromList;
 }
 
 /** 定時工作的補救：客戶已付款、但自動送單當下沒送出去（例如服務剛好重啟）的訂單，再送一次。已記錄失敗原因的不重送，交給人工處理 */
