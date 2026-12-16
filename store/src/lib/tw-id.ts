@@ -31,9 +31,11 @@ export const isCompanyId = (id: string | null | undefined) => /^\d{8}$/.test(id 
 /** 個人身分證／居留證，或公司統編（公司收件） */
 export const validCustomsId = (id: unknown) => (isCompanyId(normTwId(id)) ? validTaxId(id) : validTwId(id));
 
-/** 送給供應商的收件人：個人是「姓名 身分證字號」（王小明 A123456789），公司是「公司名稱 統一編號」（好禮股份有限公司 12345675） */
-export const nameWithId = (name: string, id: string | null | undefined, company?: string | null) => {
-  const i = normTwId(id);
-  const n = (isCompanyId(i) && company?.trim() ? company : name).trim();
-  return i && !n.toUpperCase().includes(i) ? `${n} ${i}` : n;
+/** 送給供應商的收件人姓名：個人收件用收件人姓名，公司收件用公司名稱。
+ *  不能把身分證字號／統編接在姓名後面：物流（例如順豐）的收件人姓名不能有數字，會「下单出错：addresseeContName禁止下单,包含数字」 */
+export const recipientName = (name: string, id: string | null | undefined, company?: string | null) => {
+  const n = (isCompanyId(normTwId(id)) && company?.trim() ? company : name).normalize("NFKC");
+  // 客人自己在姓名欄打了身分證字號或數字（例：王小明A123456789、36胡哲瑄）也一併去掉
+  const clean = n.replace(/[A-Za-z][1289A-Da-d]\d{8}/g, "").replace(/\d+/g, "").replace(/\s+/g, " ").trim();
+  return clean || n.trim();
 };
