@@ -1,5 +1,5 @@
 import "server-only";
-import { normTwId, validTaxId, validTwId } from "./tw-id";
+import { TW_ID_ENABLED, normTwId, validTaxId, validTwId } from "./tw-id";
 import { ecpayEnabled } from "@/lib/ecpay";
 import { randomInt } from "node:crypto";
 import { inArray } from "drizzle-orm";
@@ -46,7 +46,7 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
     contactName: clip(body.contactName, 80), contactPhone: clip(body.contactPhone, 40), contactEmail: clip(body.contactEmail, 120),
     address: clip(body.address, 300), postcode: (tw ? clip(body.postcode, 10).replace(/\D/g, "") : clip(body.postcode, 12).toUpperCase()) || null,
     // 寄台灣的報關證號：個人填身分證字號；公司收件用統一編號（送供應商時是「公司名稱 統編」）
-    recipientIdNo: !tw ? null : body.recipientType === "company" ? normTwId(body.taxId) || null : normTwId(body.recipientIdNo) || null,
+    recipientIdNo: !tw || !TW_ID_ENABLED ? null : body.recipientType === "company" ? normTwId(body.taxId) || null : normTwId(body.recipientIdNo) || null,
     city: clip(body.city, 80) || null, region: clip(body.region, 80) || null, country: dest, company: clip(body.company, 120) || null, taxId: clip(body.taxId, 20) || null, note: clip(body.note, 2000) || null,
   };
   if (!contact.contactName || !contact.contactPhone || !contact.address || (!tw && (!contact.city || !contact.postcode)) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contactEmail)) {
@@ -54,12 +54,12 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
   }
   // 寄台灣：報關要收件人身分證字號，公司收件要公司名稱＋統一編號
   const zhMsg = m.locale === "zh-TW";
-  if (tw && body.recipientType === "company") {
+  if (tw && TW_ID_ENABLED && body.recipientType === "company") {
     if (!contact.company || !validTaxId(contact.recipientIdNo)) {
       return { status: 400, body: { error: zhMsg ? "公司收件請填寫公司名稱與正確的統一編號（寄台灣的包裹報關需要）" : "For a company recipient, enter the company name and a valid 8-digit Taiwan business number (required for Taiwan customs)." } };
     }
     contact.taxId = contact.recipientIdNo;
-  } else if (tw && !validTwId(contact.recipientIdNo)) {
+  } else if (tw && TW_ID_ENABLED && !validTwId(contact.recipientIdNo)) {
     return { status: 400, body: { error: zhMsg ? "請填寫正確的收件人身分證字號（寄台灣的包裹報關需要）" : "Please enter the recipient's valid Taiwan ID / ARC number (required for Taiwan customs)." } };
   }
   const mode = body.mode === "sea" ? "sea" : "air";

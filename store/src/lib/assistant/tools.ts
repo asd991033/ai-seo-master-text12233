@@ -1,5 +1,5 @@
 import "server-only";
-import { isCompanyId, normTwId, validCustomsId } from "@/lib/tw-id";
+import { TW_ID_ENABLED, isCompanyId, normTwId, validCustomsId } from "@/lib/tw-id";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { localize, moneyFmt, type Market } from "@/config/markets";
@@ -470,8 +470,8 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       const money2 = moneyFmt(m);
       const itemsTotal = quotes.reduce((a, q) => a + q.total, 0);
       const summary = { layout_confirmed: !!design, product: p.name, ship_to: countryName(shipTo, m.lang), ...(new Set(lines.map((x) => x.colorName)).size > 1 ? {} : { colour: lines[0].colorName }), ...(lines.length > 1 ? { lines: lines.map((x, i) => ({ ...(x.colorName !== lines[0].colorName || new Set(lines.map((y) => y.colorName)).size > 1 ? { colour: x.colorName } : {}), size: x.sizeName, qty: x.qty, unit_price: money2(quotes[i].unitAllIn), line_total: money2(quotes[i].total), ...(multiDesign ? { design: `layout ${[...new Set(lines.map((y) => y.designId))].indexOf(x.designId) + 1}` } : {}) })) } : { size: sizeName, unit_price: money2(l.quote.unitAllIn) }), qty, print: l.labels?.join(" + "), items_total: money2(itemsTotal), delivery: money2(ship?.fee ?? 0), total: money2(total.total), artwork: okArt, text: text || null };
-      const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20), idNo: shipTo === "TW" ? normTwId(args.id_number) : "" };
-      const missing = (["name", "phone", "email", "address", ...(shipTo === "TW" ? ["idNo"] : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]).map((k) => (k === "idNo" ? "id_number (recipient's 身分證字號)" : k));
+      const c0 = { name: S(args.name, 80), phone: S(args.phone, 40), email: S(args.email, 120).toLowerCase(), address: S(args.address, 300), postcode: S(args.postcode, 12), city: S(args.city, 80), region: S(args.region, 80), company: S(args.company, 120), taxId: S(args.tax_id, 20), idNo: shipTo === "TW" && TW_ID_ENABLED ? normTwId(args.id_number) : "" };
+      const missing = (["name", "phone", "email", "address", ...(shipTo === "TW" ? (TW_ID_ENABLED ? ["idNo"] : []) : ["city", "postcode"])] as (keyof typeof c0)[]).filter((k) => !c0[k]).map((k) => (k === "idNo" ? "id_number (recipient's 身分證字號)" : k));
       if (c0.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c0.email)) missing.push("email (invalid)" as never);
       if (c0.idNo && !validCustomsId(c0.idNo)) missing.push("id_number (invalid: the 身分證字號 / 統一編號 check digit is wrong — ask the customer to check it)" as never);
       if (isCompanyId(c0.idNo) && !c0.company) missing.push("company (full company name — needed because id_number is a company 統一編號)" as never);
@@ -552,10 +552,11 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
       for (const [k, [key, max]] of Object.entries(map)) { const v = S(args[k], max); if (v) out[key] = v; }
       if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return { error: "The email looks invalid; ask the customer again." };
       if (out.phone) out.phone = out.phone.replace(/[^\d+]/g, "");
+      if (!TW_ID_ENABLED) { delete out.recipientIdNo; delete out.recipientType; }
       if (out.recipientIdNo) { out.recipientIdNo = normTwId(out.recipientIdNo); if (!validCustomsId(out.recipientIdNo)) return { error: "The 身分證字號 / 統一編號 check digit is wrong; ask the customer to check it." }; if (isCompanyId(out.recipientIdNo)) { out.taxId = out.recipientIdNo; out.recipientType = "company"; delete out.recipientIdNo; } }
       if (!Object.keys(out).length) return { error: "nothing to save" };
       c.ui.prefill = { ...(c.ui.prefill ?? {}), ...out };
-      const need = ["name", "phone", "email", "address", ...(m.code === "tw" ? ["postcode", ...(out.recipientType === "company" ? ["company"] : ["recipientIdNo"])] : ["city", "postcode"])].filter((k) => !out[k]);
+      const need = ["name", "phone", "email", "address", ...(m.code === "tw" ? ["postcode", ...(!TW_ID_ENABLED ? [] : out.recipientType === "company" ? ["company"] : ["recipientIdNo"])] : ["city", "postcode"])].filter((k) => !out[k]);
       return { saved: Object.keys(out), still_missing: need, note: "Checkout will be filled in on this device. The customer can still edit everything there." };
     }
     default:
