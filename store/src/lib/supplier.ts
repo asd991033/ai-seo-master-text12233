@@ -289,7 +289,8 @@ export async function sendPendingToSupplier() {
  * 每次定時工作自動再送一次（先找 HiCustom 有沒有其實已建立的單，有就接上不重建），最多 6 次，
  * 每次失敗會在原因後面記「已自動重試 n 次」；超過次數就留給人工按「送到 HiCustom」。
  */
-const NETWORK = /^(連不上 HiCustom|请求失败|超出当前接口请求频率)/;
+// HiCustom 回應異常（5xx）是對方伺服器暫時出錯（例如 502），一樣自動重試（重試前會先查 HiCustom 有沒有這張單，不會重複建立）
+const NETWORK = /^(連不上 HiCustom|请求失败|超出当前接口请求频率|HiCustom 回應異常（5\d\d）)/;
 const MAX_AUTO_RETRY = 6;
 export const retriesOf = (note: string | null) => Number(/已自動重試 (\d+) 次/.exec(note ?? "")?.[1] ?? 0);
 async function retryNetworkFailures() {
