@@ -1,6 +1,6 @@
 import "server-only";
 import { normTwId, recipientName, validCustomsId } from "./tw-id";
-import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { originalOption } from "@/lib/localize";
 import { localPhone } from "@/config/markets";
@@ -276,7 +276,12 @@ export async function sendPendingToSupplier() {
   const rows = await db.select({ id: schema.orders.id }).from(schema.orders)
     .where(and(eq(schema.orders.paid, true), isNull(schema.orders.supplierOrderId), isNull(schema.orders.supplierNote), eq(schema.orders.status, "reviewing")));
   for (const r of rows) await sendOrderToSupplier(r.id);
-  return rows.length + (await retryNetworkFailures());
+  const n = rows.length + (await retryNetworkFailures());
+  // 已付款但還沒送出去的訂單記在 log（只有單號、狀態與原因，不含個資），方便查是哪一張、為什麼
+  const stuck = await db.select({ orderNo: schema.orders.orderNo, status: schema.orders.status, note: schema.orders.supplierNote }).from(schema.orders)
+    .where(and(eq(schema.orders.paid, true), eq(schema.orders.isTest, false), ne(schema.orders.status, "cancelled"), isNull(schema.orders.supplierOrderId)));
+  if (stuck.length) console.log(`[supplier] paid but not sent: ${stuck.map((o) => `${o.orderNo}（${o.status}）${o.note ? `：${o.note.slice(0, 120)}` : ""}`).join("；")}`);
+  return n;
 }
 
 /**
