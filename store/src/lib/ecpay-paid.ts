@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendOrderToSupplier } from "@/lib/supplier";
 import { trackPaid } from "@/lib/on-paid";
@@ -19,11 +19,13 @@ export async function applyEcpayPaid(order: Order, p: { PaymentType?: string; Tr
   if (order.status === "cancelled") {
     // 已取消的訂單（例如請客人重新下單、舊單作廢）又被客人用先前取得的超商代碼／ATM 帳號付款：
     // 記下已收款，但不送供應商生產、不改狀態，留給後台人工決定退款或恢復，避免和新訂單重複生產
-    await db.update(schema.orders).set({ ...base, supplierNote: "⚠ 這張訂單已取消，但客人仍完成付款（綠界）。未送供應商，請確認是否與新訂單重複，再退款或恢復訂單。" }).where(eq(schema.orders.id, order.id));
-    console.error("[ecpay] payment received for cancelled order", order.orderNo);
-    return true;
+    const hit = await db.update(schema.orders).set({ ...base, supplierNote: "⚠ 這張訂單已取消，但客人仍完成付款（綠界）。未送供應商，請確認是否與新訂單重複，再退款或恢復訂單。" }).where(and(eq(schema.orders.id, order.id), eq(schema.orders.paid, false))).returning({ id: schema.orders.id });
+    if (hit.length) console.error("[ecpay] payment received for cancelled order", order.orderNo);
+    return hit.length > 0;
   }
-  await db.update(schema.orders).set({ ...base, status: order.status === "pending_payment" ? "reviewing" : order.status }).where(eq(schema.orders.id, order.id));
+  // 只有「還沒付款 → 已付款」的那一次會成功（付款通知和客人導回可能同時到），避免重複送供應商
+  const hit = await db.update(schema.orders).set({ ...base, status: order.status === "pending_payment" ? "reviewing" : order.status }).where(and(eq(schema.orders.id, order.id), eq(schema.orders.paid, false))).returning({ id: schema.orders.id });
+  if (!hit.length) return false;
   if (via === "query") console.log(`[ecpay] payment confirmed by query (notify missed): ${order.orderNo}`);
   // 付款成功就自動把訂單送給供應商；不等它做完（失敗原因會記在訂單上）
   void sendOrderToSupplier(order.id).catch((e) => console.error("[supplier] auto send failed", order.orderNo, e));

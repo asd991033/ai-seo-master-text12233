@@ -13,6 +13,7 @@ import { checkPaypalPayment } from "@/lib/paypal-sync";
 import { paypalEnabled } from "@/lib/paypal";
 import { ecpayEnabled } from "@/lib/ecpay";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
+import { PaidPoll } from "@/components/PaidPoll";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
 import { ReorderButton } from "@/components/ReorderButton";
 import { EzwayCard } from "@/components/EzwayCard";
@@ -69,6 +70,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
       {guest && <p className="mb-6 rounded-2xl border border-line bg-sand px-5 py-4 text-sm" data-testid="guest-note">{t.order.guestNote}</p>}
       {paidBack && <p className="mb-6 rounded-2xl bg-forest px-5 py-4 text-white" data-testid="pay-result">{order.paid ? t.order.paidOk : t.order.paidPending}</p>}
+      {paidBack && !order.paid && !order.payInfo && order.status === "pending_payment" && <PaidPoll />}
       {!order.paid && order.payInfo && (() => {
         // 客人選了 ATM 轉帳／超商代碼：顯示綠界給的繳費資訊
         const loc = marketOf(order.market).locale, c = payInfoCopy(loc);
