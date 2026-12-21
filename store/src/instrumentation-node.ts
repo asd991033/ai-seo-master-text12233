@@ -114,6 +114,18 @@ export function start() {
       console.error("[cleanup] failed", e);
     }
   };
+  // Google Merchant Center：幫還沒有商品資料來源的國家站建立每天抓取的 feed（啟動後一次，之後每天檢查）
+  const gmc = async () => {
+    try {
+      const { syncGmcFeeds } = await import("@/lib/gmc");
+      const r = await syncGmcFeeds();
+      if (r) console.log(`[gmc] created ${r.created.length ? r.created.join(",") : "none"}; existing ${r.existing.length}; failed ${r.failed.map((f) => `${f.code}: ${f.error}`).join(" | ") || "none"}${r.error ? `; error ${r.error}` : ""}`);
+    } catch (e) {
+      console.error("[gmc] sync failed", e);
+    }
+  };
+  setTimeout(gmc, 2 * 60 * 1000);
+  setInterval(gmc, 24 * 60 * 60 * 1000);
   setTimeout(cleanup, 10 * 60 * 1000);
   setInterval(cleanup, 24 * 60 * 60 * 1000);
 }
