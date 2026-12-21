@@ -26,7 +26,7 @@ const cacheByMarket = new Map<string, Dict>();
 export function dictFor(m: Market): Dict {
   const key = `${m.code}:${m.locale}`;
   let d = cacheByMarket.get(key);
-  if (!d) cacheByMarket.set(key, (d = LOCAL[m.locale]?.(m) ?? (m.locale === "zh-TW" ? (m.code === "tw" ? zhTW(m) : hongKong(zhTW(m))) : m.code === "us" ? american(en(m)) : en(m))));
+  if (!d) cacheByMarket.set(key, (d = LOCAL[m.locale]?.(m) ?? (m.locale === "zh-TW" ? (m.code === "tw" ? zhTW(m) : hongKong(zhTW(m), m.code === "mo" ? macauText : hkText)) : m.code === "us" ? american(en(m)) : en(m))));
   return d;
 }
 /** 香港站沿用繁中字典，但把台灣才適用的付款方式、法規與發票用語換掉 */
@@ -45,11 +45,13 @@ const HK: [RegExp | string, string][] = [
   ["、發票抬頭", "、收據抬頭"],
 ];
 const hkText = (s: string) => HK.reduce((a, [re, to]) => a.replace(re, to), s);
-function hongKong<T>(v: T): T {
-  if (typeof v === "string") return hkText(v) as T;
-  if (typeof v === "function") return ((...args: unknown[]) => hongKong((v as (...a: unknown[]) => unknown)(...args))) as T;
-  if (Array.isArray(v)) return v.map(hongKong) as T;
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hongKong(x)])) as T;
+/** 澳門站：同香港的改寫，幣別改成澳門元 */
+const macauText = (s: string) => hkText(s).replace(/港幣/g, "澳門元");
+function hongKong<T>(v: T, f: (s: string) => string = hkText): T {
+  if (typeof v === "string") return f(v) as T;
+  if (typeof v === "function") return ((...args: unknown[]) => hongKong((v as (...a: unknown[]) => unknown)(...args), f)) as T;
+  if (Array.isArray(v)) return v.map((x) => hongKong(x, f)) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hongKong(x, f)])) as T;
   return v;
 }
 /** 瑞士德文：不用 ß，一律寫 ss */

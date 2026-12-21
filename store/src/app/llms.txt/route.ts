@@ -100,7 +100,7 @@ ${CHARACTERS.map((c) => `  - [${c.name} ${c.nick.zh}](${base}/characters/${c.key
 
 ## International stores
 ${site.brand} also sells to these countries in their local language, with prices in local currency, card payment via Stripe and flat-rate delivery. Each store has its own llms.txt (e.g. ${base}/de/llms.txt) with local facts and category names:
-${marketList.filter((x) => x.locale !== "zh-TW").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch; [llms.txt](${base}${x.prefix}/llms.txt)`).join("\n")}
+${marketList.filter((x) => x.code !== "tw").map((x) => `- [${x.countryName}](${base}${x.prefix}): prices in ${x.currency}; delivery ${x.symbol}${x.shipping.fee} per order, free over ${x.symbol}${x.shipping.freeOver}; about ${x.shipping.days} working days after dispatch; [llms.txt](${base}${x.prefix}/llms.txt)`).join("\n")}
 
 ## 商品分類
 ${cats.filter((c) => c.count > 0).map((c) => `- [${c.name}](${base}/products?category=${encodeURIComponent(c.slug)})：${c.count} 款${c.children.length ? `（${c.children.map((k) => `[${k.name}](${base}/products?category=${encodeURIComponent(k.slug)})`).join("、")}）` : ""}`).join("\n")}

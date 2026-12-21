@@ -28,6 +28,7 @@ import { MetaEvent } from "@/components/MetaPageView";
 import { listDesignProducts } from "@/lib/design-products";
 import { DesignCard } from "@/components/DesignCard";
 import { Slider } from "@/components/Slider";
+import { productFacts } from "@/i18n/product-facts";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,14 @@ export default async function ProductPage({ params }: Props) {
   const gallery = p.sampleImage ? [p.sampleImage, ...p.images] : p.images;
   const [related, designs] = await Promise.all([p.categorySlug ? listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [], listDesignProducts({ productId: p.id, limit: 24 }).then(async (own) => ({ own: own.length > 0, list: own.length ? own : (await listDesignProducts({ limit: 40 })).slice(0, 12) }))]);
   const range = priceRange(p.pricing.tiers);
+  // 這件商品的重點與專屬問答（起訂量、級距價、製作與運送天數、運費），各語系都有具體數字可被搜尋與 AI 摘要引用
+  const pf = productFacts({
+    locale: mkt.locale, country: mkt.country, countryName: mkt.countryName, name: p.name, category: p.categoryName ?? null, moq: p.pricing.moq, leadDays: p.leadDays,
+    tiers: [...p.pricing.tiers].sort((a, b) => a.minQty - b.minQty).map((x) => [x.minQty, fmtMoney(x.unitPrice), x.unitPrice]),
+    fee: mkt.shipping.fee >= 0 ? fmtMoney(mkt.shipping.fee) : null, free: mkt.shipping.fee >= 0 && mkt.shipping.freeOver > 0 ? fmtMoney(mkt.shipping.freeOver) : null, days: mkt.shipping.days,
+  });
+  const colon = /^(zh|ja)/.test(mkt.locale) ? "：" : mkt.locale === "fr" ? " : " : ": ";
+  const faqItems = [...pf.faq, ...t.product.faq];
   // 隱藏評價的站台：星等、評價列表與評價的結構化資料都不輸出
   const reviews = reviewsHidden(mkt.code) ? { count: 0, average: 0, list: [] } : await productReviews(p.id);
   const jsonLd = {
@@ -91,7 +100,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="lg:sticky lg:top-32">
             <MetaEvent event="ViewContent" params={{ content_ids: [p.sku], content_type: "product", content_name: p.name, currency: mkt.currency, ...(range ? { value: range.min } : {}) }} />
             <div hidden data-chat-product data-sku={p.sku} data-name={p.name} />
-            <Gallery images={gallery} alt={p.name} firstAlt={p.sampleAlt ?? (p.sampleImage ? t.meta.sampleAlt(p.name) : undefined)} />
+            <Gallery images={gallery} alt={pf.alt} firstAlt={p.sampleAlt ?? (p.sampleImage ? t.meta.sampleAlt(p.name) : undefined)} />
           </div>
         </div>
         <div className="min-w-0">
@@ -102,8 +111,10 @@ export default async function ProductPage({ params }: Props) {
             {p.summary && <li>{p.summary}</li>}
             {p.material && <li>{t.product.material}：{p.material}</li>}
             {p.methods.length > 0 && <li>{t.product.method}：{p.methods.map((m) => m.name).join("、")}</li>}
-            <li>{t.product.leadDays}：{p.leadDays} {t.product.days}</li>
           </ul>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-[12.5px] sm:grid-cols-2" data-testid="product-facts">
+            {pf.facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="inline text-mute">{k}{colon}</dt><dd className="inline">{v}</dd></div>)}
+          </dl>
           <div className="mt-6">
             <Configurator
               p={{
@@ -235,10 +246,10 @@ export default async function ProductPage({ params }: Props) {
       </section>
     )}
 
-    <Faq eyebrow={t.product.faqEyebrow} title={t.product.faqTitle} cta={t.home.faqCta} href="#top" items={t.product.faq} />
+    <Faq eyebrow={t.product.faqEyebrow} title={t.product.faqTitle} cta={t.home.faqCta} href="#top" items={faqItems} />
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbLd([[t.blog.home, "/"], [t.nav.products, "/products"], ...(p.parentCategory ? [[p.parentCategory.name, `/products?category=${encodeURIComponent(p.parentCategory.slug)}`] as [string, string]] : []), ...(p.categoryName && p.categorySlug ? [[p.categoryName, `/products?category=${encodeURIComponent(p.categorySlug)}`] as [string, string]] : []), [p.name, `/products/${p.slug}`]])} />
-      <JsonLd data={faqLd(t.product.faq)} />
+      <JsonLd data={faqLd(faqItems)} />
       <div className="h-20 bg-[#111] lg:hidden" />
     </>
   );

@@ -13,6 +13,9 @@ type Pack = {
   cats: Record<string, string>;
 };
 
+/** 法文站的「寄到哪裡」：法國、盧森堡、摩洛哥 */
+const frTo = (m: Pick<Market, "code">) => ({ lu: "au Luxembourg", ma: "au Maroc" } as Record<string, string>)[m.code] ?? "en France";
+
 /** 美式英文（美國、加拿大、菲律賓） */
 const US: Record<string, string> = {
   // 男裝
@@ -147,8 +150,8 @@ const PACKS: Record<Variant, Pack> = {
     cats: DE,
   },
   fr: {
-    home: { title: "Cadeaux personnalisés & objets personnalisés dès 1 pièce | Kindmark", desc: () => `Créez vos cadeaux personnalisés en ligne : mug photo, t-shirt, plaid, tote bag et plus avec votre photo, logo ou texte. Aperçu en direct, commande dès 1 pièce, livraison en France.` },
-    catDesc: (p, n) => `${p} : ${n} produits à personnaliser en ligne avec votre photo, logo ou texte. Dès 1 pièce, aperçu en direct, livraison en France.`,
+    home: { title: "Cadeaux personnalisés & objets personnalisés dès 1 pièce | Kindmark", desc: (m) => `Créez vos cadeaux personnalisés en ligne : mug photo, t-shirt, plaid, tote bag et plus avec votre photo, logo ou texte. Aperçu en direct, commande dès 1 pièce, livraison ${frTo(m)}.` },
+    catDesc: (p, n, m) => `${p} : ${n} produits à personnaliser en ligne avec votre photo, logo ou texte. Dès 1 pièce, aperçu en direct, livraison ${frTo(m)}.`,
     cats: FR,
   },
   ja: {
@@ -162,7 +165,7 @@ const PACKS: Record<Variant, Pack> = {
 export function variantOf(m: Pick<Market, "code" | "locale">): Variant | null {
   if (m.locale === "en") return ["us", "ca", "ph"].includes(m.code) ? "en-US" : "en-GB";
   if (m.locale === "de" || m.locale === "de-CH") return "de";
-  if (m.code === "fr") return "fr";
+  if (m.locale === "fr") return "fr";
   if (m.locale === "ja") return "ja";
   return null;
 }
