@@ -69,7 +69,7 @@ export const TOOL_DECLARATIONS = [
   { name: "get_shipping", description: "Shipping to a destination country (we ship to many countries, not only this store's own). If that country has its own store of ours (e.g. Japan), shows a button to that store and tells you to recommend ordering there; otherwise returns the fee, free-shipping threshold and delivery days. Use for any question or order about shipping to another country, instead of guessing.", parameters: { type: "OBJECT", properties: { country: { type: "STRING", description: "2-letter ISO code, e.g. JP, US, HK, TW." }, sku: { type: "STRING", description: "The product being discussed, if any (the button to that country's store then opens this product)." }, artwork_url: { type: "STRING", description: "The customer's uploaded logo/photo or created artwork, if any (carried over to that country's store)." }, line_qtys: { type: "ARRAY", items: { type: "NUMBER" }, description: "Quantity of each separate design / colour / size the customer wants, one number per version: black-background 200 + white-background 200 → [200, 200]; one design 400 → [400]." } }, required: ["country"] } },
   { name: "show_bulk_link", description: "Show a button to our corporate / bulk-order partner site (以泰禮品 Ether Gifts) for this country. Use ONLY when the customer explicitly says it is a company / corporate / wholesale order, or wants 500 pieces or more.", parameters: { type: "OBJECT", properties: {} } },
   { name: "show_style_options", description: "Show clickable buttons for an uploaded photo/logo: remove background, use the original as is, or restyle it in one of the art styles. Use whenever the customer uploads an image and has not said what to do with it, or asks which styles exist.", parameters: { type: "OBJECT", properties: {} } },
-  { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Counts as 1 of the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
+  { name: "remove_background", description: "Remove the background of an image the customer uploaded in this chat (logo, product photo, pet, person) and show the transparent PNG. Returns the new image URL to use for preview_layout / place_order. Has its own daily allowance (10 per person); it does NOT use up the 5 daily AI designs.", parameters: { type: "OBJECT", properties: {
     photo_url: { type: "STRING", description: "The uploaded image (/files/uploads/...)." }, subject: { type: "STRING", description: "Optional: what to keep, e.g. 'the dog', 'the logo'." },
   }, required: ["photo_url"] } },
   { name: "create_artwork", description: "Create artwork for printing and show it to the customer. Without photo_url it draws an original image from the description. With photo_url (a photo the customer uploaded in this chat) it redraws or edits that photo: change its style and/or apply the described changes. It can NOT make transparent backgrounds (use remove_background) and should not be used just to recolour or re-place a logo (use preview_layout's background / text settings). Returns the new image URL.", parameters: { type: "OBJECT", properties: {
@@ -517,7 +517,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         return { image_url: url, shown_to_customer: true, note: "Transparent PNG. Ask if it looks right, then continue (which product, preview_layout)." };
       } catch (e) {
         const code = e instanceof AiError ? e.code : "provider";
-        return { error: code === "limit" || code === "cap" ? "The daily limit of 5 AI designs is used up; they can use the original image or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
+        return { error: code === "limit" || code === "cap" ? "Today's background-removal allowance is used up; they can use the original image, upload a file without background, or try tomorrow." : "Background removal failed; suggest using the original or trying again." };
       }
     }
     case "notify_store": {
@@ -544,7 +544,7 @@ export async function runTool(name: string, args: Args, c: Ctx): Promise<unknown
         { label: en ? "Use the original" : "原圖直接用", text: en ? "Use the original image as it is" : "這張圖不用改，原圖直接用" },
         ...AI_STYLES.map((s) => ({ label: en ? s.en : s.zh, text: en ? `Use the ${s.en} style` : `用「${s.zh}」風格` })),
       ];
-      return { shown: AI_STYLES.map((s) => `${s.id} (${s.zh})`), note: "Buttons are shown; ask them to pick one. They can also describe their own changes. Each creation uses 1 of 5 daily AI designs." };
+      return { shown: AI_STYLES.map((s) => `${s.id} (${s.zh})`), note: "Buttons are shown; ask them to pick one. They can also describe their own changes. Each restyle uses 1 of 5 daily AI designs (background removal does not)." };
     }
     case "fill_checkout": {
       const map: Record<string, [string, number]> = { name: ["name", 60], phone: ["phone", 30], email: ["email", 120], company: ["company", 100], tax_id: ["taxId", 8], id_number: ["recipientIdNo", 12], postcode: ["postcode", 12], city: ["city", 60], region: ["region", 60], address: ["address", 200], note: ["note", 500] };

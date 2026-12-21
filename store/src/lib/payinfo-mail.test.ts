@@ -9,6 +9,7 @@ test("綠界取號結果：ATM、超商代碼、條碼；失敗不記", () => {
   assert.equal(payInfoOf({ RtnCode: "10100073", PaymentType: "BARCODE_BARCODE", Barcode1: "A", Barcode2: "B", Barcode3: "C" })?.kind, "barcode");
   assert.equal(payInfoOf({ RtnCode: "0", PaymentType: "ATM_TAISHIN", vAccount: "1" }), null);
   assert.equal(payInfoOf({ RtnCode: "1", PaymentType: "Credit_CreditCard" }), null);
+  assert.equal(payInfoOf({ RtnCode: "10100073", PaymentType: "CVS_CVS", PaymentNo: "X1", MerchantTradeNo: "G20261221123456ABCDE" })?.tradeNo, "G20261221123456ABCDE");
 });
 
 test("繳費資訊信與訂單頁欄位", () => {

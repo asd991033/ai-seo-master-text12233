@@ -1,7 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { readStored } from "@/lib/storage";
-import { brokenReply, claimsHandoff, claimsNewImage, cleanLinks, stripPseudoTools, wrongLanguage } from "./links";
+import { LANG_NAME, brokenReply, claimsHandoff, claimsNewImage, claimsPending, cleanLinks, customerScript, stripProgressNotes, stripPseudoTools, wrongLanguage } from "./links";
 import { TOOL_DECLARATIONS, runTool, type ChatUi, type ChatUser } from "./tools";
 import type { Market } from "@/config/markets";
 
@@ -43,8 +43,11 @@ export async function chat(opts: { key: string; base: string; system: string; hi
   const contents: Content[] = opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
   await attachPhotos(contents);
   const pref: { model?: string } = {};
-  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, langRetries = 0, imageRetries = 0, handoffRetries = 0, orderPlaced = false;
-  const lastUserText = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
+  let seen = "", emptyRetries = 0, claimRetries = 0, brokenRetries = 0, langRetries = 0, imageRetries = 0, handoffRetries = 0, pendingRetries = 0, orderPlaced = false;
+  // 客人用的語言（最近一句看得出語言的訊息；只回 Email、電話的不算）
+  const custScript = customerScript(opts.history.filter((h) => h.role === "user").map((h) => h.text));
+  // 模型在呼叫工具的同一輪寫的文字（常常就是答案本身），最後回覆沒有包含時要補上，不然客人只看到結尾一句
+  const preTexts: string[] = [];
   // 這段對話裡客戶確認過的排版（[design: ID]，按確認按鈕）與畫面上最新的預覽（[preview: ID]，打字回覆時附上）
   // 排版預覽時選的顏色／尺寸（下單沒帶時沿用，不要再問客戶一次）
   const previewOpts: Record<string, { color?: string; size?: string }> = {};
@@ -86,10 +89,18 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         throw new Error("broken reply");
       }
       // 客人用英文等語言寫，回覆卻是中文（例如台灣站的外國客人）：請它用客人的語言重講
-      if (wrongLanguage(text, lastUserText) && langRetries++ < 2 && round < MAX_ROUNDS - 1) {
-        console.error(`[chat] wrong language (${opts.m.code})`);
+      // 回覆的語言和客人不同（客人寫英文卻回中文、寫日文卻回中文、寫中文卻回英文）：請它用客人的語言重講
+      if (wrongLanguage(text, custScript) && langRetries++ < 2 && round < MAX_ROUNDS - 1) {
+        console.error(`[chat] wrong language (${opts.m.code}, customer ${custScript})`);
         contents.push({ role: "model", parts });
-        contents.push({ role: "user", parts: [{ text: "(System: the customer writes in English (or another non-Chinese language), but you replied in Chinese. Answer their last message again, completely, in THEIR language, and keep using it. Do not mention this note.)" }] });
+        contents.push({ role: "user", parts: [{ text: `(System: the customer writes in ${LANG_NAME[custScript!]}, but your reply is in another language. Answer their last message again, completely, in ${LANG_NAME[custScript!]}, and keep using it. Do not mention this note.)` }] });
+        continue;
+      }
+      // 說「請稍等，我馬上…／正在為您生成…」：回覆送出後就不會再動作，客人會一直等
+      if (claimsPending(text) && pendingRetries++ < 1 && round < MAX_ROUNDS - 1) {
+        console.error(`[chat] pending claim (${opts.m.code})`);
+        contents.push({ role: "model", parts });
+        contents.push({ role: "user", parts: [{ text: "(System check: you cannot do anything after this reply is sent, so never say you are doing something now or will do it shortly. If something needs doing, call the tool now; otherwise give the result or say plainly what is needed from the customer. Do not mention this check.)" }] });
         continue;
       }
       // 說「這是我為您設計的圖」，這一輪卻沒有做圖或排版：要它真的去做，或照實說
@@ -113,7 +124,14 @@ export async function chat(opts: { key: string; base: string; system: string; hi
         contents.push({ role: "user", parts: [{ text: "(System check: NO order exists. place_order with confirm=true has NOT succeeded in this turn, so you must not say the order was created or give any order number. If the customer has clearly confirmed the summary, call place_order now with confirm=true and the same values (design_id from the confirmed layout). Otherwise reply honestly with what is still needed. Do not mention this check.)" }] });
         continue;
       }
-      const fixed = stripPseudoTools(text, TOOL_DECLARATIONS.map((d) => d.name));
+      // 最後回覆只剩一句結尾（例如「歡迎上傳照片」），答案（尺寸、價格的說明）寫在呼叫工具那一輪：把那一段補在前面。
+      // 只補最完整的一段，避免把「我再搜尋一次…」這類過程說明全部串進來
+      const vis = (t: string) => t.replace(/\s/g, "").length;
+      if (vis(text) < 60) {
+        const best = preTexts.filter((t) => vis(t) >= 40 && !text.includes(t.slice(0, 20)) && !claimsPending(t) && !claimsOrder(t) && !claimsHandoff(t) && !claimsNewImage(t) && !wrongLanguage(t, custScript)).sort((x, y) => vis(y) - vis(x))[0];
+        if (best) text = `${best}\n\n${text}`;
+      }
+      const fixed = stripPseudoTools(stripProgressNotes(text), TOOL_DECLARATIONS.map((d) => d.name));
       const lastUser = [...opts.history].reverse().find((h) => h.role === "user")?.text ?? "";
       const wantsStyles = fixed.called.includes("show_style_options") || (!ui.choices?.length && /\[photo: /.test(lastUser) && !used.includes("create_artwork") && /風格|style/i.test(fixed.text));
       if (wantsStyles && !ui.choices?.length) {
@@ -127,6 +145,8 @@ export async function chat(opts: { key: string; base: string; system: string; hi
     }
     // 模型這一輪的內容要原樣放回去（Gemini 3 會帶思考簽章，少了會被拒絕）
     contents.push({ role: "model", parts });
+    const said = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
+    if (said && !/^\s*[{[]/.test(said) && !preTexts.includes(said)) preTexts.push(said);
     const results: Part[] = [];
     for (const p of calls) {
       const fc = p.functionCall!;

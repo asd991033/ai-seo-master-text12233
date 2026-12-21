@@ -11,6 +11,10 @@ export function start() {
       const { syncPaypalPayments } = await import("@/lib/paypal-sync");
       const ppPaid = await syncPaypalPayments();
       if (ppPaid) console.log(`[paypal] confirmed ${ppPaid} payment(s)`);
+      // 綠界超商代碼／ATM：付款通知沒收到的，向綠界補查
+      const { syncEcpayPayments } = await import("@/lib/ecpay-sync");
+      const ecPaid = await syncEcpayPayments().catch((e) => { console.error("[ecpay] sync failed", e); return 0; });
+      if (ecPaid) console.log(`[ecpay] confirmed ${ecPaid} payment(s) by query`);
       // 補送瀏覽器沒送出的「購買」轉換（ATM／超商付款、追蹤碼被擋）
       const { sendMissedPurchases } = await import("@/lib/ga-server");
       const tracked = await sendMissedPurchases();

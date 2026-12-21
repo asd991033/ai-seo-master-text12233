@@ -86,8 +86,24 @@ import type { PayInfo } from "@/db/schema";
 /** 綠界取號結果（PaymentInfoURL）轉成訂單上的繳費資訊；不是取號成功回傳 null */
 export function payInfoOf(p: Record<string, string>): PayInfo | null {
   const type = (p.PaymentType ?? "").toUpperCase(), amount = Number(p.TradeAmt) || undefined, expire = (p.ExpireDate ?? "").slice(0, 30) || undefined;
-  if (p.RtnCode === "2" && type.startsWith("ATM") && p.vAccount) return { kind: "atm", bankCode: (p.BankCode ?? "").slice(0, 10), account: p.vAccount.slice(0, 30), expire, amount };
-  if (p.RtnCode === "10100073" && type.startsWith("CVS") && p.PaymentNo) return { kind: "cvs", code: p.PaymentNo.slice(0, 30), expire, amount };
-  if (p.RtnCode === "10100073" && type.startsWith("BARCODE") && p.Barcode1) return { kind: "barcode", barcodes: [p.Barcode1, p.Barcode2, p.Barcode3].filter(Boolean).map((b) => b.slice(0, 30)), expire, amount };
+  const tn = /^[0-9A-Za-z]{1,20}$/.test(p.MerchantTradeNo ?? "") ? { tradeNo: p.MerchantTradeNo } : {};
+  if (p.RtnCode === "2" && type.startsWith("ATM") && p.vAccount) return { kind: "atm", bankCode: (p.BankCode ?? "").slice(0, 10), account: p.vAccount.slice(0, 30), expire, amount, ...tn };
+  if (p.RtnCode === "10100073" && type.startsWith("CVS") && p.PaymentNo) return { kind: "cvs", code: p.PaymentNo.slice(0, 30), expire, amount, ...tn };
+  if (p.RtnCode === "10100073" && type.startsWith("BARCODE") && p.Barcode1) return { kind: "barcode", barcodes: [p.Barcode1, p.Barcode2, p.Barcode3].filter(Boolean).map((b) => b.slice(0, 30)), expire, amount, ...tn };
   return null;
+}
+
+/** 向綠界查詢一筆交易（QueryTradeInfo V5）要送的欄位 */
+export function queryFields(cfg: NonNullable<ReturnType<typeof ecpayConfig>>, merchantTradeNo: string, now = Date.now()) {
+  const f: Record<string, string | number> = { MerchantID: cfg.merchantId, MerchantTradeNo: merchantTradeNo, TimeStamp: Math.floor(now / 1000) };
+  f.CheckMacValue = checkMac(f, cfg.hashKey, cfg.hashIv);
+  return f;
+}
+export const queryUrl = (cfg: NonNullable<ReturnType<typeof ecpayConfig>>) => `https://payment${cfg.stage ? "-stage" : ""}.ecpay.com.tw/Cashier/QueryTradeInfo/V5`;
+
+/** 綠界查詢結果（a=1&b=2 格式）轉成物件 */
+export function parseQueryReply(body: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of new URLSearchParams(body.trim())) out[k] = v;
+  return out;
 }

@@ -12,6 +12,7 @@ import { AI_QUALITY, AI_STYLES } from "./ai-styles";
  *   AI_IMAGE_API_BASE：API 位址，預設 https://generativelanguage.googleapis.com/v1beta
  *   AI_LIMIT_GUEST / AI_LIMIT_MEMBER：未登入／會員每天可生成幾張（預設都是 5）
  *   AI_DAILY_CAP：全站每天最多生成幾張，超過就暫停到隔天（預設 200）
+ *   AI_CUTOUT_LIMIT：每人每天可以去背幾次（另外計算，不佔 AI 設計次數；預設 10）
  */
 export const aiConfig = () => {
   const key = process.env.AI_IMAGE_API_KEY?.trim();
@@ -21,7 +22,7 @@ export const aiConfig = () => {
     key,
     model: process.env.AI_IMAGE_MODEL?.trim() || "gemini-3.1-flash-image",
     base: (process.env.AI_IMAGE_API_BASE?.trim() || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, ""),
-    guest: num(process.env.AI_LIMIT_GUEST, 5), member: num(process.env.AI_LIMIT_MEMBER, 5), cap: num(process.env.AI_DAILY_CAP, 200),
+    guest: num(process.env.AI_LIMIT_GUEST, 5), member: num(process.env.AI_LIMIT_MEMBER, 5), cap: num(process.env.AI_DAILY_CAP, 200), cutout: num(process.env.AI_CUTOUT_LIMIT, 10),
   };
 };
 
@@ -71,9 +72,11 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
   if (req.mode === "cutout" && !req.image) throw new AiError("input", "missing image");
   if (req.mode === "text" && !userText) throw new AiError("input", "missing prompt");
   if (userText && promptBlocked(userText)) throw new AiError("blocked", "blocked term");
+  // 去背另外計次（客人排版時常常要去背，不要因此用掉 AI 設計次數）
+  const counter = req.mode === "cutout" ? `cut:${who}` : who;
   const quota = await aiQuota(who, isMember);
   if (quota.capReached) throw new AiError("cap", "daily cap reached");
-  if (quota.remaining <= 0) throw new AiError("limit", "limit reached");
+  if (req.mode === "cutout" ? (await countOf(counter, today())) >= cfg.cutout : quota.remaining <= 0) throw new AiError("limit", "limit reached");
 
   const tail = "The result will be printed on merchandise: keep the subject large, centred and fully inside the frame. Do not add any text, letters, signatures, watermarks, logos or brand names. Do not depict copyrighted characters or real brand marks.";
   const parts: Record<string, unknown>[] = [];
@@ -122,7 +125,7 @@ export async function generateAiImage(req: AiRequest, who: string, isMember: boo
   // 最長邊 2048px（印刷夠用，檔案也不會太大，手機載入比較快）
   let png: Buffer = await sharp(Buffer.from(data, "base64")).resize(2048, 2048, { fit: "inside", withoutEnlargement: true }).png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer().catch(() => { throw new AiError("provider", "invalid image data"); });
   if (req.mode === "cutout") png = await greenToAlpha(png);
-  await bump(who);
+  await bump(counter);
   return png;
 }
 

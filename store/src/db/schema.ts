@@ -237,7 +237,7 @@ export const designs = sqliteTable("designs", {
 });
 
 /** ATM：銀行代碼＋虛擬帳號；超商代碼：繳費代碼；條碼：三段條碼。expire 為繳費期限（台北時間字串） */
-export type PayInfo = { kind: "atm" | "cvs" | "barcode"; bankCode?: string; account?: string; code?: string; barcodes?: string[]; expire?: string; amount?: number };
+export type PayInfo = { kind: "atm" | "cvs" | "barcode"; bankCode?: string; account?: string; code?: string; barcodes?: string[]; expire?: string; amount?: number; /** 綠界交易編號（定時向綠界補查付款用） */ tradeNo?: string };
 
 export const orders = sqliteTable("orders", {
   id: integer("id").primaryKey({ autoIncrement: true }),
