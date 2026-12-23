@@ -39,8 +39,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
   if (!p) return {};
   const range = priceRange(p.pricing.tiers);
+  const one = [...p.pricing.tiers].sort((a, b) => a.minQty - b.minQty)[0]?.unitPrice;
   // 說明帶入價格、起訂量與運送資訊，搜尋結果與 AI 摘要才有具體內容可引用
-  const description = fitDesc(t.meta.productDesc(noEndPunct(p.summary || p.name), range ? fmtMoney(range.min) : null, p.pricing.moq));
+  const description = fitDesc(t.meta.productDesc(noEndPunct(p.summary || p.name), one != null ? fmtMoney(one) : null, p.pricing.moq));
   return { title: fitTitle(p.name, t.meta.productTitle(p.name, p.pricing.moq)), description, alternates: alts(`/products/${p.slug}`), openGraph: { title: p.name, description, type: "website", images: [shareImageFor(p.sku, p.sampleImage) ?? p.images[0]].filter(Boolean) as string[] } };
 }
 
@@ -53,6 +54,8 @@ export default async function ProductPage({ params }: Props) {
   const gallery = p.sampleImage ? [p.sampleImage, ...p.images] : p.images;
   const [related, designs] = await Promise.all([p.categorySlug ? listProducts({ category: p.categorySlug, exclude: p.id, limit: 4 }) : [], listDesignProducts({ productId: p.id, limit: 24 }).then(async (own) => ({ own: own.length > 0, list: own.length ? own : (await listDesignProducts({ limit: 40 })).slice(0, 12) }))]);
   const range = priceRange(p.pricing.tiers);
+  // 標價用最少件數的單價（與 Google 商品 feed、結構化資料一致，避免 Merchant Center 判定價格不符）；大量優惠價列在重點資訊
+  const onePrice = [...p.pricing.tiers].sort((a, b) => a.minQty - b.minQty)[0]?.unitPrice ?? range?.min ?? 0;
   // 這件商品的重點與專屬問答（起訂量、級距價、製作與運送天數、運費），各語系都有具體數字可被搜尋與 AI 摘要引用
   const pf = productFacts({
     locale: mkt.locale, country: mkt.country, countryName: mkt.countryName, name: p.name, category: p.categoryName ?? null, moq: p.pricing.moq, leadDays: p.leadDays,
@@ -106,7 +109,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="min-w-0">
           <h1 className="text-[26px] leading-[1.2] md:text-[30px]">{p.name}</h1>
           {reviews.count > 0 && <a href="#reviews" className="mt-2 flex items-center gap-2 text-[12.5px] text-mute hover:text-ink"><Stars value={reviews.average} label={t.reviews.stars(reviews.average)} /><span>{reviews.average.toFixed(1)}・{t.reviews.count(reviews.count)}</span></a>}
-          {range && <div className="mt-3 flex items-baseline gap-2"><span className="text-[19px] font-medium">{fmtMoney(range.min)}</span><span className="text-[13px] text-mute">{t.products.from}・{t.product.perPiece}</span></div>}
+          {range && <div className="mt-3 flex items-baseline gap-2"><span className="text-[19px] font-medium">{fmtMoney(onePrice)}</span><span className="text-[13px] text-mute">{t.products.from}・{t.product.perPiece}</span></div>}
           <ul className="mt-4 list-disc space-y-1 pl-5 text-[12.5px] text-mute">
             {p.summary && <li>{p.summary}</li>}
             {p.material && <li>{t.product.material}：{p.material}</li>}
