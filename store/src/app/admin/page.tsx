@@ -81,11 +81,11 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             ))}
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {([["今天", today], ["本週", week], ["本月", month]] as const).map(([name, b]) => (
-            <div key={name} className="rounded-xl bg-sand/60 p-3">
+            <div key={name} className="min-w-0 rounded-xl bg-sand/60 p-2 sm:p-3">
               <div className="text-xs text-mute">{name}</div>
-              <div className="serif mt-1 text-xl font-bold">{twd(b.twd)}</div>
+              <div className="serif mt-1 text-sm font-bold tracking-tight sm:text-xl">{twd(b.twd)}</div>
               <div className="text-xs text-mute">{b.orders} 張</div>
             </div>
           ))}

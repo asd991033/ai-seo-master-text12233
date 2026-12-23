@@ -18,7 +18,8 @@ export function hicustomConfig() {
 export const hicustomEnabled = () => !!hicustomConfig();
 
 export class HicustomError extends Error {
-  constructor(message: string, public code?: number) { super(message); }
+  /** network：連線中斷或逾時（沒有收到 HiCustom 的回應） */
+  constructor(message: string, public code?: number, public network = false) { super(message); }
 }
 
 let token: { value: string; expires: number } | null = null;
@@ -40,13 +41,16 @@ async function call<T>(method: "GET" | "POST", pathname: string, opts: { query?:
   if (opts.multipart) init.body = opts.multipart;
   else if (opts.form) { init.body = new URLSearchParams(opts.form); init.headers = { "Content-Type": "application/x-www-form-urlencoded" }; }
   let r: Response | null = null, lastErr: unknown;
-  // 只有「讀取」和「上傳圖片」重試；建立商品、建立訂單不重試，避免對方其實已經收到而重複建立
-  const retryable = method === "GET" || pathname === "/api/v1/gallery";
+  // 只有「讀取」在這裡重試；上傳圖片由 uploadGallery 自己重試（會換較小的檔）；建立商品、建立訂單不重試，避免對方其實已經收到而重複建立
+  const retryable = method === "GET";
   for (let attempt = 0; attempt < (retryable ? 2 : 1) && !r; attempt++) {
-    try { r = await fetch(`${BASE}${pathname}?${q}`, { ...init, signal: AbortSignal.timeout(pathname === "/api/v1/gallery" ? 420_000 : 240_000) }); }
+    try { r = await fetch(`${BASE}${pathname}?${q}`, { ...init, signal: AbortSignal.timeout(pathname === "/api/v1/gallery" ? 290_000 : 240_000) }); }
     catch (e) { lastErr = e; }
   }
-  if (!r) throw new HicustomError(`連不上 HiCustom（${pathname.split("/").pop()}）：${(lastErr as Error)?.message ?? "逾時"}`);
+  if (!r) {
+    const cause = (lastErr as { cause?: { code?: string } })?.cause?.code;
+    throw new HicustomError(`連不上 HiCustom（${pathname.split("/").pop()}）：${(lastErr as Error)?.message ?? "逾時"}${cause ? ` ${cause}` : ""}`, undefined, true);
+  }
   const text = await r.text();
   let j: { code?: number; msg?: string; data?: T } | null = null;
   try { j = JSON.parse(text); } catch { /* 非 JSON 代表路徑或服務異常 */ }
@@ -113,11 +117,46 @@ export async function shrinkPrintFile(data: Buffer, target?: { width: number; he
 }
 
 export async function uploadGallery(data: Buffer, filename: string, externalId: string, type = "image/png") {
-  const fd = new FormData();
-  fd.set("image", new Blob([new Uint8Array(data)], { type }), filename);
-  fd.set("external_id", externalId.slice(0, 60));
-  fd.set("cn_name", externalId.slice(0, 60));
-  return (await call<{ code: string }>("POST", "/api/v1/gallery", { multipart: fd })).code;
+  let body = data, last: unknown;
+  // 剛剛才確認這麼大的檔傳不過去：同一張訂單的其他面直接從縮小的檔開始，不用每一面都再等 5 分鐘
+  const known = Date.now() < dropped.until && data.length >= dropped.size;
+  for (const max of known ? RETRY_SIZES : [Infinity, ...RETRY_SIZES]) {
+    // 檔案太大在 5 分鐘內傳不完會斷線：原檔傳不過去時，改傳縮小後的檔（合成時寬高固定等於印刷區，位置不受影響）
+    if (max !== Infinity) body = await fitBytes(data, type, max);
+    try {
+      const fd = new FormData();
+      fd.set("image", new Blob([new Uint8Array(body)], { type }), filename);
+      fd.set("external_id", externalId.slice(0, 60));
+      fd.set("cn_name", externalId.slice(0, 60));
+      const code = (await call<{ code: string }>("POST", "/api/v1/gallery", { multipart: fd })).code;
+      if (body !== data && !known) dropped = { size: data.length, until: Date.now() + 2 * 3600_000 };
+      return code;
+    } catch (e) {
+      last = e;
+      if (!(e instanceof HicustomError && e.network)) throw e;
+      console.error(`[hicustom] upload ${filename} ${(body.length / 1048576).toFixed(1)}MB dropped: ${e.message}`);
+    }
+  }
+  throw last;
+}
+
+/** 原檔上傳斷線後，依序改傳的檔案大小上限（實測 6MB 傳得過、8.9MB 會超過 5 分鐘） */
+const RETRY_SIZES = [5 * 1024 * 1024, 3 * 1024 * 1024];
+let dropped = { size: Infinity, until: 0 };
+
+/** 把圖等比例縮到指定檔案大小以內（本來就夠小的原樣回傳） */
+export async function fitBytes(data: Buffer, type: string, max: number): Promise<Buffer> {
+  if (data.length <= max) return data;
+  const sharp = (await import("sharp")).default;
+  const meta = await sharp(data, { limitInputPixels: false }).metadata();
+  let w = meta.width ?? 0, h = meta.height ?? 0, out = data;
+  for (let i = 0; i < 4 && out.length > max && w && h; i++) {
+    const k = Math.sqrt((max * 0.92) / out.length);
+    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    const img = sharp(data, { limitInputPixels: false }).resize({ width: w, height: h, fit: "fill" });
+    out = await (type === "image/jpeg" ? img.jpeg({ quality: 93, chromaSubsampling: "4:4:4" }) : img.png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 })).toBuffer();
+  }
+  return out;
 }
 
 export type SynthCfg = { view_id: number; gallery_code: string; width: number; height: number; top_x: number; top_y: number };
