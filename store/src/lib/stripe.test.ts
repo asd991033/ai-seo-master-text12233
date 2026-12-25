@@ -8,6 +8,7 @@ test("金額換成最小單位", () => {
   assert.equal(toMinor(0.07 * 3), 21);
   assert.equal(toMinor(120), 12000);
   assert.equal(toMinor(1728, "JPY"), 1728, "日圓沒有小數");
+  assert.equal(toMinor(800, "TWD"), 80000, "台幣在 Stripe 收款是兩位小數，少乘 100 會只收到 1/100");
   assert.equal(toMinor(15800, "krw"), 15800);
 });
 
