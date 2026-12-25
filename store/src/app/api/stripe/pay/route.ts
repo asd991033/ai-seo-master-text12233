@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (!order) return Response.redirect(`${origin}/login?next=${encodeURIComponent(`/orders/${orderNo}`)}`, 302);
   const m = marketOf(order.market);
   const orderUrl = `${origin}${localize(`/orders/${encodeURIComponent(orderNo)}`, m)}`, k = keyQs(order, "&");
-  if (!stripeEnabled() || order.paid || order.status !== "pending_payment" || m.payment !== "stripe") return Response.redirect(`${orderUrl}${keyQs(order)}`, 302);
+  if (!stripeEnabled() || order.paid || order.status !== "pending_payment") return Response.redirect(`${orderUrl}${keyQs(order)}`, 302);
   const items = await db.select({ name: schema.orderItems.name, qty: schema.orderItems.qty }).from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id));
   try {
     const session = await createCheckoutSession({

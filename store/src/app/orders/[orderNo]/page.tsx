@@ -3,15 +3,13 @@ import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { t } from "@/i18n";
-import { stripeEnabled } from "@/lib/stripe";
+import { payOptions } from "@/lib/pay-options";
 import { marketOf } from "@/config/markets";
 import { initMarket } from "@/market/server";
 import { getUser, requireUser } from "@/lib/auth";
 import { keyQs, orderFor } from "@/lib/order-access";
 import { checkOrderPayment } from "@/lib/stripe-sync";
 import { checkPaypalPayment } from "@/lib/paypal-sync";
-import { paypalEnabled } from "@/lib/paypal";
-import { ecpayEnabled } from "@/lib/ecpay";
 import { PurchaseEvent } from "@/components/PurchaseEvent";
 import { PaidPoll } from "@/components/PaidPoll";
 import { OrderDetail, StatusBadge } from "@/components/OrderDetail";
@@ -59,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const market = await initMarket();
   const again = !order.paid && order.market === market.code && !(order.refundedAmount ?? 0) ? await reorderItems(items) : null;
   const isNew = sp.new === "1", paidBack = sp.paid === "1";
-  const stripe = marketOf(order.market).payment === "stripe", mainPay = stripe ? stripeEnabled() : ecpayEnabled(), paypal = paypalEnabled(order.currency), canPay = mainPay || paypal;
+  const { main, card, paypal } = payOptions(marketOf(order.market).payment, order.currency), canPay = !!main || card || paypal;
   return (
     <div className="container-x py-10">
       {isNew && <p className="mb-6 rounded-2xl bg-forest px-5 py-4 text-white">{t.order.thanks}</p>}
@@ -87,9 +85,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       })()}
       {!order.paid && order.status === "pending_payment" && canPay && (
         <div className="card mb-8 flex flex-wrap items-center justify-between gap-4 border-gold bg-gold/5 p-5" data-testid="pay-now">
-          <div><div className="font-bold">{t.order.payOnline}</div><p className="mt-1 text-xs text-mute">{mainPay ? t.checkout.onlineHint : t.checkout.paypalHint}</p></div>
+          <div><div className="font-bold">{t.order.payOnline}</div><p className="mt-1 text-xs text-mute">{main ? t.checkout.onlineHint : card ? "前往 Stripe 安全付款頁刷卡；付款完成後進入審稿與生產。" : t.checkout.paypalHint}{card && main && <span className="mt-1 block">付款頁如果顯示錯誤，請回到這裡改用其他付款方式。</span>}</p></div>
           <div className="flex flex-wrap gap-3">
-            {mainPay && <a href={`/api/${stripe ? "stripe" : "ecpay"}/pay?orderNo=${order.orderNo}${k}`} className="btn-primary px-6 py-3">{paypal ? t.checkout.online : t.order.payNow}</a>}
+            {main && <a href={`/api/${main}/pay?orderNo=${order.orderNo}${k}`} className="btn-primary px-6 py-3" data-testid="pay-main">{paypal || card ? t.checkout.online : t.order.payNow}</a>}
+            {card && <a href={`/api/stripe/pay?orderNo=${order.orderNo}${k}`} className="btn-outline px-6 py-3" data-testid="pay-card">信用卡付款（Stripe）</a>}
             {paypal && <a href={`/api/paypal/pay?orderNo=${order.orderNo}${k}`} className="rounded-full bg-[#ffc439] px-6 py-3 font-bold text-[#003087] hover:brightness-95" data-testid="pay-paypal">{t.checkout.paypal}</a>}
           </div>
         </div>

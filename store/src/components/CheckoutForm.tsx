@@ -2,6 +2,7 @@
 import { convertDims, unitFor } from "@/lib/units";
 import { metaTrack, metaUser, track } from "@/lib/track";
 import { DIAL_CODES, intlPhone } from "@/config/markets";
+import type { PayOptions } from "@/lib/pay-options";
 import Link from "@/components/Link";
 import { useEffect, useRef, useState } from "react";
 import { useMarket, useMoney, useT } from "@/market/client";
@@ -12,7 +13,8 @@ import { ItemThumb, ShippingPicker, TotalsBox, useCartQuote } from "./CartView";
 
 type Defaults = { name: string; phone: string; email: string; company: string; taxId: string };
 
-export function CheckoutForm({ defaults: base, online = false, paypal = false }: { defaults: Defaults; online?: boolean; paypal?: boolean }) {
+export function CheckoutForm({ defaults: base, pay }: { defaults: Defaults; pay: PayOptions }) {
+  const { card, paypal } = pay, online = !!pay.main;
   const t = useT();
   const fmtMoney = useMoney();
   const market = useMarket();
@@ -213,8 +215,8 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
         </section>
         <section className="card space-y-3 p-5">
           <h2 className="text-lg font-bold">{t.checkout.payment}</h2>
-          {paypal ? (
-            // 兩種付款方式讓客戶選：原本的金流（Stripe／綠界）或 PayPal
+          {paypal || card ? (
+            // 付款方式讓客戶選：原本的金流（Stripe／綠界）、台灣站另有 Stripe 刷卡、PayPal
             <div className="space-y-2" role="radiogroup">
               {online && (
                 <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-online">
@@ -222,10 +224,19 @@ export function CheckoutForm({ defaults: base, online = false, paypal = false }:
                   <span><span className="font-medium">{t.checkout.online}</span><span className="block text-xs text-mute">{t.checkout.onlineHint}</span></span>
                 </label>
               )}
-              <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-paypal">
-                <input type="radio" name="payMethod" value="paypal" defaultChecked={!online} className="mt-1 accent-forest" />
-                <span><span className="font-medium">{t.checkout.paypal}</span><span className="block text-xs text-mute">{t.checkout.paypalHint}</span></span>
-              </label>
+              {card && (
+                <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-card">
+                  <input type="radio" name="payMethod" value="card" defaultChecked={!online} className="mt-1 accent-forest" />
+                  {/* 只有台灣站會出現，所以不放各語言字典 */}
+                  <span><span className="font-medium">信用卡付款（Stripe）</span><span className="block text-xs text-mute">送出訂單後前往 Stripe 安全付款頁刷卡；付款完成後進入審稿與生產。</span></span>
+                </label>
+              )}
+              {paypal && (
+                <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-forest has-[:checked]:bg-forest/5" data-testid="pay-paypal">
+                  <input type="radio" name="payMethod" value="paypal" defaultChecked={!online && !card} className="mt-1 accent-forest" />
+                  <span><span className="font-medium">{t.checkout.paypal}</span><span className="block text-xs text-mute">{t.checkout.paypalHint}</span></span>
+                </label>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-forest bg-forest/5 p-3" data-testid="pay-online">

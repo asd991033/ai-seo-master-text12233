@@ -1,5 +1,6 @@
 import { AI_STYLES } from "@/lib/ai-styles";
 import { TW_ID_ENABLED } from "@/lib/tw-id";
+import { payOptions } from "@/lib/pay-options";
 import "server-only";
 import type { Market } from "@/config/markets";
 import { moneyFmt } from "@/config/markets";
@@ -21,7 +22,7 @@ export function systemPrompt(m: Market, cats: CategoryNode[], page: { path: stri
   const methods = (d.home?.methods as { t: string; d: string }[] | undefined ?? []).map((x) => `${x.t} (${x.d})`).join("; ");
   const files = ((d.guide?.fileRules as string[] | undefined) ?? []).join(" ");
   const catText = cats.map((c) => `${c.name} [${c.slug}]${c.children.length ? ": " + c.children.map((x) => `${x.name} [${x.slug}]`).join(", ") : ""}`).join("\n");
-  const pay = m.payment === "ecpay" ? (en ? "Online payment via ECPay (credit card, Apple Pay, ATM transfer, convenience store). Taiwan-issued cards only." : "線上付款使用綠界 ECPay：信用卡、Apple Pay、ATM 虛擬帳號、超商代碼／條碼（僅限台灣發行的信用卡）。") : "Card payment via Stripe Checkout.";
+  const pay = m.payment === "ecpay" ? (en ? "Online payment via ECPay (credit card, Apple Pay, ATM transfer, convenience store). Taiwan-issued cards only." : "線上付款使用綠界 ECPay：信用卡、Apple Pay、ATM 虛擬帳號、超商代碼／條碼（僅限台灣發行的信用卡）。") + (payOptions(m.payment, m.currency).card ? (en ? " Card payment via Stripe is also available (choose it at checkout or on the order page); suggest it if the ECPay page shows an error." : " 也可以選「信用卡付款（Stripe）」，在結帳頁或訂單頁選擇；綠界付款頁顯示錯誤時，請客人改用這個。") : "") : "Card payment via Stripe Checkout.";
   const contact = `${site.contactEmail}${en ? "" : `、電話 ${site.contactPhone}`}`;
   const lang = ({ fr: "French", es: "Spanish (Spain)", it: "Italian", de: "German (informal du)", "pt-BR": "Brazilian Portuguese", "pt-PT": "European Portuguese (Portugal usage, not Brazilian)", "es-419": "Latin American Spanish (neutral Latin American usage, no vosotros)", "de-CH": "Swiss Standard German (informal du, write ss instead of ß)", ja: "Japanese", ko: "Korean", nl: "Dutch", sv: "Swedish", da: "Danish", nb: "Norwegian", pl: "Polish", th: "Thai", id: "Indonesian", vi: "Vietnamese" } as Record<string, string>)[m.locale] ?? (en ? "English" : "Traditional Chinese (Taiwan), 繁體中文");
   const web = `${(process.env.SITE_URL || "https://www.kindmarkz.com").replace(/\/$/, "")}${m.prefix}`;

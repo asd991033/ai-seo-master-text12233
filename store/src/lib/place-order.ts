@@ -1,6 +1,5 @@
 import "server-only";
 import { TW_ID_ENABLED, normTwId, validTaxId, validTwId } from "./tw-id";
-import { ecpayEnabled } from "@/lib/ecpay";
 import { randomInt } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -12,8 +11,7 @@ import { guestUserId, newAccessKey } from "@/lib/order-access";
 import { priceCart, sanitizeLines } from "@/lib/checkout";
 import { computeTotals } from "@/lib/pricing";
 import { dictFor } from "@/i18n";
-import { stripeEnabled } from "@/lib/stripe";
-import { paypalEnabled } from "@/lib/paypal";
+import { payOptions } from "@/lib/pay-options";
 import { localize, type Market } from "@/config/markets";
 import { isDestination } from "@/config/destinations";
 
@@ -27,7 +25,7 @@ function orderNo() {
   return `G${ymd}${String(randomInt(0, 1_000_000)).padStart(6, "0")}`;
 }
 
-export type PlaceResult = { status: number; body: { error: string } | { orderNo: string; payUrl: string | null; paypalUrl?: string | null; orderUrl: string; total: number } };
+export type PlaceResult = { status: number; body: { error: string } | { orderNo: string; payUrl: string | null; paypalUrl?: string | null; cardUrl?: string | null; orderUrl: string; total: number } };
 type Tracking = Partial<ReturnType<typeof trackingFromCookies> & ReturnType<typeof metaFromRequest> & ReturnType<typeof attributionFromRequest>>;
 
 /** 建立訂單（結帳頁與線上客服共用）；金額一律由伺服器重算。source 會記在訂單上方便後台辨識 */
@@ -108,8 +106,9 @@ export async function placeOrder(body: Record<string, unknown> | null, m: Market
   });
   // 有設定線上金流就直接帶去付款
   // 付款方式：客戶選 PayPal（該幣別 PayPal 可收）就帶去 PayPal，否則用這個市場原本的金流
-  const main = m.payment === "stripe" ? (stripeEnabled() ? `/api/stripe/pay?orderNo=${no}&key=${accessKey}` : null) : ecpayEnabled() ? `/api/ecpay/pay?orderNo=${no}&key=${accessKey}` : null;
-  const pp = paypalEnabled(m.currency) ? `/api/paypal/pay?orderNo=${no}&key=${accessKey}` : null;
-  const payUrl = (body.payMethod === "paypal" ? pp ?? main : main ?? pp);
-  return { status: 200, body: { orderNo: no, payUrl, paypalUrl: pp && pp !== payUrl ? pp : null, orderUrl: localize(`/orders/${no}?new=1&key=${accessKey}`, m), total: totals.total } };
+  // 台灣另外可以選 Stripe 刷卡（payMethod = card）
+  const opt = payOptions(m.payment, m.currency), link = (ch: string) => `/api/${ch}/pay?orderNo=${no}&key=${accessKey}`;
+  const main = opt.main ? link(opt.main) : null, card = opt.card ? link("stripe") : null, pp = opt.paypal ? link("paypal") : null;
+  const payUrl = (body.payMethod === "paypal" ? pp : body.payMethod === "card" ? card : main) ?? main ?? card ?? pp;
+  return { status: 200, body: { orderNo: no, payUrl, paypalUrl: pp && pp !== payUrl ? pp : null, cardUrl: card && card !== payUrl ? card : null, orderUrl: localize(`/orders/${no}?new=1&key=${accessKey}`, m), total: totals.total } };
 }
